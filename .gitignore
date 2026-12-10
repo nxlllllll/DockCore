@@ -1,0 +1,44 @@
+# --- OS & Editors ---
+.DS_Store
+Thumbs.db
+*.user
+*.suo
+*.sln.docstates
+.idea/
+!.idea/codeStyles/
+.vscode/
+*.swp
+
+# --- .NET / Rider ---
+artifacts/
+bin/
+obj/
+TestResults/
+BenchmarkDotNet.Artifacts/
+coverage*/
+*.coverage
+*.cobertura.xml
+StrykerOutput/
+*.nupkg
+*.snupkg
+
+# --- Android / Kotlin / Gradle ---
+.gradle/
+build/
+**/build/
+local.properties
+*.iml
+*.jks
+*.keystore
+*.apk
+*.aab
+*.ap_
+captures/
+.cxx/
+.kotlin/
+
+# --- Secrets & Runtime ---
+.env
+.env.local
+*.secret.json
+plugins/

@@ -1,0 +1,27 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path="BannedSymbols.txt" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="docs/DECISIONS.md" />
+    <File Path="docs/SYNC.md" />
+  </Folder>
+  <Folder Name="/sdk/">
+    <Project Path="sdk/DockCore.Sdk/DockCore.Sdk.csproj" />
+  </Folder>
+  <Folder Name="/shared/">
+    <Project Path="shared/DockCore.Shared/DockCore.Shared.csproj" />
+  </Folder>
+  <Folder Name="/backend/">
+    <Project Path="backend/DockCore.ControlPlane.Api/DockCore.ControlPlane.Api.csproj" />
+  </Folder>
+  <Folder Name="/agent/">
+    <Project Path="agent/DockCore.Agent/DockCore.Agent.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <File Path="tests/Directory.Build.props" />
+    <Project Path="tests/DockCore.Tests/DockCore.Tests.csproj" />
+  </Folder>
+</Solution>

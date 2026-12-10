@@ -1,0 +1,50 @@
+# DockCore Banned API Symbols (enforced by Microsoft.CodeAnalysis.BannedApiAnalyzers, error RS0030)
+# Format: <DocCommentId>;<Reason / Replacement>
+
+# --- Time (inject TimeProvider for deterministic unit tests) ---
+P:System.DateTime.Now;Use TimeProvider.GetLocalNow() instead of DateTime.Now.
+P:System.DateTime.UtcNow;Use TimeProvider.GetUtcNow() instead of DateTime.UtcNow.
+P:System.DateTime.Today;Use TimeProvider.GetLocalNow().Date instead of DateTime.Today.
+P:System.DateTimeOffset.Now;Use TimeProvider.GetLocalNow() instead of DateTimeOffset.Now.
+P:System.DateTimeOffset.UtcNow;Use TimeProvider.GetUtcNow() instead of DateTimeOffset.UtcNow.
+
+# --- Identifiers (time-ordered UUIDv7 for PostgreSQL index locality) ---
+M:System.Guid.NewGuid;Use Guid.CreateVersion7() instead of Guid.NewGuid().
+
+# --- Sync-over-Async (prevents deadlocks and thread-pool starvation) ---
+P:System.Threading.Tasks.Task`1.Result;Use await instead of blocking on Task<T>.Result.
+M:System.Threading.Tasks.Task.Wait;Use await instead of Task.Wait().
+M:System.Threading.Tasks.Task.Wait(System.Int32);Use await with WaitAsync/CancellationToken instead of Task.Wait.
+M:System.Threading.Tasks.Task.Wait(System.TimeSpan);Use await with WaitAsync instead of Task.Wait.
+M:System.Threading.Tasks.Task.Wait(System.Threading.CancellationToken);Use await with WaitAsync instead of Task.Wait.
+M:System.Threading.Tasks.Task.Wait(System.Int32,System.Threading.CancellationToken);Use await with WaitAsync instead of Task.Wait.
+M:System.Threading.Tasks.Task.WaitAll(System.Threading.Tasks.Task[]);Use await Task.WhenAll instead of Task.WaitAll.
+M:System.Threading.Tasks.Task.WaitAll(System.ReadOnlySpan{System.Threading.Tasks.Task});Use await Task.WhenAll instead of Task.WaitAll.
+M:System.Threading.Tasks.Task.WaitAll(System.Threading.Tasks.Task[],System.Int32);Use await Task.WhenAll with WaitAsync instead of Task.WaitAll.
+M:System.Threading.Tasks.Task.WaitAll(System.Threading.Tasks.Task[],System.TimeSpan);Use await Task.WhenAll with WaitAsync instead of Task.WaitAll.
+M:System.Threading.Tasks.Task.WaitAll(System.Threading.Tasks.Task[],System.Threading.CancellationToken);Use await Task.WhenAll with WaitAsync instead of Task.WaitAll.
+M:System.Threading.Tasks.Task.WaitAll(System.Threading.Tasks.Task[],System.Int32,System.Threading.CancellationToken);Use await Task.WhenAll with WaitAsync instead of Task.WaitAll.
+M:System.Threading.Tasks.Task.WaitAny(System.Threading.Tasks.Task[]);Use await Task.WhenAny instead of Task.WaitAny.
+M:System.Threading.Tasks.Task.WaitAny(System.ReadOnlySpan{System.Threading.Tasks.Task});Use await Task.WhenAny instead of Task.WaitAny.
+M:System.Threading.Tasks.Task.WaitAny(System.Threading.Tasks.Task[],System.Int32);Use await Task.WhenAny with WaitAsync instead of Task.WaitAny.
+M:System.Threading.Tasks.Task.WaitAny(System.Threading.Tasks.Task[],System.TimeSpan);Use await Task.WhenAny with WaitAsync instead of Task.WaitAny.
+M:System.Threading.Tasks.Task.WaitAny(System.Threading.Tasks.Task[],System.Threading.CancellationToken);Use await Task.WhenAny with WaitAsync instead of Task.WaitAny.
+M:System.Threading.Tasks.Task.WaitAny(System.Threading.Tasks.Task[],System.Int32,System.Threading.CancellationToken);Use await Task.WhenAny with WaitAsync instead of Task.WaitAny.
+M:System.Runtime.CompilerServices.TaskAwaiter.GetResult;Use await instead of GetAwaiter().GetResult().
+M:System.Runtime.CompilerServices.TaskAwaiter`1.GetResult;Use await instead of GetAwaiter().GetResult().
+P:System.Threading.Tasks.ValueTask`1.Result;Use await instead of blocking on ValueTask<T>.Result.
+M:System.Runtime.CompilerServices.ValueTaskAwaiter.GetResult;Use await instead of GetAwaiter().GetResult().
+M:System.Runtime.CompilerServices.ValueTaskAwaiter`1.GetResult;Use await instead of GetAwaiter().GetResult().
+
+# --- Thread blocking ---
+M:System.Threading.Thread.Sleep(System.Int32);Use await Task.Delay instead of Thread.Sleep.
+M:System.Threading.Thread.Sleep(System.TimeSpan);Use await Task.Delay instead of Thread.Sleep.
+
+# --- HTTP (use IHttpClientFactory to avoid socket exhaustion) ---
+M:System.Net.Http.HttpClient.#ctor;Use IHttpClientFactory instead of parameterless new HttpClient().
+T:System.Net.WebClient;Use IHttpClientFactory / HttpClient instead of legacy WebClient.
+T:System.Net.HttpWebRequest;Use IHttpClientFactory / HttpClient instead of legacy HttpWebRequest.
+
+# --- Randomness & Legacy JSON ---
+M:System.Random.#ctor;Use Random.Shared or System.Security.Cryptography.RandomNumberGenerator instead of new Random().
+T:Newtonsoft.Json.JsonConvert;Use System.Text.Json instead of Newtonsoft.Json.

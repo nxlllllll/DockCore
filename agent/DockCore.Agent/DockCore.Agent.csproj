@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="ZLogger" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\sdk\DockCore.Sdk\DockCore.Sdk.csproj" />
+    <ProjectReference Include="..\..\shared\DockCore.Shared\DockCore.Shared.csproj" />
+  </ItemGroup>
+</Project>

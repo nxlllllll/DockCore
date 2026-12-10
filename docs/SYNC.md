@@ -1,0 +1,40 @@
+# DockCore Cross-IDE Sync
+
+> Shared state between **Rider Agent (.NET / C#)** and **Android Studio Agent (Kotlin / Android)**.
+> Keep this file short: update facts in place and remove resolved handoff items.
+
+## Status
+- **Phase:** Phase 0 (Foundation)
+- **Done (`DEFAULT_DONE`):** `00.01`, `00.02`, `00.03`, `00.04`, `00.05`
+- **Next:**
+  - **Milestone:** `00.06`–`00.08` (GitLab + Push Mirror, `.gitlab-ci.yml`, `deploy/compose.dev.yaml`).
+  - **Rider (.NET):** Complete `00.06`–`00.08`, then `01.01` (`contracts/sdui/v1/*.json` + `SPEC.md`).
+  - **Android:** Phase 0 done; waiting for `01.01` (`contracts/sdui/v1/*.json`) to start Phase 1 (`01.09`–`01.14`).
+
+## Project Parameters
+### Android (`android/`)
+- **Package / Namespace:** `com.dev.dockcore` (debug suffix `.debug` -> `com.dev.dockcore.debug`)
+- **Modules:** `:app` (depends on `:core-sdui`), `:core-sdui` (`namespace = "com.dev.dockcore.sdui"`)
+- **Stack (`gradle/libs.versions.toml`):** Kotlin `2.5.0`, AGP `9.5.3`, Compose BOM `2026.02.01`, `minSdk = 26`, `compileSdk/targetSdk = 37`, Koin `4.2.2`, Ktor Client `3.6.2` (OkHttp, ContentNegotiation, kotlinx.json, Logging, Mock), `kotlinx-serialization-json 1.13.0`, Navigation Compose `2.10.2`, `kotlinx-coroutines-test 1.11.0`.
+- **Verify command:** `.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :core-sdui:testDebugUnitTest`
+
+### .NET / Backend / Agent
+- **Solution:** `DockCore.slnx` (repo root)
+- **Projects:** `sdk/DockCore.Sdk`, `shared/DockCore.Shared`, `backend/DockCore.ControlPlane.Api`, `agent/DockCore.Agent`, `tests/DockCore.Tests`
+- **Build Infra:** `.NET SDK 11.0.100` (`global.json` + `Microsoft.Testing.Platform`), `Directory.Build.props` (`net11.0`, `runtime-async=on`, `TreatWarningsAsErrors`, `EnforceCodeStyleInBuild`, `AnalysisLevel=latest-recommended`, `UseArtifactsOutput` -> `artifacts/`, CI `NuGetAudit`), `Directory.Packages.props` (CPM + `BannedApiAnalyzers 5.6.0`, `Meziantou.Analyzer 3.0.350`, `ZLogger 2.6.2`, `TUnit 1.90.6`, `NetArchTest.Rules 1.3.2`), `BannedSymbols.txt`, `Husky.Net 0.9.1` pre-commit (`dotnet format` on staged `.cs`).
+- **Control Plane API URL (dev):** `http://localhost:5000` (Android emulator: `http://10.0.2.2:5000`, `GET /health` live)
+- **SDUI Contract:** `contracts/sdui/v1/` *(empty until `01.01`)*
+- **Verify command:** `dotnet build DockCore.slnx && dotnet test --solution DockCore.slnx --no-build`
+
+## Handoff: Android -> Rider
+- Android skeleton (`00.04`, `00.05`) is ready and builds/tests green.
+- Final Android namespace is `com.dev.dockcore` (not `dev.dockcore`).
+- Once `01.01` adds golden JSON files to `contracts/sdui/v1/`, Android Studio agent can implement `01.09`–`01.12` in parallel.
+
+## Handoff: Rider -> Android
+- Dev Control Plane API URL is fixed at `http://localhost:5000` (`http://10.0.2.2:5000` from emulator) with `GET /health` returning `{ status, contractVersion, timestampUtc }`.
+- `contracts/sdui/v1/` will be populated in `01.01` right after Phase 0 CI/Compose (`00.06`–`00.08`).
+
+## Deferred Agreements (Do Later)
+- **Figma MCP + `contracts/sdui/v1/SPEC.md`:** User plans to design the UI in Figma and connect Figma MCP to Android Studio. Once the design and SDUI component list are finalized (start of Phase 1 / `01.01`), create a compact `contracts/sdui/v1/SPEC.md` table alongside the golden JSON files.
+- **Kotlin `.editorconfig` rules:** Root `.editorconfig` intentionally covers general + C# rules only for now. Add Kotlin formatting rules later once the user settles on their preferred Kotlin code style.

@@ -1,0 +1,72 @@
+# DockCore Agent Rules
+
+## Communication & Style
+- Always reply in the same language the user writes in.
+- Keep all `.md` documentation files and git commit messages in concise English to save tokens.
+- Mention files in backticks (e.g., `dockcore-roadmap.html`), never `file:///` Markdown links to external/HTML files (Android Studio on Windows throws `Malformed URL`).
+- The user has strong C#/.NET experience and is learning Kotlin/Android: briefly compare new Android/Kotlin concepts to C#/.NET equivalents.
+
+## Dual-Agent Ownership (2 IDEs, 1 Monorepo)
+1. **Rider Agent (C# / .NET 11 / Infra / Contracts):**
+   - Owns: `sdk/`, `shared/`, `backend/`, `agent/`, `modules/`, `tests/`, `deploy/`, `.gitlab-ci.yml`, `global.json`, `Directory.Build.props`, `Directory.Packages.props`, `BannedSymbols.txt`, `DockCore.slnx`, `README.md`.
+   - Primary owner of `contracts/sdui/v1/` (golden SDUI JSON files).
+   - Do not modify `android/` unless explicitly requested by the user.
+
+2. **Android Studio Agent (Kotlin / Jetpack Compose):**
+   - Owns: `android/` (`:app`, `:core-sdui`, Gradle Version Catalog, Compose UI, Android tests).
+   - Consumes `contracts/sdui/v1/` for Kotlin contract tests. If a contract change or edge-case JSON is needed, confirm with the user and document it in `docs/SYNC.md`.
+   - Do not modify `.NET` projects (`sdk/`, `shared/`, `backend/`, `agent/`, `modules/`, `tests/`) unless explicitly requested by the user.
+
+## Shared Files & Sync Protocol
+Shared files: `AGENTS.md`, `docs/SYNC.md`, `docs/DECISIONS.md`, `docs/dockcore-roadmap.html`, `contracts/sdui/v1/*`, root `.gitignore`, `.editorconfig`.
+Android-specific rules also live in `android/AGENTS.md`.
+
+### Before Starting Work
+1. Read `docs/SYNC.md` (and `git log -n 5 --oneline` if needed) to pick up changes, ports, endpoints, and open handoff notes from the other agent.
+2. Check `docs/DECISIONS.md` before proposing changes to settled architecture; do not reverse recorded decisions without user confirmation.
+3. Verify against actual files in `contracts/sdui/v1/` and `docs/SYNC.md` instead of assuming contract shapes.
+
+### After Completing a Task
+1. **Checklist:** Re-read `docs/dockcore-roadmap.html` and add completed task IDs (e.g., `"00.04"`) to `DEFAULT_DONE`.
+2. **Sync:** Re-read `docs/SYNC.md` and update it concisely:
+   - update current status and next steps;
+   - update fixed parameters (ports, routes, package names, contract version) if changed;
+   - add actionable notes to `Handoff: Rider -> Android` or `Handoff: Android -> Rider` when the other side needs to react;
+   - remove resolved handoff items so `docs/SYNC.md` stays short.
+3. **Overwrite safety:** Always re-read a shared file from disk before making targeted edits.
+
+## Git Commit Format (Hybrid)
+Use Conventional Commits for the header and `[+]` / `[=]` / `[-]` bullets for the body. No roadmap task IDs. Simple English throughout.
+
+```text
+<type>(<scope>): <imperative summary>
+
+[+] <past-tense verb> <what was added or improved>
+[=] <past-tense verb> <what was fixed, updated, or refactored>
+[-] <past-tense verb> <what was removed>
+```
+
+- **Header:** `<type>(<scope>): <imperative summary>` (<= 72 chars, lowercase, no trailing period).
+  - `<type>`: `feat`, `fix`, `refactor`, `test`, `chore`, `build`, `ci`, `docs`.
+  - `<scope>`: `android`, `core-sdui`, `sdk`, `api`, `agent`, `modules`, `contracts`, `infra`, `ci`, `docs`, `repo`.
+- **Body tags:**
+  - `[+]` — new features, additions, improvements (`[+] added ...`, `[+] improved ...`).
+  - `[=]` — bug fixes, refactors, config updates (`[=] fixed ...`, `[=] refactored ...`, `[=] updated ...`).
+  - `[-]` — removals (`[-] removed ...`).
+- **Example:**
+  ```text
+  feat(android): setup :core-sdui module and base dependencies
+
+  [+] added :core-sdui Gradle library module and linked it to :app
+  [+] added Koin, Ktor, kotlinx.serialization and Navigation Compose to version catalog
+  [=] updated Kotlin to 2.5.0 to match kotlinx.serialization metadata
+  ```
+
+## Architecture Baseline
+- **Monorepo:** C# / .NET 11 (`<Features>runtime-async=on</Features>`) + Kotlin 2 / Jetpack Compose (`android/`).
+- **SDUI:** `[SduiNode("...")]` on concrete nodes in `DockCore.Sdk` + auto-registration via `DefaultJsonTypeInfoResolver.Modifiers` scanning `typeof(UiNode).Assembly`; Kotlin `sealed interface UiNode` with `@SerialName` and `UiNode.Unknown` fallback.
+- **Transport:** SignalR (Agent <-> Control Plane, Client Results) + SSE (Control Plane -> Android).
+- **Database:** PostgreSQL + DbUp (plain SQL migrations).
+- **Android DI:** Koin (with possible future migration to Hilt).
+- **CI/CD:** GitLab CI (MR checks with `rules:changes` + contract tests; full Release build on `master`) + GitHub Push Mirror.
+- **Roadmap:** `docs/dockcore-roadmap.html`.

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="TUnit" />
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+    <PackageReference Include="NetArchTest.Rules" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\sdk\DockCore.Sdk\DockCore.Sdk.csproj" />
+    <ProjectReference Include="..\..\shared\DockCore.Shared\DockCore.Shared.csproj" />
+    <ProjectReference Include="..\..\backend\DockCore.ControlPlane.Api\DockCore.ControlPlane.Api.csproj" />
+    <ProjectReference Include="..\..\agent\DockCore.Agent\DockCore.Agent.csproj" />
+  </ItemGroup>
+</Project>

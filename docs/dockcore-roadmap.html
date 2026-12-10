@@ -1,0 +1,1400 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DockCore — Архитектура и пошаговый план реализации</title>
+  <style>
+    :root {
+      --bg: #0e131a;
+      --surface: #151c26;
+      --surface-2: #1c2533;
+      --surface-3: #232f40;
+      --border: #2a374a;
+      --text: #e8eef6;
+      --muted: #93a4bc;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.14);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.14);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.15);
+      --code-bg: #0a0e14;
+      --radius: 12px;
+      --sans: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+      --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+    }
+
+    [data-theme="light"] {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-2: #edf2f8;
+      --surface-3: #e3ebf5;
+      --border: #d4dfec;
+      --text: #152130;
+      --muted: #52647a;
+      --accent: #0284c7;
+      --accent-2: #5b46f0;
+      --accent-soft: rgba(2, 132, 199, 0.11);
+      --green: #059669;
+      --green-soft: rgba(5, 150, 105, 0.11);
+      --amber: #b45309;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --red: #dc2626;
+      --red-soft: rgba(220, 38, 38, 0.11);
+      --code-bg: #f6f8fc;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 78px; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.62 var(--sans);
+      overflow-wrap: break-word;
+    }
+    a { color: var(--accent); text-underline-offset: 3px; }
+    code {
+      font: 12.8px var(--mono);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 5px;
+      color: var(--text);
+    }
+    pre {
+      margin: 12px 0;
+      padding: 14px 16px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow-x: auto;
+      font: 12.8px/1.55 var(--mono);
+      color: var(--text);
+    }
+    pre code {
+      background: none;
+      border: 0;
+      padding: 0;
+      font: inherit;
+    }
+
+    /* Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      backdrop-filter: blur(12px);
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 12px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 750;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .logo-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font: 800 13px var(--mono);
+    }
+    .top-badges { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill {
+      font: 600 11.5px var(--mono);
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .pill.accent { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+    .pill.green { background: var(--green-soft); border-color: transparent; color: var(--green); }
+    .pill.amber { background: var(--amber-soft); border-color: transparent; color: var(--amber); }
+    .pill.red { background: var(--red-soft); border-color: transparent; color: var(--red); }
+
+    .top-actions { display: flex; align-items: center; gap: 10px; }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font: 600 13px var(--sans);
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #08121c;
+    }
+    [data-theme="light"] .btn.primary { color: #fff; }
+
+    /* Hero */
+    .hero-wrap {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 28px 22px 12px;
+    }
+    .hero {
+      background: linear-gradient(135deg, var(--surface) 0%, var(--surface-2) 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 26px 28px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.9fr);
+      gap: 28px;
+      align-items: center;
+    }
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 3.6vw, 42px);
+      line-height: 1.1;
+      letter-spacing: -0.035em;
+    }
+    .hero p { margin: 0 0 14px; color: var(--muted); max-width: 66ch; }
+    .hero-cta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+
+    /* Interactive Phone SDUI Preview */
+    .phone {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: 0 18px 36px -22px rgba(0,0,0,0.65);
+    }
+    .phone-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font: 600 11.5px var(--mono);
+      color: var(--muted);
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .phone-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      margin-bottom: 12px;
+    }
+    .phone-tabs button {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font: 600 12px var(--sans);
+      padding: 6px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .phone-tabs button[aria-pressed="true"] {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .sdui-screen { display: flex; flex-direction: column; gap: 9px; min-height: 190px; }
+    .sdui-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .sdui-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .sdui-title { font-weight: 700; font-size: 13.5px; }
+    .sdui-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .sdui-log {
+      font: 11px/1.45 var(--mono);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 9px;
+      color: var(--red);
+      margin-top: 6px;
+    }
+    .sdui-bar {
+      height: 6px;
+      border-radius: 99px;
+      background: var(--surface-3);
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .sdui-bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+    .sdui-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .sdui-btn {
+      font: 600 11.5px var(--sans);
+      padding: 5px 10px;
+      border-radius: 7px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    }
+    .sdui-btn.danger {
+      background: var(--red-soft);
+      color: var(--red);
+      border-color: color-mix(in srgb, var(--red) 45%, transparent);
+    }
+
+    /* Main Grid */
+    .layout {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 18px 22px 70px;
+      display: grid;
+      grid-template-columns: 255px minmax(0, 1fr);
+      gap: 26px;
+      align-items: start;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      position: sticky;
+      top: 74px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px;
+      max-height: calc(100vh - 92px);
+      overflow-y: auto;
+    }
+    .side-progress {
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .side-progress .row { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); margin-bottom: 5px; }
+    .side-progress strong { color: var(--text); font-family: var(--mono); }
+    progress {
+      width: 100%;
+      height: 7px;
+      accent-color: var(--accent);
+      display: block;
+    }
+    .side-group {
+      margin: 14px 0 5px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+    .nav-link {
+      display: block;
+      padding: 6px 9px;
+      border-radius: 7px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13.5px;
+      line-height: 1.35;
+    }
+    .nav-link:hover { background: var(--accent-soft); color: var(--text); }
+
+    /* Sections */
+    main { min-width: 0; display: flex; flex-direction: column; gap: 22px; }
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 26px;
+    }
+    .section h2 {
+      margin: 0 0 12px;
+      font-size: clamp(22px, 2.3vw, 28px);
+      letter-spacing: -0.03em;
+    }
+    .section h3 {
+      margin: 22px 0 10px;
+      font-size: 17px;
+      letter-spacing: -0.015em;
+    }
+    .section p { margin: 8px 0; color: var(--muted); }
+    .section strong { color: var(--text); }
+    .section ul { padding-left: 20px; margin: 8px 0; color: var(--muted); }
+    .section li { margin: 6px 0; }
+
+    /* Grid cards */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 12px; }
+    .mini-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .mini-card h4 { margin: 0 0 6px; font-size: 14.5px; color: var(--text); }
+    .mini-card p { margin: 0; font-size: 13.5px; }
+
+    /* Flow diagram */
+    .arch-flow {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin: 14px 0;
+    }
+    .arch-box {
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: 10px;
+      background: var(--surface-2);
+      padding: 14px;
+    }
+    .arch-box.cp { border-top-color: var(--accent-2); }
+    .arch-box.pc { border-top-color: var(--green); }
+    .arch-box b { display: block; font-size: 14.5px; margin-bottom: 4px; }
+    .arch-box small { display: block; color: var(--muted); font-size: 13px; line-height: 1.5; }
+
+    /* Callout */
+    .callout {
+      margin: 14px 0;
+      padding: 13px 16px;
+      border-radius: 9px;
+      background: var(--accent-soft);
+      border-left: 3px solid var(--accent);
+      color: var(--text);
+      font-size: 14px;
+    }
+    .callout.green { background: var(--green-soft); border-left-color: var(--green); }
+    .callout.amber { background: var(--amber-soft); border-left-color: var(--amber); }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; margin: 12px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.8px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th {
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      background: var(--surface-2);
+    }
+
+    /* Roadmap Workbar */
+    .workbar {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin: 14px 0;
+    }
+    .rollup { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 14px; }
+    .rollup-item .head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; font-size: 13px; color: var(--muted); }
+    .rollup-item strong { font: 700 17px var(--mono); color: var(--text); }
+
+    .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+    .filters label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); flex: 1 1 140px; }
+    .filters label.search-col { flex: 2 1 200px; }
+    .filters select, .filters input {
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font: 13.5px var(--sans);
+    }
+    .work-meta {
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .link-btn {
+      border: 0;
+      background: none;
+      color: var(--accent);
+      font: 600 12.5px var(--sans);
+      cursor: pointer;
+      padding: 0;
+      text-decoration: underline;
+    }
+
+    /* Phase details & tickets */
+    .phase {
+      margin-top: 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+      overflow: hidden;
+    }
+    .phase[data-done="true"] { border-color: color-mix(in srgb, var(--green) 55%, var(--border)); }
+    .phase > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface-2);
+    }
+    .phase > summary::-webkit-details-marker { display: none; }
+    .phase-num {
+      font: 700 12.5px var(--mono);
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .phase[data-done="true"] .phase-num { background: var(--green-soft); color: var(--green); }
+    .phase-info { flex: 1; min-width: 0; }
+    .phase-kicker { display: block; font-size: 11.5px; color: var(--muted); font-weight: 600; }
+    .phase-name { display: block; font-size: 16px; font-weight: 700; color: var(--text); }
+    .phase-count { font: 600 13px var(--mono); color: var(--accent); white-space: nowrap; }
+    .phase[data-done="true"] .phase-count { color: var(--green); }
+
+    .phase-body { padding: 8px 16px 14px; }
+    .phase-goal { margin: 8px 0 12px; font-size: 13.5px; color: var(--muted); }
+
+    .ticket {
+      border-top: 1px solid var(--border);
+      padding: 12px 0;
+    }
+    .ticket[hidden] { display: none; }
+    .ticket-head { display: flex; align-items: flex-start; gap: 10px; }
+    .ticket-head input[type="checkbox"] {
+      width: 19px;
+      height: 19px;
+      margin-top: 2px;
+      accent-color: var(--green);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .ticket-title-wrap { flex: 1; min-width: 0; }
+    .ticket-meta-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 3px; }
+    .task-id { font: 700 12px var(--mono); color: var(--accent); }
+    .ticket[data-done="true"] .task-id { color: var(--green); }
+    .ticket-title { font-weight: 700; font-size: 15px; color: var(--text); cursor: pointer; }
+    .ticket[data-done="true"] .ticket-title { text-decoration: line-through; color: var(--muted); }
+
+    .ticket-body { margin: 6px 0 0 29px; font-size: 13.8px; color: var(--muted); }
+    .ticket-where { font: 12.2px var(--mono); color: var(--muted); margin-bottom: 6px; }
+    .ticket-proof {
+      margin-top: 8px;
+      padding: 8px 11px;
+      border-radius: 7px;
+      background: var(--green-soft);
+      border-left: 3px solid var(--green);
+      color: var(--text);
+      font-size: 13px;
+    }
+    .ticket-proof b { color: var(--green); margin-right: 4px; }
+
+    .backup-row {
+      margin-top: 12px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    #backup-msg { font-size: 12.5px; color: var(--green); }
+
+    @media (max-width: 980px) {
+      .hero { grid-template-columns: 1fr; }
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; max-height: none; }
+      .grid-2, .grid-3, .arch-flow, .rollup { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top">
+        <span class="logo-mark">DC</span>
+        <span>DockCore — План реализации</span>
+      </a>
+      <div class="top-badges">
+        <span class="pill accent">.NET 11 + Runtime Async</span>
+        <span class="pill accent">Kotlin 2 + Compose</span>
+        <span class="pill green">SDUI</span>
+        <span class="pill">SignalR + SSE</span>
+        <span class="pill">PostgreSQL + DbUp</span>
+        <span class="pill">GitLab CI → GitHub</span>
+      </div>
+      <div class="top-actions">
+        <a class="btn primary" id="jump-next" href="#checklist">К следующей задаче</a>
+        <button class="btn" id="theme-btn" type="button">☀ Светлая</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="hero-wrap" id="top">
+    <section class="hero">
+      <div>
+        <h1>DockCore: модульное управление ПК/серверами и инцидентами через SDUI</h1>
+        <p>
+          Единый <strong>Control Plane (.NET 11)</strong> + лёгкий <strong>Agent с плагинами</strong> на твоих ПК/серверах +
+          тонкий <strong>Android-клиент (Kotlin + Jetpack Compose)</strong>. Сервер и плагины присылают описание экрана (SDUI JSON),
+          а телефон рисует интерфейс и исполняет команды — от базовой диагностики до контроля <code>docker compose</code> и алертов с починкой в 1 тап.
+        </p>
+        <p>
+          <strong>Главный принцип старта:</strong> сначала строим тонкий, чистый <strong>Core (22 задачи)</strong> без лишней специфики —
+          чтобы увидеть ПК, модули и отклик кнопки на реальном телефоне, и только потом наращиваем внешние плагины, микросервисы и Docker Watchdog.
+        </p>
+        <div class="hero-cta">
+          <a class="btn primary" href="#checklist">Открыть чек-лист (55 задач)</a>
+          <a class="btn" href="#sdui-contract">Контракт SDUI v1</a>
+          <a class="btn" href="#cicd">GitLab CI &amp; Release на master</a>
+        </div>
+      </div>
+
+      <!-- Interactive SDUI mockup -->
+      <div class="phone" aria-label="Демонстрация разных экранов одного SDUI-движка">
+        <div class="phone-bar">
+          <span>DockCore Android (SDUI v1)</span>
+          <span id="demo-route">/api/sdui/nodes</span>
+        </div>
+        <div class="phone-tabs">
+          <button type="button" data-demo="nodes" aria-pressed="true">1. Узлы</button>
+          <button type="button" data-demo="module" aria-pressed="false">2. Модуль ПК</button>
+          <button type="button" data-demo="incident" aria-pressed="false">3. Инцидент</button>
+        </div>
+        <div class="sdui-screen" id="demo-screen"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="side-progress">
+        <div class="row"><span>Всего задач</span><strong id="side-all">0 / 55</strong></div>
+        <progress id="side-all-bar" value="0" max="55"></progress>
+        <div class="row" style="margin-top:9px"><span>До Core MVP</span><strong id="side-mvp">0 / 22</strong></div>
+        <progress id="side-mvp-bar" value="0" max="22"></progress>
+      </div>
+
+      <div class="side-group">Архитектура</div>
+      <a class="nav-link" href="#overview">Общая схема и модель</a>
+      <a class="nav-link" href="#repo">Структура монорепы</a>
+      <a class="nav-link" href="#plugins">Плагинная система</a>
+      <a class="nav-link" href="#sdui-contract">Контракт SDUI (C# ↔ Kotlin)</a>
+      <a class="nav-link" href="#android-stack">Android-стек для C#-dev</a>
+      <a class="nav-link" href="#docker-watchdog">Docker Watchdog и инциденты</a>
+      <a class="nav-link" href="#cicd">GitLab CI + Release на master</a>
+
+      <div class="side-group">Чек-лист по фазам</div>
+      <a class="nav-link" href="#phase-0">Фаза 0 · Фундамент и CI</a>
+      <a class="nav-link" href="#phase-1">Фаза 1 · Core MVP</a>
+      <a class="nav-link" href="#phase-2">Фаза 2 · Pairing и плагины</a>
+      <a class="nav-link" href="#phase-3">Фаза 3 · Инциденты и Docker</a>
+      <a class="nav-link" href="#phase-4">Фаза 4 · Registry, Release, OTel</a>
+    </aside>
+
+    <main>
+      <!-- 1. Overview -->
+      <section class="section" id="overview">
+        <h2>1. Архитектура: Control Plane + Agents + Android SDUI</h2>
+        <p>
+          Клиенту <strong>не нужно</strong> поднимать локальный API, PostgreSQL или RabbitMQ на своём компьютере.
+          Control Plane разворачивается централизованно (как SaaS или один self-hosted сервер на команду), а на каждый ПК/сервер ставится
+          только лёгкий <code>DockCore.Agent</code>, который сам открывает исходящее соединение к серверу.
+        </p>
+
+        <div class="arch-flow">
+          <div class="arch-box">
+            <b>Android-клиент (Kotlin)</b>
+            <small>
+              • Jetpack Compose + Material 3<br>
+              • Koin (DI), Ktor Client (HTTP + SSE)<br>
+              • <code>kotlinx.serialization</code><br>
+              • CameraX (QR), <code>BiometricPrompt</code><br>
+              • Не знает про Docker/CPU — просто рендерит SDUI JSON
+            </small>
+          </div>
+          <div class="arch-box cp">
+            <b>Control Plane (.NET 11)</b>
+            <small>
+              • <code>SduiBff</code> — HTTP + SSE для Android<br>
+              • <code>NodeHub</code> — SignalR-хаб для агентов + Redis<br>
+              • <code>Incidents</code> — PostgreSQL (DbUp) + RabbitMQ<br>
+              • <code>PluginRegistry</code> — каталог модулей и SHA-256<br>
+              • OpenTelemetry + Prometheus + Grafana
+            </small>
+          </div>
+          <div class="arch-box pc">
+            <b>Node Agent (.NET 11, на ПК)</b>
+            <small>
+              • Worker Service (Console / WinService / systemd)<br>
+              • Исходящий SignalR + Client Results<br>
+              • <code>AssemblyLoadContext</code> для плагинов<br>
+              • Модули: <code>CoreDiagnostics</code> → <code>System</code> → <code>Docker</code>
+            </small>
+          </div>
+        </div>
+
+        <div class="callout green">
+          <strong>Почему SignalR + SSE:</strong> SignalR идеально решает вызов команд «с сервера на ПК за NAT» через
+          <code>Clients.Client(id).InvokeAsync&lt;T&gt;(...)</code> (Client Results + авто-реконнект). А в сторону телефона
+          достаточно лёгкого нативного <code>TypedResults.ServerSentEvents(...)</code> в ASP.NET Core 11 для живых статусов, логов и алертов.
+        </div>
+      </section>
+
+      <!-- 2. Repo structure -->
+      <section class="section" id="repo">
+        <h2>2. Структура монорепозитория <code>dockcore/</code></h2>
+        <p>Один монорепозиторий даёт общую папку <code>contracts/</code> для контрактных тестов C# ↔ Kotlin и умную матрицу сборок в GitLab CI.</p>
+<pre><code>dockcore/
+├── .gitlab-ci.yml                  # MR-пайплайн (rules:changes) + полная Release-сборка на master
+├── Directory.Build.props           # net11.0, runtime-async=on, TreatWarningsAsErrors
+├── Directory.Packages.props        # Central Package Management (как в FinanceTracker)
+├── BannedSymbols.txt               # Запрет DateTime.UtcNow, Guid.NewGuid(), .Result/.Wait()
+├── global.json                     # Фиксированный .NET 11 SDK
+├── DockCore.slnx                   # Общий solution
+│
+├── contracts/                      # Общий мост C# ↔ Kotlin (тестят обе стороны!)
+│   └── sdui/v1/
+│       ├── nodes-screen.json
+│       ├── module-screen.json
+│       ├── incident-screen.json
+│       ├── unknown-node-fallback.json
+│       └── action-request.json
+│
+├── sdk/
+│   └── DockCore.Sdk/               # IDockModule, UiNode (+ [SduiNode]), SduiAction, ModuleAlert
+│
+├── backend/
+│   ├── DockCore.ControlPlane.Api/  # Фаза 1: единый старт; позже SduiBff + NodeHub
+│   ├── DockCore.Incidents/         # Фаза 3: микросервис инцидентов, аудита и Outbox
+│   └── DockCore.Migrator/          # DbUp + чистые SQL-миграции (V001__*.sql)
+│
+├── agent/
+│   └── DockCore.Agent/             # Хост на ПК: SignalR-клиент, PluginLoader, CoreDiagnostics
+│
+├── modules/                        # Внешние плагины (каждый собирается в zip + manifest.json)
+│   ├── DockCore.Module.System/     # Фаза 2: CPU, RAM, диски, процессы, скрипты
+│   └── DockCore.Module.Docker/     # Фаза 3: Docker.DotNet, compose, /events, Watchdog
+│
+├── tests/
+│   └── DockCore.Tests/             # TUnit: Unit, Contract, Architecture (NetArchTest), Integration
+│
+├── android/                        # Kotlin 2 + Jetpack Compose (Android Studio)
+│   ├── app/                        # Точка входа, Koin-модули, навигация
+│   └── core-sdui/                  # UiNode, kotlinx.serialization, SduiRenderer, Roborazzi-тесты
+│
+└── deploy/
+    ├── compose.dev.yaml            # PostgreSQL, Redis, RabbitMQ для локальной разработки
+    └── observability/              # Prometheus, Grafana, Jaeger, Loki, Alloy (Фаза 4)</code></pre>
+      </section>
+
+      <!-- 3. Plugins -->
+      <section class="section" id="plugins">
+        <h2>3. Как работает плагинная система и распространение</h2>
+        <div class="grid-3">
+          <div class="mini-card">
+            <h4>1. Контракт <code>DockCore.Sdk</code></h4>
+            <p>
+              Маленький NuGet-пакет (публикуется в GitLab Package Registry). Содержит <code>IDockModule</code>,
+              набор стандартных <code>UiNode</code> и контракт событий/алертов. Плагин не изобретает новые UI-типы — он собирает экран из стандартных кирпичиков SDK.
+            </p>
+          </div>
+          <div class="mini-card">
+            <h4>2. Изоляция через <code>AssemblyLoadContext</code></h4>
+            <p>
+              Каждый внешний модуль лежит в <code>plugins/&lt;module-id&gt;/</code> вместе с <code>manifest.json</code> и своими DLL-зависимостями.
+              Агент грузит его в отдельный <code>AssemblyLoadContext(isCollectible: true)</code> — зависимости плагинов не конфликтуют, модуль можно обновить на лету.
+            </p>
+          </div>
+          <div class="mini-card">
+            <h4>3. Установка с телефона</h4>
+            <p>
+              В <code>PluginRegistry</code> на Control Plane лежат метаданные, ссылки на zip-архивы и <code>SHA-256</code>.
+              Жмёшь «Установить» на телефоне (с биометрией) → агент качает архив, сверяет хэш, распаковывает и подгружает модуль без рестарта ПК.
+            </p>
+          </div>
+        </div>
+<pre><code>// Пример plugins/dockcore.docker/manifest.json
+{
+  "id": "dockcore.docker",
+  "name": "Docker & Compose",
+  "version": "1.0.0",
+  "minSdkVersion": "1.0.0",
+  "entryAssembly": "DockCore.Module.Docker.dll",
+  "permissions": ["docker.read", "docker.control", "process.exec"]
+}</code></pre>
+      </section>
+
+      <!-- 4. SDUI Contract -->
+      <section class="section" id="sdui-contract">
+        <h2>4. Контракт SDUI v1: авторегистрация в C# ↔ <code>sealed interface</code> в Kotlin</h2>
+        <p>
+          Атрибут <code>[SduiNode("...")]</code> вешается прямо на конкретный тип ноды (никакой простыни <code>[JsonDerivedType]</code> на родителе).
+          <code>SduiJsonConfigurator</code> сканирует <strong>ровно одну сборку</strong> — <code>typeof(UiNode).Assembly</code> — и падает на старте, если забыт атрибут или есть дубликат имени.
+        </p>
+
+        <div class="grid-2">
+          <div>
+            <h3>C# (.NET 11 · <code>DockCore.Sdk</code>)</h3>
+<pre><code>[AttributeUsage(AttributeTargets.Class, Inherited = false)]
+public sealed class SduiNodeAttribute(string typeName) : Attribute
+{
+    public string TypeName { get; } = typeName;
+}
+
+public abstract record UiNode;
+
+[SduiNode("text")]
+public sealed record TextNode(
+    string Value,
+    string Style = "body"
+) : UiNode;
+
+[SduiNode("button")]
+public sealed record ButtonNode(
+    string Label,
+    SduiAction Action,
+    string Risk = "safe" // safe | confirm | biometric
+) : UiNode;
+
+[SduiNode("card")]
+public sealed record CardNode(
+    string Title,
+    string? Subtitle,
+    IReadOnlyList&lt;UiNode&gt; Children
+) : UiNode;</code></pre>
+          </div>
+          <div>
+            <h3>Kotlin (Android · <code>core-sdui</code>)</h3>
+<pre><code>@Serializable
+sealed interface UiNode {
+    @Serializable @SerialName("text")
+    data class Text(
+        val value: String,
+        val style: String = "body"
+    ) : UiNode
+
+    @Serializable @SerialName("button")
+    data class Button(
+        val label: String,
+        val action: SduiAction,
+        val risk: String = "safe"
+    ) : UiNode
+
+    @Serializable @SerialName("card")
+    data class Card(
+        val title: String,
+        val subtitle: String? = null,
+        val children: List&lt;UiNode&gt; = emptyList()
+    ) : UiNode
+
+    // Защита старого APK от новых виджетов сервера
+    data class Unknown(val rawType: String) : UiNode
+}</code></pre>
+          </div>
+        </div>
+
+        <div class="callout">
+          <strong>Базовый набор узлов на Фазу 1 (Core):</strong> <code>column</code>, <code>row</code>, <code>card</code>, <code>text</code>, <code>badge</code>, <code>button</code>, <code>divider</code>.<br>
+          <strong>Расширение в Фазах 2–3:</strong> <code>metric_bar</code> (CPU/RAM), <code>key_value</code>, <code>log_block</code> (моноширинный скролл логов), <code>section</code>.<br>
+          <strong>Действия (<code>SduiAction</code>):</strong> <code>navigate</code> (открыть другой SDUI-экран по route) и <code>invoke</code> (выполнить команду на модуле агента и обновить экран).
+        </div>
+      </section>
+
+      <!-- 5. Android stack for C# dev -->
+      <section class="section" id="android-stack">
+        <h2>5. Стек Android-клиента (перевод на язык C# / .NET)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Задача</th>
+                <th>Выбор в DockCore</th>
+                <th>Ближайший аналог в C# / .NET</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>UI-фреймворк</td>
+                <td><strong>Jetpack Compose + Material 3</strong></td>
+                <td>Декларативный UI на функциях: отдаёшь <code>State</code> → фреймворк перерисовывает diff</td>
+              </tr>
+              <tr>
+                <td>Состояние экрана</td>
+                <td><strong>ViewModel + <code>StateFlow</code></strong></td>
+                <td>ViewModel в WPF/MAUI + реактивный поток; сам переживает поворот экрана и отменяет запросы</td>
+              </tr>
+              <tr>
+                <td>DI-контейнер</td>
+                <td><strong>Koin</strong> <em>(позже при желании → Hilt)</em></td>
+                <td><code>IServiceCollection</code> (чистый DSL <code>single { ... }</code>, без магии кодогенерации)</td>
+              </tr>
+              <tr>
+                <td>HTTP + SSE</td>
+                <td><strong>Ktor Client</strong></td>
+                <td><code>HttpClient</code> с нативной поддержкой <code>suspend</code> и Server-Sent Events</td>
+              </tr>
+              <tr>
+                <td>JSON + Полиморфизм</td>
+                <td><strong><code>kotlinx.serialization</code></strong></td>
+                <td><code>System.Text.Json</code> Source Generators (без рефлексии, compile-time)</td>
+              </tr>
+              <tr>
+                <td>Навигация</td>
+                <td><strong>Navigation Compose (type-safe)</strong></td>
+                <td>Типизированный роутинг через <code>@Serializable data class</code></td>
+              </tr>
+              <tr>
+                <td>Скриншот-тесты</td>
+                <td><strong>Roborazzi</strong></td>
+                <td>Golden-тесты UI на обычном JVM в CI (без запуска Android-эмулятора)</td>
+              </tr>
+              <tr>
+                <td>Безопасность и железо</td>
+                <td><strong>DataStore + Keystore, CameraX, BiometricPrompt</strong></td>
+                <td>Защищённое локальное хранилище токенов, QR-сканер привязки ПК, подтверждение отпечатком</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 6. Docker Watchdog -->
+      <section class="section" id="docker-watchdog">
+        <h2>6. Как работает Docker-модуль и контроль зависших команд (Фаза 3)</h2>
+        <p>Чтобы с телефона можно было нажать <code>docker compose up -d</code> и получить гарантированный алерт, если что-то сломалось в фоне, <code>DockerModule</code> отслеживает два независимых уровня:</p>
+        <div class="grid-2">
+          <div class="mini-card">
+            <h4>Уровень 1 — Зависла сама CLI-команда</h4>
+            <p>
+              Агент запускает <code>docker compose</code> через обновлённый <strong>.NET 11 Process API</strong> с двумя таймерами:
+              <strong>Hard timeout</strong> (например, 3 мин на всё) и <strong>Silence timeout</strong> (45 сек без новых строк в stdout/stderr → признак зависшего pull/build).
+              Вывод стримится на телефон по SSE.
+            </p>
+          </div>
+          <div class="mini-card">
+            <h4>Уровень 2 — Сервисы не встали после <code>exit 0</code></h4>
+            <p>
+              Через <code>Docker.DotNet</code> модуль слушает поток <code>GET /events</code> и инспектирует контейнеры compose-проекта:
+              <code>State.Health</code> (<code>unhealthy</code>), <code>OOMKilled</code>, <code>ExitCode</code> и <code>RestartCount</code> (CrashLoop).
+              Если за порог времени стек не стал <code>healthy</code> — летит событие <code>DeploymentDegraded</code> с последними 30 строками логов.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. GitLab CI & Release -->
+      <section class="section" id="cicd">
+        <h2>7. GitLab CI/CD + Release-сборка на <code>master</code> + Push Mirror на GitHub</h2>
+        <div class="grid-2">
+          <div class="mini-card">
+            <h4>На feature-ветках и Merge Requests (быстро)</h4>
+            <p>
+              • <code>rules:changes</code> — гоняет только затронутые части (<code>sdk/</code>, <code>backend/</code>, <code>agent/</code>, <code>android/</code>).<br>
+              • <strong>Contract Gate:</strong> и C# (TUnit), и Kotlin (Gradle) обязаны прогнать все golden JSON из <code>contracts/</code>.<br>
+              • <strong>Архитектура и качество:</strong> <code>NetArchTest</code>, <code>BannedSymbols</code>, пороги покрытия (line/branch).<br>
+              • <strong>Android:</strong> unit-тесты + <strong>Roborazzi</strong> скриншот-тесты + Debug APK в артефактах MR.
+            </p>
+          </div>
+          <div class="mini-card">
+            <h4>При мерже в <code>master</code> / теге <code>v*</code> (полный Release)</h4>
+            <p>
+              Запускается полная сборка всего проекта без пропусков:<br>
+              1. Все тесты (.NET + Kotlin + Testcontainers + <code>promtool</code>).<br>
+              2. <strong>Docker-образы</strong> Control Plane → GitLab Container Registry (<code>latest</code>, <code>sha</code>, <code>vX.Y.Z</code>) + smoke-тест.<br>
+              3. <strong>NuGet <code>DockCore.Sdk</code></strong> → GitLab Package Registry.<br>
+              4. <strong>Self-contained Agent</strong> (<code>win-x64</code>, <code>linux-x64</code>) + zip-архивы плагинов + <code>SHA256SUMS</code>.<br>
+              5. Подписанный <strong>Release APK</strong> + автоматический <strong>GitLab Release</strong>.<br>
+              6. Встроенный <strong>Push Mirror</strong> синхронизирует <code>master</code> в твой GitHub.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. Interactive Checklist -->
+      <section class="section" id="checklist">
+        <h2>8. Рабочий чек-лист реализации</h2>
+        <p>Иди сверху вниз. Отметки автоматически сохраняются в браузере. На Фазе 0–1 (22 задачи) ты получаешь полностью живой Core на телефоне.</p>
+
+        <div class="workbar">
+          <div class="rollup">
+            <div class="rollup-item">
+              <div class="head"><span>Весь проект</span><strong id="all-count">0 / 55</strong></div>
+              <progress id="all-bar" value="0" max="55"></progress>
+            </div>
+            <div class="rollup-item">
+              <div class="head"><span>До Core MVP (Фазы 0–1)</span><strong id="mvp-count">0 / 22</strong></div>
+              <progress id="mvp-bar" value="0" max="22"></progress>
+            </div>
+          </div>
+
+          <div class="filters">
+            <label>Фаза
+              <select id="filter-phase">
+                <option value="">Все фазы</option>
+                <option value="0">Фаза 0 · Фундамент</option>
+                <option value="1">Фаза 1 · Core MVP</option>
+                <option value="2">Фаза 2 · Pairing и плагины</option>
+                <option value="3">Фаза 3 · Инциденты и Docker</option>
+                <option value="4">Фаза 4 · Registry, Release, OTel</option>
+              </select>
+            </label>
+            <label>Область
+              <select id="filter-area">
+                <option value="">Любая</option>
+                <option value="Backend">Backend / C#</option>
+                <option value="Agent">Agent / Plugins</option>
+                <option value="Android">Android / Kotlin</option>
+                <option value="Contract">SDUI Contract</option>
+                <option value="CI">GitLab CI / Infra</option>
+              </select>
+            </label>
+            <label>Статус
+              <select id="filter-status">
+                <option value="all">Все</option>
+                <option value="todo">Осталось</option>
+                <option value="done">Выполнено</option>
+              </select>
+            </label>
+            <label class="search-col">Поиск
+              <input type="search" id="filter-query" placeholder="Номер, файл, Koin, SignalR, Docker...">
+            </label>
+          </div>
+
+          <div class="work-meta">
+            <span id="visible-count">Показано задач: 55</span>
+            <button type="button" class="link-btn" id="clear-filters" hidden>Сбросить фильтры</button>
+          </div>
+
+          <div class="backup-row">
+            <button type="button" class="btn" id="export-btn">Скачать прогресс (.json)</button>
+            <button type="button" class="btn" id="import-btn">Загрузить из копии</button>
+            <input type="file" id="import-file" accept=".json,application/json" hidden>
+            <span id="backup-msg"></span>
+          </div>
+        </div>
+
+        <div id="phases-container"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // ---------- Interactive SDUI Preview in Hero ----------
+    const demos = {
+      nodes: {
+        route: "/api/sdui/nodes",
+        html: `
+          <div class="sdui-card">
+            <div class="sdui-row"><span class="sdui-title">HOME-PC (Windows 11)</span><span class="pill green">ONLINE</span></div>
+            <div class="sdui-sub">Модули: CoreDiagnostics, System, Docker · 12 ms</div>
+            <div class="sdui-actions"><span class="sdui-btn">Открыть модули →</span></div>
+          </div>
+          <div class="sdui-card">
+            <div class="sdui-row"><span class="sdui-title">vps-prod-01 (Ubuntu)</span><span class="pill green">ONLINE</span></div>
+            <div class="sdui-sub">Модули: System, Docker · активных инцидентов: 1</div>
+            <div class="sdui-actions"><span class="sdui-btn">Открыть модули →</span></div>
+          </div>`
+      },
+      module: {
+        route: "/api/sdui/nodes/home-pc/modules/system",
+        html: `
+          <div class="sdui-card">
+            <div class="sdui-row"><span class="sdui-title">CPU Load</span><span class="pill accent">38%</span></div>
+            <div class="sdui-bar"><i style="width:38%"></i></div>
+            <div class="sdui-row" style="margin-top:9px"><span class="sdui-title">RAM</span><span class="pill accent">11.4 / 32 GB</span></div>
+            <div class="sdui-bar"><i style="width:36%"></i></div>
+          </div>
+          <div class="sdui-card">
+            <div class="sdui-title">Быстрые действия модуля</div>
+            <div class="sdui-actions">
+              <span class="sdui-btn">Ping ПК</span>
+              <span class="sdui-btn">Топ процессов</span>
+              <span class="sdui-btn danger">Перезагрузить службу 🔒</span>
+            </div>
+          </div>`
+      },
+      incident: {
+        route: "/api/sdui/incidents/inc-4092",
+        html: `
+          <div class="sdui-card">
+            <div class="sdui-row"><span class="sdui-title">DeploymentDegraded</span><span class="pill red">OOMKilled (137)</span></div>
+            <div class="sdui-sub">HOME-PC · docker compose: finance-stack · 18 сек назад</div>
+            <div class="sdui-log">worker-outbox exited with code 137 (OOM)<br>postgres: healthy · api: healthy · rabbitmq: healthy</div>
+            <div class="sdui-actions">
+              <span class="sdui-btn">Полные логи</span>
+              <span class="sdui-btn">Restart worker 🔒</span>
+              <span class="sdui-btn danger">Compose Down 🔒</span>
+            </div>
+          </div>`
+      }
+    };
+
+    const demoScreen = document.getElementById("demo-screen");
+    const demoRoute = document.getElementById("demo-route");
+    function setDemo(key) {
+      demoScreen.innerHTML = demos[key].html;
+      demoRoute.textContent = demos[key].route;
+      document.querySelectorAll("[data-demo]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.demo === key)));
+    }
+    document.querySelectorAll("[data-demo]").forEach(b => b.addEventListener("click", () => setDemo(b.dataset.demo)));
+    setDemo("nodes");
+
+    // ---------- Roadmap Data (55 tasks across 5 phases) ----------
+    const PHASES = [
+      {
+        id: "0",
+        kicker: "До Core MVP · 8 задач",
+        name: "Фундамент: монорепа, .NET 11, Android-каркас и GitLab CI",
+        goal: "Подготовить единый репозиторий, зафиксировать .NET 11 + Runtime Async, создать чистый Android-проект с Koin/Ktor и настроить базовый GitLab CI + зеркало на GitHub.",
+        mvp: true,
+        open: true,
+        tasks: [
+          { id: "00.01", area: "CI", title: "Создай монорепозиторий dockcore с веткой master", where: "Новый каталог dockcore/ · Git", desc: "Инициализируй репозиторий с веткой master и папками contracts/, sdk/, backend/, agent/, modules/, tests/, android/, deploy/. Добавь корневой .gitignore (C# + Gradle/Android) и короткий README.md.", proof: "git branch --show-current выводит master, структура каталогов готова." },
+          { id: "00.02", area: "Backend", title: "Зафиксируй .NET 11 SDK, Runtime Async и строгие правила сборки", where: "global.json · Directory.Build.props · Directory.Packages.props · BannedSymbols.txt", desc: "Зафиксируй установленный .NET 11 SDK в global.json. В Directory.Build.props включи net11.0, <Features>runtime-async=on</Features>, Nullable=enable, TreatWarningsAsErrors=true. Перенеси из FinanceTracker идеи Central Package Management и BannedSymbols.txt (запрет DateTime.UtcNow, Guid.NewGuid, .Result/.Wait).", proof: "dotnet --version показывает 11.x; тестовый вызов .Result ломает сборку ошибкой анализатора." },
+          { id: "00.03", area: "Backend", title: "Создай DockCore.slnx и каркасы .NET-проектов", where: "DockCore.slnx · sdk/ · backend/ · agent/ · tests/", desc: "Создай проекты DockCore.Sdk (classlib), DockCore.ControlPlane.Api (web), DockCore.Agent (worker) и DockCore.Tests (TUnit + NetArchTest). Настрой ссылки: Api и Agent ссылаются только на Sdk.", proof: "dotnet build и dotnet test в корне проходят зелёным без предупреждений." },
+          { id: "00.04", area: "Android", title: "Создай Android-проект с Jetpack Compose в android/", where: "android/ · app/ · core-sdui/", desc: "Создай Android-проект (Kotlin 2, Jetpack Compose, Material 3, minSdk 26, namespace dev.dockcore, debug applicationIdSuffix '.debug'). Сразу выдели отдельный Gradle-модуль :core-sdui — там будут модели SDUI и рендерер (аналог отдельной .csproj сборки).", proof: "В android/ запускается .\\gradlew.bat :app:assembleDebug и :core-sdui:testDebugUnitTest без ошибок." },
+          { id: "00.05", area: "Android", title: "Подключи базовые библиотеки Android через Version Catalog", where: "android/gradle/libs.versions.toml", desc: "Добавь Koin (DI), Ktor Client (OkHttp/CIO + ContentNegotiation + SSE), kotlinx.serialization, Navigation Compose и Coroutines Test.", proof: "Gradle Sync в Android Studio завершается без конфликтов версий." },
+          { id: "00.06", area: "CI", title: "Заведи репозиторий на GitLab и включи Push Mirror на GitHub", where: "GitLab Settings → Repository → Mirroring", desc: "Привяжи локальный origin к GitLab и настрой автоматический Push Mirror в свой GitHub-репозиторий dockcore.", proof: "После git push origin master коммит автоматически появляется на GitHub в течение минуты." },
+          { id: "00.07", area: "CI", title: "Напиши стартовый .gitlab-ci.yml (MR-проверки + скелет Release на master)", where: ".gitlab-ci.yml", desc: "Настрой две ветки поведения: на MR — быстрая сборка и тесты затронутых частей; при мерже в master — джоба release-build, собирающая Release-конфигурацию .NET и Android APK артефактом.", proof: "Первый пайплайн в GitLab CI проходит полностью зелёным и прикладывает артефакты." },
+          { id: "00.08", area: "CI", title: "Добавь базовый deploy/compose.dev.yaml", where: "deploy/compose.dev.yaml · .env.example", desc: "Опиши профили инфраструктуры (postgres, redis, rabbitmq), чтобы позже поднимать их одной командой без ручной установки на ПК.", proof: "docker compose -f deploy/compose.dev.yaml config валидируется без ошибок." }
+        ]
+      },
+      {
+        id: "1",
+        kicker: "До Core MVP · 14 задач",
+        name: "Core (Walking Skeleton): ПК ↔ Control Plane ↔ Android на SDUI",
+        goal: "Собрать сквозной вертикальный срез без лишней специфики: открыть приложение на телефоне, увидеть свой ПК, открыть его учебный модуль CoreDiagnostics и выполнить команду на ПК.",
+        mvp: true,
+        open: true,
+        tasks: [
+          { id: "01.01", area: "Contract", title: "Зафиксируй golden-файлы SDUI контракта v1 в contracts/", where: "contracts/sdui/v1/*.json", desc: "Создай эталонные JSON-файлы: nodes-screen.json (список ПК), module-screen.json (экран модуля с кнопкой), unknown-node-fallback.json (экран с неизвестным future_widget) и action-request.json.", proof: "Все JSON валидны, структура полей (camelCase, дискриминатор 'type') согласована." },
+          { id: "01.02", area: "Contract", title: "Опиши модели UiNode и [SduiNode] в DockCore.Sdk", where: "sdk/DockCore.Sdk/Sdui/", desc: "Реализуй базовый abstract record UiNode, атрибут [SduiNode(string typeName)], 7 базовых нод (Column, Row, Card, Text, Badge, Button, Divider), SduiScreen и SduiAction (navigate / invoke).", proof: "Код чистый, на родительском UiNode нет ни одного [JsonDerivedType]." },
+          { id: "01.03", area: "Contract", title: "Сделай SduiJsonConfigurator + архитектурные и контрактные тесты", where: "sdk/DockCore.Sdk/Sdui/SduiJsonConfigurator.cs · tests/DockCore.Tests/", desc: "Реализуй регистрацию всех наследников UiNode из typeof(UiNode).Assembly через DefaultJsonTypeInfoResolver.Modifiers с fail-fast проверкой дубликатов. Напиши NetArchTest-правило и контрактный тест, десериализующий все JSON из contracts/sdui/v1/.", proof: "TUnit-тесты проверяют уникальность [SduiNode] и round-trip сериализацию всех golden-файлов." },
+          { id: "01.04", area: "Agent", title: "Определи контракт плагина IDockModule в DockCore.Sdk", where: "sdk/DockCore.Sdk/Modules/", desc: "Опиши IDockModule (ModuleManifest Manifest, Task<SduiScreen> RenderAsync(...), Task<ActionResult> ExecuteAsync(...)), а также DTO обмена между агентом и хабом.", proof: "DockCore.Sdk не имеет внешних зависимостей кроме стандартных пакетов .NET." },
+          { id: "01.05", area: "Agent", title: "Реализуй встроенный модуль CoreDiagnosticsModule", where: "agent/DockCore.Agent/Modules/CoreDiagnosticsModule.cs", desc: "Простой учебный модуль без Docker/ОС-магии: показывает имя машины, ОС, аптайм агента, счётчик нажатий и кнопку 'Ping ПК', которая увеличивает счётчик и возвращает обновлённый экран с временем отклика.", proof: "Unit-тест модуля проверяет, что вызов action 'core.ping' инкрементирует счётчик и возвращает валидный SduiScreen." },
+          { id: "01.06", area: "Agent", title: "Собери DockCore.Agent с SignalR-клиентом", where: "agent/DockCore.Agent/", desc: "Подключи Microsoft.AspNetCore.SignalR.Client с WithAutomaticReconnect(). При подключении агент отправляет RegisterNode(NodeInfo, modules[]). Зарегистрируй обработчики On<...>(GetModuleScreen) и On<...>(ExecuteAction), возвращающие результат напрямую серверу (SignalR Client Results).", proof: "Агент подключается к локальному API, переживает перезапуск сервера и автоматически перерегистрируется." },
+          { id: "01.07", area: "Backend", title: "Реализуй AgentHub и in-memory реестр узлов в ControlPlane.Api", where: "backend/DockCore.ControlPlane.Api/Hubs/", desc: "Создай SignalR Hub /hubs/agent и потокобезопасный INodeRegistry (ConcurrentDictionary на Фазу 1). Научись вызывать Clients.Client(connId).InvokeAsync<SduiScreen>(...) с таймаутом и обработкой оффлайна.", proof: "При запуске Agent в логах API видно подключение узла и список его модулей; при Ctrl+C — переход в offline." },
+          { id: "01.08", area: "Backend", title: "Добавь SDUI HTTP-эндпоинты и OpenAPI 3.2 / Scalar", where: "backend/DockCore.ControlPlane.Api/Endpoints/", desc: "Реализуй Minimal API: GET /api/sdui/nodes (список ПК), GET /api/sdui/nodes/{nodeId} (модули ПК), GET /api/sdui/nodes/{nodeId}/modules/{moduleId} (экран от агента) и POST /api/sdui/actions (выполнение команды). Настрой SduiJsonConfigurator в HttpJsonOptions.", proof: "Через Scalar в браузере можно получить SDUI JSON списка ПК, открыть CoreDiagnostics и дёрнуть 'core.ping'." },
+          { id: "01.09", area: "Android", title: "Реализуй UiNode и полиморфный парсер в :core-sdui", where: "android/core-sdui/src/main/java/dev/dockcore/sdui/model/", desc: "Опиши sealed interface UiNode с @SerialName, SduiScreen, SduiAction и кастомный fallback-десериализатор: если с сервера прилетел неизвестный 'type', парсер возвращает UiNode.Unknown вместо краша.", proof: "Компилируется :core-sdui без предупреждений." },
+          { id: "01.10", area: "Android", title: "Напиши Kotlin-контрактные тесты по contracts/sdui/v1/", where: "android/core-sdui/src/test/", desc: "Подключи папку ../contracts/sdui/v1/ в unit-тесты Gradle. Проверь, что все golden-файлы парсятся без ошибок, а unknown-node-fallback.json корректно даёт UiNode.Unknown.", proof: ".\\gradlew.bat :core-sdui:testDebugUnitTest проходит зелёным на тех же JSON, что и C#." },
+          { id: "01.11", area: "Android", title: "Настрой Koin DI и сетевой клиент на Ktor Client", where: "android/app/src/main/java/dev/dockcore/data/", desc: "Создай Koin-модуль (аналог AddSingleton/AddScoped в C#), настрой Ktor HttpClient с Json + baseUrl (для эмулятора http://10.0.2.2:5000, для реального телефона — настраиваемый URL в Debug). Оберни сетевые ошибки в AppResult.", proof: "Unit-тест с Ktor MockEngine проверяет парсинг экрана и обработку 500/таймаута." },
+          { id: "01.12", area: "Android", title: "Напиши универсальный SduiRenderer на Jetpack Compose", where: "android/core-sdui/src/main/java/dev/dockcore/sdui/ui/SduiRenderer.kt", desc: "Создай @Composable fun RenderNode(node: UiNode, onAction: (SduiAction) -> Unit) с when (node): отрисовка Column, Row, Card, Text, Badge, Button, Divider и аккуратной заглушки/пропуска для Unknown. Добавь @Preview на golden-экранах.", proof: "В Android Studio Compose Preview корректно рисует карточки, бейджи и кнопки." },
+          { id: "01.13", area: "Android", title: "Собери ViewModel (StateFlow) и навигацию по SDUI-экранам", where: "android/app/src/main/java/dev/dockcore/ui/", desc: "Реализуй SduiViewModel с StateFlow<ScreenUiState> (Loading / Content / Error), обработку SduiAction.Navigate (Navigation Compose) и SduiAction.Invoke (отправка POST /api/sdui/actions + обновление состояния), плюс кнопку/жест обновления.", proof: "Поворот экрана не теряет состояние, уход с экрана отменяет активный HTTP-запрос." },
+          { id: "01.14", area: "Android", title: "Сквозное демо Core MVP на эмуляторе/телефоне", where: "Весь стек локально", desc: "Подними ControlPlane.Api + DockCore.Agent на ПК, открой Android-приложение → увидь свой ПК → тапни по нему → открой CoreDiagnostics → нажми 'Ping ПК' и убедись, что счётчик и ответ прилетели с ПК.", proof: "Весь цикл ПК ↔ API ↔ Android работает вживую — Core MVP завершён!" }
+        ]
+      },
+      {
+        id: "2",
+        kicker: "После MVP · 11 задач",
+        name: "Аккаунты, QR-привязка ПК, SSE Live-updates и внешние плагины",
+        goal: "Превратить Core в реальную многопользовательскую систему с привязкой машин по QR, живыми обновлениями и загрузкой внешних DLL-плагинов без пересборки агента.",
+        mvp: false,
+        open: false,
+        tasks: [
+          { id: "02.01", area: "Backend", title: "Подключи PostgreSQL и DockCore.Migrator на DbUp", where: "backend/DockCore.Migrator/Migrations/V001__init.sql", desc: "Добавь DbUp и первые чистые SQL-миграции: таблицы users, refresh_tokens, nodes, pairing_codes. Включи запуск мигратора в compose.dev.yaml.", proof: "Миграции идемпотентно накатываются на чистый PostgreSQL и проходят интеграционный тест в Testcontainers." },
+          { id: "02.02", area: "Backend", title: "Добавь JWT-аутентификацию и изоляцию узлов по UserId", where: "backend/DockCore.ControlPlane.Api/Auth/", desc: "Реализуй регистрацию/логин (access + refresh JWT). Вся выборка узлов и проброс команд проверяют, что nodeId принадлежит текущему пользователю.", proof: "Интеграционный тест подтверждает: пользователь A получает 403/404 при попытке дёрнуть ПК пользователя B." },
+          { id: "02.03", area: "Agent", title: "Реализуй Device Pairing (QR-код в консоли агента)", where: "agent/DockCore.Agent/Pairing/ · backend/Endpoints/PairingEndpoints.cs", desc: "Если у агента нет сохранённого nodeToken, он запрашивает у API одноразовый pairingCode (TTL 5 мин) и печатает в консоли короткий код + ASCII QR. После подтверждения с телефона агент получает постоянный nodeToken и подключается к SignalR.", proof: "Новый агент привязывается к аккаунту без ручного копирования длинных секретов." },
+          { id: "02.04", area: "Android", title: "Экран логина, DataStore + Keystore и QR-сканер (CameraX)", where: "android/app/src/main/java/dev/dockcore/auth/", desc: "Добавь экран входа, безопасное хранение токенов и экран 'Добавить ПК' со сканером QR на CameraX (плюс ручной ввод 6-значного кода для эмулятора).", proof: "Сканирование QR с консоли агента привязывает ПК, и он сразу появляется в списке узлов." },
+          { id: "02.05", area: "Backend", title: "Добавь SSE-поток обновлений (ASP.NET Core 11 ↔ Ktor SSE)", where: "backend/Endpoints/StreamEndpoints.cs · android/data/SseClient.kt", desc: "Реализуй GET /api/sdui/stream через TypedResults.ServerSentEvents: пушит смену статуса узлов (online/offline) и обновления текущего экрана. Подпишись из Android ViewModel через Ktor SSE.", proof: "Выключаешь агента на ПК → бейдж на телефоне без перезагрузки экрана за 1–2 сек меняется с ONLINE на OFFLINE." },
+          { id: "02.06", area: "Agent", title: "Реализуй PluginLoader на базе AssemblyLoadContext", where: "agent/DockCore.Agent/Plugins/", desc: "Сканируй папку plugins/, читай manifest.json, проверяй совместимость minSdkVersion и грузи каждую DLL в отдельный AssemblyLoadContext(isCollectible: true), находя реализации IDockModule.", proof: "Unit-тест грузит внешний плагин из временной папки и корректно выгружает его контекст." },
+          { id: "02.07", area: "Agent", title: "Добавь горячую синхронизацию манифеста плагинов", where: "agent/DockCore.Agent/Plugins/PluginWatcher.cs", desc: "При добавлении/обновлении плагина (или по команде ReloadPlugins) агент пересобирает список модулей и отправляет обновлённый манифест в Control Plane → телефон получает SSE-обновление.", proof: "Добавление нового модуля в папку plugins/ отображается на телефоне без перезапуска приложения." },
+          { id: "02.08", area: "Contract", title: "Расширь SDUI-контракт v2: MetricBar, KeyValue, LogBlock, Section", where: "contracts/sdui/v1/ · DockCore.Sdk · :core-sdui", desc: "Добавь новые [SduiNode] в C#, соответствующие подтипы в Kotlin, отрисовку в SduiRenderer и новые golden JSON-файлы.", proof: "Обе стороны (C# и Kotlin) проходят обновлённые контрактные тесты." },
+          { id: "02.09", area: "Agent", title: "Напиши первый внешний плагин DockCore.Module.System", where: "modules/DockCore.Module.System/", desc: "Модуль отдаёт SDUI-экран с MetricBar для CPU/RAM/дисков, списком топ-процессов и запуском разрешённых пользовательских скриптов через обновлённый .NET 11 Process API (с таймаутом и выводом в LogBlock).", proof: "Отдельный проект собирается в zip/папку с manifest.json и проходит unit-тесты." },
+          { id: "02.10", area: "Agent", title: "Проверь подключение SystemModule как внешнего плагина", where: "plugins/dockcore.system/", desc: "Положи собранный SystemModule в папку plugins/ рядом с DockCore.Agent без добавления ProjectReference в агент.", proof: "На телефоне появляется карточка System, видны реальные CPU/RAM твоего ПК и вывод тестового скрипта." },
+          { id: "02.11", area: "Agent", title: "Поддержка фоновой работы агента (Windows Service / systemd)", where: "agent/DockCore.Agent/Program.cs", desc: "Подключи UseWindowsService() и UseSystemd() в HostBuilder, чтобы агент мог спокойно работать в фоне после перезагрузки ПК.", proof: "Агент корректно стартует как консольно (для отладки), так и службой ОС." }
+        ]
+      },
+      {
+        id: "3",
+        kicker: "Микросервисы + 1 & D · 12 задач",
+        name: "Микросервисы, Инциденты и Docker-модуль с Watchdog",
+        goal: "Разделить Control Plane на настоящие сервисы со своими БД/RabbitMQ, реализовать Docker-модуль с контролем зависших команд и упавших контейнеров, и добавить подтверждение опасных действий по отпечатку.",
+        mvp: false,
+        open: false,
+        tasks: [
+          { id: "03.01", area: "Backend", title: "Раздели Control Plane: SduiBff + NodeHub (Redis + RabbitMQ)", where: "backend/DockCore.SduiBff/ · backend/DockCore.NodeHub/", desc: "Вынеси SignalR-соединения агентов в NodeHub (live-реестр в Redis), а сборку экранов для Android оставь в SduiBff. События от агентов NodeHub публикует в RabbitMQ.", proof: "Оба сервиса поднимаются в Docker Compose и проходят сквозной тест взаимодействия." },
+          { id: "03.02", area: "Backend", title: "Создай микросервис DockCore.Incidents (PostgreSQL + DbUp + Outbox)", where: "backend/DockCore.Incidents/", desc: "Отдельный сервис со своей схемой БД (DbUp): принимает алерты из RabbitMQ, делает дедупликацию по fingerprint, ведёт статусы Open → Ack → Resolved и пишет журнал аудита всех выполненных команд.", proof: "Повторный одинаковый алерт не плодит дубликаты инцидентов, а обновляет счётчик/время." },
+          { id: "03.03", area: "Contract", title: "Добавь контракт алертов и уровни риска действий в DockCore.Sdk", where: "sdk/DockCore.Sdk/Alerts/", desc: "Добавь ModuleAlert (fingerprint, severity, title, details, logsTail, remediationActions[]) и поле risk (safe / confirm / biometric) в ButtonNode.", proof: "Архитектурные и контрактные тесты подтверждают совместимость SDK и Android." },
+          { id: "03.04", area: "Agent", title: "Напиши внешний плагин DockCore.Module.Docker (Docker.DotNet)", where: "modules/DockCore.Module.Docker/", desc: "Подключи Docker.DotNet (named pipe на Windows / docker.sock на Linux). Группируй контейнеры по лейблу com.docker.compose.project, показывай статусы running/restarting/unhealthy/OOMKilled и последние N строк логов.", proof: "На телефоне виден список твоих локальных Docker-стеков, статус каждого сервиса и логи контейнера." },
+          { id: "03.05", area: "Agent", title: "Реализуй compose up/down/restart с Hard и Silence таймаутами", where: "modules/DockCore.Module.Docker/ComposeRunner.cs", desc: "Запускай docker compose через .NET 11 Process API с двумя таймерами: Hard timeout (общий) и Silence timeout (нет вывода в stdout/stderr дольше порога). При зависании отменяй процесс и отдавай диагностику.", proof: "Тест с искусственно зависшим процессом ловит silence timeout и генерирует событие CommandStalled." },
+          { id: "03.06", area: "Agent", title: "Реализуй Docker Rollout Watchdog (подписка на /events)", where: "modules/DockCore.Module.Docker/DockerWatchdog.cs", desc: "Подпишись на поток Docker GET /events (die, oom, health_status). После compose up -d запускай watchdog-окно (например, 60 сек): если сервис упал, вошёл в CrashLoop или остался unhealthy — собирай хвост логов и стреляй алерт.", proof: "Контейнер с искусственным exit 1 / unhealthy после up -d гарантированно вызывает DeploymentDegraded." },
+          { id: "03.07", area: "Backend", title: "Свяжи поток Docker-алертов: Agent → NodeHub → RabbitMQ → Incidents", where: "backend/DockCore.NodeHub/ · backend/DockCore.Incidents/", desc: "Реализуй гарантированную доставку алертов от агента до Incidents Service и пуш уведомления в SduiBff по SSE.", proof: "Алерт с ПК появляется в таблице incidents и прилетает в SSE-стрим Android за < 2 сек." },
+          { id: "03.08", area: "Backend", title: "Сборка интерактивного SDUI-экрана инцидента в SduiBff", where: "backend/DockCore.SduiBff/Screens/IncidentScreenBuilder.cs", desc: "Собирай SDUI-экран инцидента: бейдж причины (OOMKilled / Unhealthy / CommandStalled), список сервисов стека, LogBlock с хвостом логов и кнопки починки ('Restart service', 'Compose down', 'Ack').", proof: "Golden-файл incident-screen.json проходит контрактные тесты в C# и Kotlin." },
+          { id: "03.09", area: "Android", title: "Вкладка «Инциденты» и локальные уведомления с deep link", where: "android/app/src/main/java/dev/dockcore/notifications/", desc: "Добавь нижнюю навигацию ('Узлы' / 'Инциденты'). При получении критического события по SSE показывай системное уведомление Android; тап по нему открывает сразу SDUI-экран конкретного инцидента.", proof: "Тап по пушу открывает нужный инцидент с логами и кнопками починки." },
+          { id: "03.10", area: "Android", title: "Подключи Android BiometricPrompt на опасные действия", where: "android/app/src/main/java/dev/dockcore/security/BiometricGate.kt", desc: "Если у нажатой SDUI-кнопки risk == 'confirm' — показывай диалог подтверждения; если risk == 'biometric' (compose down, kill, установка плагина) — требуй отпечаток/PIN через BiometricPrompt до отправки POST /api/sdui/actions.", proof: "Отмена биометрии не отправляет запрос на сервер; успешная — выполняет команду." },
+          { id: "03.11", area: "Backend", title: "Напиши E2E-тесты с Testcontainers (PostgreSQL + RabbitMQ + Redis)", where: "tests/DockCore.Tests/Integration/", desc: "Покрой полный сценарий: событие от агента → RabbitMQ → создание инцидента → получение SDUI-экрана → выполнение команды → запись в аудит.", proof: "Тесты стабильно проходят локально и в GitLab CI." },
+          { id: "03.12", area: "Android", title: "Боевое испытание Docker Watchdog на реальном стеке", where: "Твой ПК + телефон", desc: "Запусти с телефона тестовый compose-стек, один контейнер в котором падает по памяти или не проходит healthcheck → получи уведомление → открой логи → перезапусти сервис по отпечатку.", proof: "Полный замкнутый цикл «управление → контроль → алерт → починка с телефона» работает вживую." }
+        ]
+      },
+      {
+        id: "4",
+        kicker: "Продакшн-полировка · 10 задач",
+        name: "Plugin Registry, Pro GitLab CI (Release на master) и Observability",
+        goal: "Сделать установку плагинов прямо с телефона, докрутить GitLab CI с Roborazzi-скриншотами и полной релизной сборкой при мерже в master, и подключить OpenTelemetry.",
+        mvp: false,
+        open: false,
+        tasks: [
+          { id: "04.01", area: "Backend", title: "Реализуй PluginRegistry в Control Plane (каталог + SHA-256)", where: "backend/DockCore.ControlPlane/Registry/", desc: "Храни в PostgreSQL каталог модулей: id, версии, описание, minSdkVersion, downloadUrl и sha256. Добавь эндпоинты каталога.", proof: "API отдаёт список доступных модулей, отфильтрованный по совместимости с версией SDK агента." },
+          { id: "04.02", area: "Agent", title: "Добавь удалённую установку/удаление плагинов в агенте", where: "agent/DockCore.Agent/Plugins/PluginInstaller.cs", desc: "Обработай команды InstallPlugin / UninstallPlugin от Control Plane: скачивание zip, строгая проверка SHA-256, атомарная распаковка в plugins/ и загрузка через AssemblyLoadContext.", proof: "Битый архив с неверным SHA-256 отклоняется до распаковки; валидный подгружается без рестарта агента." },
+          { id: "04.03", area: "Android", title: "SDUI-экран «Магазин модулей» на телефоне", where: "backend/DockCore.SduiBff/Screens/RegistryScreenBuilder.cs", desc: "Собери экран каталога модулей на сервере: какие уже стоят на выбранном ПК, какие можно поставить/обновить в 1 тап (с risk = 'biometric').", proof: "Android-приложение отрисовывает магазин модулей без единой новой строчки UI-кода!" },
+          { id: "04.04", area: "Android", title: "Настрой Compose Screenshot-тесты на Roborazzi", where: "android/core-sdui/src/test/", desc: "Подключи Roborazzi и сделай автоматический рендер всех golden SDUI-экранов из contracts/ в Light и Dark темах на обычном JVM (без эмулятора).", proof: ".\\gradlew.bat :core-sdui:verifyRoborazziDebug проходит и сохраняет PNG-эталоны." },
+          { id: "04.05", area: "CI", title: "Докрути MR-пайплайн в .gitlab-ci.yml", where: ".gitlab-ci.yml", desc: "Добавь умный rules:changes по папкам, обязательный C# ↔ Kotlin contract gate, гейты покрытия .NET (85% line / 65% branch) и публикацию diff-скриншотов Roborazzi в артефактах MR.", proof: "Изменение только в android/ не гоняет сборку backend/; поломка контракта краснит MR." },
+          { id: "04.06", area: "CI", title: "Настрой Release-сборку Docker-образов на master + smoke-тест", where: ".gitlab-ci.yml · backend/*/Dockerfile", desc: "При мерже в master собирай multi-stage non-root Docker-образы SduiBff, NodeHub, Incidents и Migrator, пушь в GitLab Container Registry (latest + sha + tag) и прогоняй smoke-тест поднятия стека.", proof: "В GitLab Container Registry лежат свежие релизные образы, smoke-тест зелёный." },
+          { id: "04.07", area: "CI", title: "Настрой публикацию NuGet DockCore.Sdk и бинарников Agent/плагинов на master", where: ".gitlab-ci.yml", desc: "В master-пайплайне публикуй NuGet-пакет DockCore.Sdk в GitLab Package Registry, собирай self-contained Release-бинарники DockCore.Agent (win-x64, linux-x64) и zip-архивы System/Docker-модулей + SHA256SUMS.", proof: "Пакет DockCore.Sdk ставится через dotnet add package, бинарники и плагины доступны в артефактах." },
+          { id: "04.08", area: "CI", title: "Подписанный Release APK и автопубликация GitLab Release на master", where: ".gitlab-ci.yml · android/app/build.gradle.kts", desc: "Храни Android keystore в защищённых GitLab CI Variables, собирай подписанный Release APK (с R8) и автоматически создавай GitLab Release со ссылками на APK, Agent и плагины.", proof: "На странице Releases в GitLab появляется готовый релиз с рабочим Release APK, который ставится на телефон." },
+          { id: "04.09", area: "CI", title: "Подключи OpenTelemetry стек и promtool-валидацию", where: "deploy/observability/ · backend/", desc: "Добавь OTel (метрики, трейсы SignalR → RabbitMQ → Incidents, структурированные логи), отдельные порты Observability (/health/live, /health/ready, /metrics), дашборды Grafana и promtool check в CI.", proof: "В Jaeger видна сквозная трассировка от нажатия кнопки на Android до выполнения на ПК." },
+          { id: "04.10", area: "CI", title: "Оформи README.md, гайд «Свой модуль за 5 минут» и проверь GitHub Mirror", where: "README.md · docs/creating-a-module.md", desc: "Добавь архитектурную схему, скриншоты/GIF работы SDUI на телефоне, инструкцию запуска и пример создания нового плагина на DockCore.Sdk.", proof: "Репозиторий на GitLab и зеркало на GitHub выглядят как готовый флагманский пет-проект уровня Senior." }
+        ]
+      }
+    ];
+
+    // ---------- State & Persistence ----------
+    const STORAGE_KEY = "dockcore_roadmap_v1";
+    const DEFAULT_DONE = [
+      "00.01",
+      "00.02",
+      "00.03",
+      "00.04",
+      "00.05",
+    ];
+    let doneMap = Object.fromEntries(DEFAULT_DONE.map(id => [id, true]));
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {};
+      Object.entries(saved).forEach(([k, v]) => {
+        if (v === true) doneMap[k] = true;
+        else if (v === false) doneMap[k] = false;
+      });
+    } catch {}
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(doneMap)); } catch {}
+    }
+
+    const totalTasks = PHASES.reduce((acc, p) => acc + p.tasks.length, 0);
+    const mvpTasks = PHASES.filter(p => p.mvp).reduce((acc, p) => acc + p.tasks.length, 0);
+
+    // ---------- Render Phases & Tickets ----------
+    const container = document.getElementById("phases-container");
+
+    function renderPhases() {
+      container.innerHTML = PHASES.map(phase => `
+        <details class="phase" id="phase-${phase.id}" data-phase="${phase.id}" ${phase.open ? "open" : ""}>
+          <summary>
+            <span class="phase-num">0${phase.id}</span>
+            <span class="phase-info">
+              <span class="phase-kicker">${phase.kicker}</span>
+              <span class="phase-name">${phase.name}</span>
+            </span>
+            <span class="phase-count" data-phase-count="${phase.id}">0 / ${phase.tasks.length}</span>
+          </summary>
+          <div class="phase-body">
+            <p class="phase-goal"><strong>Цель фазы:</strong> ${phase.goal}</p>
+            ${phase.tasks.map(t => `
+              <div class="ticket" id="task-${t.id.replace('.', '-')}" data-task="${t.id}" data-phase="${phase.id}" data-area="${t.area}">
+                <div class="ticket-head">
+                  <input type="checkbox" id="chk-${t.id}" data-chk="${t.id}" ${doneMap[t.id] ? "checked" : ""}>
+                  <div class="ticket-title-wrap">
+                    <div class="ticket-meta-row">
+                      <span class="task-id">${t.id}</span>
+                      <span class="pill">${t.area}</span>
+                    </div>
+                    <label class="ticket-title" for="chk-${t.id}">${t.title}</label>
+                  </div>
+                </div>
+                <div class="ticket-body">
+                  <div class="ticket-where">Где: ${t.where}</div>
+                  <div>${t.desc}</div>
+                  <div class="ticket-proof"><b>Проверка:</b> ${t.proof}</div>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </details>
+      `).join("");
+
+      container.querySelectorAll("input[data-chk]").forEach(cb => {
+        cb.addEventListener("change", () => {
+          const id = cb.dataset.chk;
+          if (cb.checked) doneMap[id] = true;
+          else doneMap[id] = false;
+          saveState();
+          updateStats();
+          applyFilters();
+        });
+      });
+    }
+
+    function updateStats() {
+      let doneAll = 0;
+      let doneMvp = 0;
+      let firstTodo = null;
+
+      PHASES.forEach(p => {
+        let pDone = 0;
+        p.tasks.forEach(t => {
+          const isDone = Boolean(doneMap[t.id]);
+          if (isDone) {
+            doneAll++;
+            pDone++;
+            if (p.mvp) doneMvp++;
+          } else if (!firstTodo) {
+            firstTodo = t.id;
+          }
+          const el = document.querySelector(`.ticket[data-task="${t.id}"]`);
+          if (el) el.dataset.done = String(isDone);
+        });
+        const phaseEl = document.getElementById(`phase-${p.id}`);
+        const cntEl = document.querySelector(`[data-phase-count="${p.id}"]`);
+        if (cntEl) cntEl.textContent = `${pDone} / ${p.tasks.length}`;
+        if (phaseEl) phaseEl.dataset.done = String(pDone === p.tasks.length);
+      });
+
+      document.getElementById("all-count").textContent = `${doneAll} / ${totalTasks}`;
+      document.getElementById("all-bar").value = doneAll;
+      document.getElementById("mvp-count").textContent = `${doneMvp} / ${mvpTasks}`;
+      document.getElementById("mvp-bar").value = doneMvp;
+      document.getElementById("side-all").textContent = `${doneAll} / ${totalTasks}`;
+      document.getElementById("side-all-bar").value = doneAll;
+      document.getElementById("side-mvp").textContent = `${doneMvp} / ${mvpTasks}`;
+      document.getElementById("side-mvp-bar").value = doneMvp;
+
+      const jump = document.getElementById("jump-next");
+      if (firstTodo) {
+        jump.href = `#task-${firstTodo.replace('.', '-')}`;
+        jump.textContent = `Следующая: ${firstTodo}`;
+      } else {
+        jump.href = "#checklist";
+        jump.textContent = "Всё выполнено ✓";
+      }
+    }
+
+    // ---------- Filtering ----------
+    const fPhase = document.getElementById("filter-phase");
+    const fArea = document.getElementById("filter-area");
+    const fStatus = document.getElementById("filter-status");
+    const fQuery = document.getElementById("filter-query");
+    const clearBtn = document.getElementById("clear-filters");
+
+    function applyFilters() {
+      const pVal = fPhase.value;
+      const aVal = fArea.value;
+      const sVal = fStatus.value;
+      const qVal = fQuery.value.trim().toLowerCase();
+      const filtered = Boolean(pVal || aVal || sVal !== "all" || qVal);
+      clearBtn.hidden = !filtered;
+
+      let visible = 0;
+      PHASES.forEach(p => {
+        let phaseVisible = 0;
+        p.tasks.forEach(t => {
+          const el = document.querySelector(`.ticket[data-task="${t.id}"]`);
+          const isDone = Boolean(doneMap[t.id]);
+          const okPhase = !pVal || p.id === pVal;
+          const okArea = !aVal || t.area === aVal;
+          const okStatus = sVal === "all" || (sVal === "done" ? isDone : !isDone);
+          const hay = `${t.id} ${t.title} ${t.where} ${t.desc} ${t.area}`.toLowerCase();
+          const okQuery = !qVal || hay.includes(qVal);
+          const show = okPhase && okArea && okStatus && okQuery;
+          el.hidden = !show;
+          if (show) { visible++; phaseVisible++; }
+        });
+        const phaseEl = document.getElementById(`phase-${p.id}`);
+        phaseEl.hidden = phaseVisible === 0;
+        if (filtered && phaseVisible > 0) phaseEl.open = true;
+      });
+
+      document.getElementById("visible-count").textContent = `Показано задач: ${visible} из ${totalTasks}`;
+    }
+
+    [fPhase, fArea, fStatus].forEach(el => el.addEventListener("change", applyFilters));
+    fQuery.addEventListener("input", applyFilters);
+    clearBtn.addEventListener("click", () => {
+      fPhase.value = "";
+      fArea.value = "";
+      fStatus.value = "all";
+      fQuery.value = "";
+      applyFilters();
+    });
+
+    // ---------- Jump to next opens its phase ----------
+    document.getElementById("jump-next").addEventListener("click", () => {
+      const targetId = document.getElementById("jump-next").getAttribute("href").slice(1);
+      const target = document.getElementById(targetId);
+      const details = target?.closest("details.phase");
+      if (details) details.open = true;
+    });
+
+    // ---------- Export / Import Progress ----------
+    const backupMsg = document.getElementById("backup-msg");
+    document.getElementById("export-btn").addEventListener("click", () => {
+      const cleanDone = Object.fromEntries(Object.entries(doneMap).filter(([, v]) => Boolean(v)));
+      const blob = new Blob([JSON.stringify({ project: "DockCore", done: cleanDone }, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "dockcore-progress.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      backupMsg.textContent = "Прогресс сохранён в dockcore-progress.json";
+    });
+
+    const importFile = document.getElementById("import-file");
+    document.getElementById("import-btn").addEventListener("click", () => importFile.click());
+    importFile.addEventListener("change", async () => {
+      const file = importFile.files[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        const incoming = parsed.done || parsed;
+        Object.keys(incoming).forEach(k => { if (incoming[k]) doneMap[k] = true; });
+        saveState();
+        renderPhases();
+        updateStats();
+        applyFilters();
+        backupMsg.textContent = "Отметки загружены ✓";
+      } catch {
+        backupMsg.textContent = "Ошибка чтения JSON";
+      }
+      importFile.value = "";
+    });
+
+    // ---------- Theme ----------
+    const themeBtn = document.getElementById("theme-btn");
+    const savedTheme = localStorage.getItem("dockcore_theme");
+    if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+    function syncThemeBtn() {
+      themeBtn.textContent = document.documentElement.dataset.theme === "dark" ? "☀ Светлая" : "☾ Тёмная";
+    }
+    syncThemeBtn();
+    themeBtn.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      document.documentElement.dataset.theme = next;
+      localStorage.setItem("dockcore_theme", next);
+      syncThemeBtn();
+    });
+
+    renderPhases();
+    updateStats();
+    applyFilters();
+  </script>
+</body>
+</html>

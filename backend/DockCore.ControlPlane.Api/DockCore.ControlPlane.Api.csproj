@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="..\..\sdk\DockCore.Sdk\DockCore.Sdk.csproj" />
+    <ProjectReference Include="..\..\shared\DockCore.Shared\DockCore.Shared.csproj" />
+  </ItemGroup>
+</Project>
