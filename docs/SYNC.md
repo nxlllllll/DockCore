@@ -26,6 +26,11 @@
 - **SDUI Contract:** `contracts/sdui/v1/` *(empty until `01.01`)*
 - **Verify command:** `dotnet build DockCore.slnx && dotnet test --solution DockCore.slnx --no-build`
 
+### Git / CI Workflow
+- **Branches:** Protected `master` (receives merges only from `dev`, builds Release artifacts, Push Mirror -> GitHub); `dev` (integration branch); feature/fix branches (`feat/*`, `fixes/*`, `plugins/*`, etc.) branch off `dev` and merge into `dev` via MR.
+- **CI (`.gitlab-ci.yml`):** `workflow:rules` (no duplicate MR/branch pipelines); MR triggers `dotnet-verify` and/or `android-verify` via `rules:changes` (both run on `contracts/**`); `dev` runs full verify; `master` runs full verify + `release-dotnet` & `release-android` artifacts (5-day retention).
+- **Line endings:** `.gitattributes` enforces `LF` globally (`CRLF` for `.bat`/`.cmd`/`.ps1`).
+
 ## Handoff: Android -> Rider
 - Android skeleton (`00.04`, `00.05`) is ready and builds/tests green.
 - Final Android namespace is `com.dev.dockcore` (not `dev.dockcore`).

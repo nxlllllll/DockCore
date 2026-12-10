@@ -36,7 +36,8 @@ Android-specific rules also live in `android/AGENTS.md`.
 3. **Overwrite safety:** Always re-read a shared file from disk before making targeted edits.
 
 ## Git Commit Format (Hybrid)
-Use Conventional Commits for the header and `[+]` / `[=]` / `[-]` bullets for the body. No roadmap task IDs. Simple English throughout.
+- **Approval:** Never run `git commit` without first showing the proposed commit message to the user and getting explicit approval.
+- Use Conventional Commits for the header and `[+]` / `[=]` / `[-]` bullets for the body. No roadmap task IDs. Simple English throughout.
 
 ```text
 <type>(<scope>): <imperative summary>
