@@ -10,6 +10,7 @@ workflow:
 
 stages:
   - verify
+  - review
   - release
 
 variables:
@@ -107,6 +108,31 @@ infra-verify:
   script:
     - docker compose -f deploy/compose.dev.yaml config --quiet
     - docker compose -f deploy/compose.dev.yaml --profile all config --quiet
+
+# --- Review stage (MR blocking gate unlocked by mr-review skill) ---
+
+ai-review-gate:
+  image: alpine:3.21
+  stage: review
+  rules:
+    # Protected default branch (master) can never skip review
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == $CI_DEFAULT_BRANCH'
+      when: manual
+      allow_failure: false
+    # Allow skipping review for trivial non-master MRs via label, title tag, or pipeline variable
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && ($CI_MERGE_REQUEST_LABELS =~ /(^|,)skip-review(,|$)/ || $CI_MERGE_REQUEST_TITLE =~ /\[skip-review\]/ || $SKIP_AI_REVIEW == "true")'
+      when: on_success
+    # Default: block MR pipeline until mr-review skill unlocks the gate
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: manual
+      allow_failure: false
+  script:
+    - |
+      if [ "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME" != "$CI_DEFAULT_BRANCH" ] && (echo ",${CI_MERGE_REQUEST_LABELS}," | grep -q ",skip-review," || echo "$CI_MERGE_REQUEST_TITLE" | grep -q "\[skip-review\]" || [ "$SKIP_AI_REVIEW" = "true" ]); then
+        echo "AI review gate skipped for MR !${CI_MERGE_REQUEST_IID} (${CI_COMMIT_SHA})"
+      else
+        echo "AI review gate passed for MR !${CI_MERGE_REQUEST_IID} (${CI_COMMIT_SHA})"
+      fi
 
 # --- Release stage (master / tags only) ---
 
