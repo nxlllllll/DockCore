@@ -46,6 +46,24 @@ csharp_style_expression_bodied_properties = true:suggestion
 csharp_style_pattern_matching_over_is_with_cast_check = true:suggestion
 csharp_style_pattern_matching_over_as_with_null_check = true:suggestion
 
+# Line length, wrapping, and parenthesis placement (JetBrains Rider / ReSharper)
+max_line_length = 120
+resharper_csharp_max_line_length = 120
+resharper_csharp_wrap_lines = true
+resharper_csharp_wrap_arguments_style = chop_if_long
+resharper_csharp_wrap_before_invocation_lpar = false
+resharper_csharp_wrap_after_invocation_lpar = true
+resharper_csharp_wrap_before_invocation_rpar = true
+resharper_csharp_indent_invocation_pars = inside
+resharper_csharp_align_multiline_argument = false
+resharper_csharp_align_first_arg_by_paren = false
+resharper_csharp_wrap_parameters_style = chop_if_long
+resharper_csharp_wrap_before_declaration_lpar = false
+resharper_csharp_wrap_after_declaration_lpar = true
+resharper_csharp_wrap_before_declaration_rpar = true
+resharper_csharp_wrap_before_primary_constructor_declaration_rpar = true
+resharper_csharp_indent_method_decl_pars = inside
+
 # Named arguments everywhere (JetBrains Rider / ReSharper)
 resharper_csharp_arguments_skip_single = false
 resharper_csharp_arguments_literal = named

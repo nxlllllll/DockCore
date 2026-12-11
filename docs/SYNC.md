@@ -21,7 +21,7 @@
 ### .NET / Backend / Agent
 - **Solution:** `DockCore.slnx` (repo root)
 - **Projects:** `sdk/DockCore.Sdk`, `shared/DockCore.Shared`, `backend/DockCore.ControlPlane.Api`, `agent/DockCore.Agent`, `tests/DockCore.Tests`
-- **Build Infra:** `.NET SDK 11.0.100` (`global.json` + `Microsoft.Testing.Platform`), `Directory.Build.props` (`net11.0`, `runtime-async=on`, `TreatWarningsAsErrors`, `EnforceCodeStyleInBuild`, `AnalysisLevel=latest-recommended`, `UseArtifactsOutput` -> `artifacts/`, CI `NuGetAudit`), `Directory.Packages.props` (CPM + `BannedApiAnalyzers 5.6.0`, `Meziantou.Analyzer 3.0.350`, `ZLogger 2.6.2`, `TUnit 1.90.6`, `NetArchTest.Rules 1.3.2`), `BannedSymbols.txt`, `Husky.Net 0.9.1` pre-commit (`dotnet format` on staged `.cs`).
+- **Build Infra:** `.NET SDK 11.0.100` (`global.json` + `Microsoft.Testing.Platform`), `Directory.Build.props` (`net11.0`, `runtime-async=on`, `TreatWarningsAsErrors`, `EnforceCodeStyleInBuild`, `AnalysisLevel=latest-recommended`, `UseArtifactsOutput` -> `artifacts/`, CI `NuGetAudit`), `Directory.Packages.props` (CPM + `BannedApiAnalyzers 5.6.0`, `Meziantou.Analyzer 3.0.350`, `ZLogger 2.6.2`, `TUnit 1.90.6`, `NetArchTest.Rules 1.3.2`, `Microsoft.CodeAnalysis.CSharp 5.12.0`), `BannedSymbols.txt`, Roslyn English-only code test (`CodeLanguageTests`), `Husky.Net 0.9.1` pre-commit (`dotnet format` on staged `.cs`).
 - **Control Plane API URL (dev):** `http://localhost:5000` (Android emulator: `http://10.0.2.2:5000`, `GET /health` live)
 - **Dev Infra (`deploy/compose.dev.yaml`, `.env.example`):** profiles `postgres` (`postgres:18-alpine`, `:5432`, db/user `dockcore`), `redis` (`redis:8-alpine`, `:6379` + `redis-insight` `:5540`), `rabbitmq` (`rabbitmq:4-management-alpine`, `:5672` / UI `:15672`), `all`.
 - **SDUI Contract:** `contracts/sdui/v1/` *(empty until `01.01`)*
@@ -30,7 +30,7 @@
 ### Git / CI Workflow
 - **Remote / Mirror:** GitLab `https://gitlab.com/nxlllllll/dockcore` (protected `master` + `dev`) -> Push Mirror to GitHub `nxlllllll/DockCore`.
 - **Branches:** Protected `master` (receives merges only from `dev`, builds Release artifacts, Push Mirror -> GitHub); `dev` (integration branch); feature/fix branches (`feat/*`, `fixes/*`, `plugins/*`, etc.) branch off `dev` and merge into `dev` via MR.
-- **CI (`.gitlab-ci.yml`):** `workflow:rules` (no duplicate MR/branch pipelines); MR triggers `dotnet-verify`, `android-verify`, and/or `infra-verify` (`docker compose config`) via `rules:changes` (both app checks run on `contracts/**`); `dev` runs full verify; `master` runs full verify + `release-dotnet` & `release-android` artifacts (5-day retention).
+- **CI (`.gitlab-ci.yml`):** `workflow:rules` (no duplicate MR/branch pipelines); MR triggers `dotnet-verify`, `android-verify`, and/or `infra-verify` (`docker compose config`) via `rules:changes` (both app checks run on `contracts/**`), followed by blocking manual `ai-review-gate` (`stage: review`, unlocked by `.agents/skills/mr-review/`; skippable on non-`master` MRs via `skip-review` label, `[skip-review]` title tag, or `SKIP_AI_REVIEW=true`); `dev` runs full verify; `master` runs full verify + `release-dotnet` & `release-android` artifacts (5-day retention).
 - **Line endings:** `.gitattributes` enforces `LF` globally (`CRLF` for `.bat`/`.cmd`/`.ps1`).
 
 ## Handoff: Android -> Rider
@@ -40,7 +40,8 @@
 
 ## Handoff: Rider -> Android
 - Dev Control Plane API URL is fixed at `http://localhost:5000` (`http://10.0.2.2:5000` from emulator) with `GET /health` returning `{ status, contractVersion, timestampUtc }`.
-- Phase 0 is complete (CI green with `.NET` + Android Release artifacts, GitHub mirror active, dev Compose ready). Next step is `01.01` (`contracts/sdui/v1/`).
+- Phase 0 is complete (CI green with `.NET` + Android Release artifacts, GitHub mirror active, dev Compose ready, `ai-review-gate` + `.agents/skills/mr-review/` configured). Next step is `01.01` (`contracts/sdui/v1/`).
+- **Code language policy:** `.NET` now enforces English-only code tokens via Roslyn (`tests/DockCore.Tests/CodeLanguageTests.cs` + `Infrastructure/CyrillicCodeScanner.cs`) while allowing Russian in comments and `/// <summary>`. Please add a matching unit test for Kotlin (`android/`) later (allow Cyrillic in `//`, `/* */`, and `/** */` KDoc; reject in code strings/identifiers).
 
 ## Deferred Agreements (Do Later)
 - **Figma MCP + `contracts/sdui/v1/SPEC.md`:** User plans to design the UI in Figma and connect Figma MCP to Android Studio. Once the design and SDUI component list are finalized (start of Phase 1 / `01.01`), create a compact `contracts/sdui/v1/SPEC.md` table alongside the golden JSON files.
