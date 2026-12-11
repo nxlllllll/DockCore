@@ -40,6 +40,11 @@ variables:
   - "android/**/*"
   - "contracts/**/*"
 
+.infra_changes: &infra_changes
+  - ".gitlab-ci.yml"
+  - ".env.example"
+  - "deploy/**/*"
+
 .dotnet_base:
   image: mcr.microsoft.com/dotnet/sdk:11.0
   cache:
@@ -90,6 +95,18 @@ android-verify:
       changes: *android_changes
   script:
     - ./gradlew --no-daemon :core-sdui:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug
+
+infra-verify:
+  image: docker:cli
+  stage: verify
+  interruptible: true
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH || $CI_COMMIT_BRANCH == "dev" || $CI_COMMIT_TAG || $CI_PIPELINE_SOURCE == "web"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes: *infra_changes
+  script:
+    - docker compose -f deploy/compose.dev.yaml config --quiet
+    - docker compose -f deploy/compose.dev.yaml --profile all config --quiet
 
 # --- Release stage (master / tags only) ---
 
