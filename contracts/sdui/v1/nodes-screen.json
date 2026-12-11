@@ -1,0 +1,189 @@
+{
+  "contractVersion": 1,
+  "screenId": "nodes",
+  "title": "Nodes",
+  "subtitle": "Fleet overview",
+  "badge": {
+    "label": "3/4 live",
+    "tone": "ok",
+    "showDot": true
+  },
+  "menu": [
+    {
+      "label": "Refresh Fleet",
+      "icon": {
+        "url": "https://storage.yandexcloud.net/dockcore-assets/icons/v1/refresh.svg",
+        "fallback": "refresh",
+        "tintable": true
+      },
+      "tone": "neutral",
+      "action": {
+        "type": "refresh"
+      }
+    }
+  ],
+  "root": {
+    "type": "column",
+    "spacing": 12,
+    "children": [
+      {
+        "type": "card",
+        "title": "HOME-PC",
+        "subtitle": "Windows 11 · 192.168.1.42",
+        "icon": {
+          "url": "https://storage.yandexcloud.net/dockcore-assets/icons/v1/desktop.svg",
+          "fallback": "desktop",
+          "tintable": true
+        },
+        "statusDot": "ok",
+        "tone": "neutral",
+        "action": {
+          "type": "navigate",
+          "route": "/api/sdui/nodes/home-pc"
+        },
+        "menu": [
+          {
+            "label": "Open Diagnostics",
+            "icon": {
+              "url": "https://storage.yandexcloud.net/dockcore-assets/icons/v1/activity.svg",
+              "fallback": "activity",
+              "tintable": true
+            },
+            "tone": "neutral",
+            "action": {
+              "type": "navigate",
+              "route": "/api/sdui/nodes/home-pc/modules/core.diagnostics"
+            }
+          },
+          {
+            "label": "Copy IP Address",
+            "icon": {
+              "url": "https://storage.yandexcloud.net/dockcore-assets/icons/v1/copy.svg",
+              "fallback": "copy",
+              "tintable": true
+            },
+            "tone": "neutral",
+            "action": {
+              "type": "copy",
+              "value": "192.168.1.42",
+              "toast": "IP copied"
+            }
+          }
+        ],
+        "chips": [
+          "Docker · 8",
+          "Diagnostics",
+          "Power"
+        ],
+        "children": [
+          {
+            "type": "metric_bar",
+            "label": "CPU",
+            "valueText": "34% · RAM 11.4 / 32 GB",
+            "percent": 34,
+            "tone": "accent"
+          }
+        ]
+      },
+      {
+        "type": "card",
+        "title": "PROD-VPS",
+        "subtitle": "Ubuntu 24.04 · 10.8.0.14",
+        "icon": {
+          "url": "https://storage.yandexcloud.net/dockcore-assets/icons/v1/server.svg",
+          "fallback": "server",
+          "tintable": true
+        },
+        "statusDot": "ok",
+        "tone": "neutral",
+        "action": {
+          "type": "navigate",
+          "route": "/api/sdui/nodes/prod-vps"
+        },
+        "chips": [
+          "Docker · 12",
+          "Nginx",
+          "Logs"
+        ],
+        "children": [
+          {
+            "type": "metric_bar",
+            "label": "CPU",
+            "valueText": "62% · RAM 6.2 / 8 GB",
+            "percent": 62,
+            "tone": "warn"
+          }
+        ]
+      },
+      {
+        "type": "card",
+        "title": "NAS-SERVER",
+        "subtitle": "TrueNAS Scale · 192.168.1.10",
+        "icon": {
+          "url": "https://storage.yandexcloud.net/dockcore-assets/icons/v1/drive.svg",
+          "fallback": "drive",
+          "tintable": true
+        },
+        "statusDot": "warn",
+        "badge": {
+          "label": "Pool 89%",
+          "tone": "warn",
+          "showDot": false
+        },
+        "tone": "warn",
+        "action": {
+          "type": "navigate",
+          "route": "/api/sdui/nodes/nas-server"
+        },
+        "menu": [
+          {
+            "label": "Open Web UI",
+            "icon": {
+              "url": "https://storage.yandexcloud.net/dockcore-assets/icons/v1/external-link.svg",
+              "fallback": "external_link",
+              "tintable": true
+            },
+            "tone": "neutral",
+            "action": {
+              "type": "open_url",
+              "url": "https://nas.home.arpa/"
+            }
+          }
+        ],
+        "chips": [
+          "ZFS Storage",
+          "Samba",
+          "Docker · 3"
+        ],
+        "children": [
+          {
+            "type": "metric_bar",
+            "label": "CPU",
+            "valueText": "12% · RAM 14.8 / 16 GB",
+            "percent": 12,
+            "tone": "accent"
+          }
+        ]
+      },
+      {
+        "type": "card",
+        "title": "DEV-LAPTOP",
+        "subtitle": "Offline · 2h ago · 192.168.1.88",
+        "icon": {
+          "url": "https://storage.yandexcloud.net/dockcore-assets/icons/v1/laptop.svg",
+          "fallback": "laptop",
+          "tintable": true
+        },
+        "statusDot": "offline",
+        "badge": {
+          "label": "Offline",
+          "tone": "neutral",
+          "showDot": false
+        },
+        "tone": "neutral",
+        "children": []
+      }
+    ]
+  },
+  "bottomActions": []
+}

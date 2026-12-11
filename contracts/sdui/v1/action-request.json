@@ -1,0 +1,11 @@
+{
+  "contractVersion": 1,
+  "nodeId": "home-pc",
+  "moduleId": "docker.compose",
+  "command": "stack.stop",
+  "payload": {
+    "stackName": "finance-stack",
+    "force": false
+  },
+  "confirmedInput": "finance-stack"
+}

@@ -1,0 +1,120 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
+using DockCore.Sdk.Sdui.Attributes;
+using DockCore.Sdk.Sdui.Enums;
+using DockCore.Sdk.Sdui.Nodes;
+using DockCore.Sdk.Sdui.Serialization;
+using DockCore.Tests.Fixtures.Sdui;
+
+namespace DockCore.Tests;
+
+/// <summary>
+/// Проверяет fail-fast валидацию и идемпотентность
+/// <see cref="SduiJsonConfigurator"/>.
+/// </summary>
+public sealed class SduiJsonConfiguratorTests
+{
+    [Test]
+    public void ResolveDerivedTypes_ShouldThrow_OnDuplicateDiscriminator()
+    {
+        Type[] candidates = [typeof(DuplicateFirstNode), typeof(DuplicateSecondNode)];
+
+        Assert.Throws<InvalidOperationException>(action: () =>
+            SduiJsonConfigurator.ResolveDerivedTypes<TestBaseNode, SduiNodeAttribute>(candidateTypes: candidates)
+        );
+    }
+
+    [Test]
+    public void ResolveDerivedTypes_ShouldThrow_OnMissingAttribute()
+    {
+        Type[] candidates = [typeof(MissingAttributeNode)];
+
+        Assert.Throws<InvalidOperationException>(action: () =>
+            SduiJsonConfigurator.ResolveDerivedTypes<TestBaseNode, SduiNodeAttribute>(candidateTypes: candidates)
+        );
+    }
+
+    [Test]
+    public void ResolveDerivedTypes_ShouldThrow_OnUnsealedSubtype()
+    {
+        Type[] candidates = [typeof(UnsealedNode)];
+
+        Assert.Throws<InvalidOperationException>(action: () =>
+            SduiJsonConfigurator.ResolveDerivedTypes<TestBaseNode, SduiNodeAttribute>(candidateTypes: candidates)
+        );
+    }
+
+    [Test]
+    public void ResolveDerivedTypes_ShouldThrow_WhenBaseTypeHasJsonDerivedType()
+    {
+        Type[] candidates = [typeof(ForbiddenChildNode)];
+
+        Assert.Throws<InvalidOperationException>(action: () =>
+            SduiJsonConfigurator.ResolveDerivedTypes<ForbiddenBaseWithDerivedAttr, SduiNodeAttribute>(
+                candidateTypes: candidates
+            )
+        );
+    }
+
+    [Test]
+    public async Task Configure_ShouldBeIdempotent()
+    {
+        JsonSerializerOptions options = new JsonSerializerOptions();
+
+        SduiJsonConfigurator.Configure(options: options);
+        SduiJsonConfigurator.Configure(options: options);
+
+        int enumConverterCount = options.Converters.OfType<JsonStringEnumConverter>().Count();
+        await Assert.That(value: enumConverterCount).IsEqualTo(expected: 1);
+        await Assert.That(value: options.TypeInfoResolverChain.Count).IsEqualTo(expected: 2);
+    }
+
+    [Test]
+    public async Task Configure_ShouldReplacePreExistingEnumConverter_WithCamelCaseNonIntegerPolicy()
+    {
+        JsonSerializerOptions options = new JsonSerializerOptions();
+        options.Converters.Add(item: new JsonStringEnumConverter());
+
+        SduiJsonConfigurator.Configure(options: options);
+
+        int enumConverterCount = options.Converters.OfType<JsonStringEnumConverter>().Count();
+        await Assert.That(value: enumConverterCount).IsEqualTo(expected: 1);
+
+        string serialized = JsonSerializer.Serialize(value: SduiTone.Ok, options: options);
+        await Assert.That(value: serialized).IsEqualTo(expected: "\"ok\"");
+
+        Assert.Throws<JsonException>(action: () =>
+            _ = JsonSerializer.Deserialize<SduiTone>(json: "0", options: options)
+        );
+    }
+
+    [Test]
+    public async Task Configure_ShouldPreserveTypeInfoResolverChain_Idempotently()
+    {
+        DefaultJsonTypeInfoResolver fallbackResolver = new DefaultJsonTypeInfoResolver();
+        DelegatingTypeInfoResolver customResolver = new DelegatingTypeInfoResolver(
+            inner: new DefaultJsonTypeInfoResolver()
+        );
+
+        JsonSerializerOptions options = new JsonSerializerOptions();
+        options.TypeInfoResolverChain.Add(item: customResolver);
+        options.TypeInfoResolverChain.Add(item: fallbackResolver);
+
+        SduiJsonConfigurator.Configure(options: options);
+        SduiJsonConfigurator.Configure(options: options);
+
+        await Assert.That(value: options.TypeInfoResolverChain.Count).IsEqualTo(expected: 3);
+        await Assert.That(value: ReferenceEquals(objA: options.TypeInfoResolverChain[index: 1], objB: customResolver))
+            .IsTrue();
+        await Assert.That(value: ReferenceEquals(objA: options.TypeInfoResolverChain[index: 2], objB: fallbackResolver))
+            .IsTrue();
+
+        string json = JsonSerializer.Serialize<UiNode>(
+            value: new BadgeNode { Label = "Healthy", Tone = SduiTone.Ok, ShowDot = true },
+            options: options
+        );
+        UiNode? roundTripped = JsonSerializer.Deserialize<UiNode>(json: json, options: options);
+        await Assert.That(value: roundTripped).IsTypeOf<BadgeNode>();
+    }
+}

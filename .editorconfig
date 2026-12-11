@@ -60,8 +60,8 @@ resharper_csharp_align_first_arg_by_paren = false
 resharper_csharp_wrap_parameters_style = chop_if_long
 resharper_csharp_wrap_before_declaration_lpar = false
 resharper_csharp_wrap_after_declaration_lpar = true
-resharper_csharp_wrap_before_declaration_rpar = true
-resharper_csharp_wrap_before_primary_constructor_declaration_rpar = true
+resharper_csharp_wrap_before_declaration_rpar = false
+resharper_csharp_wrap_before_primary_constructor_declaration_rpar = false
 resharper_csharp_indent_method_decl_pars = inside
 
 # Named arguments everywhere (JetBrains Rider / ReSharper)
@@ -82,9 +82,9 @@ dotnet_naming_rule.private_const_fields_should_be_pascal_case.severity = suggest
 dotnet_naming_rule.private_const_fields_should_be_pascal_case.symbols = private_const_fields
 dotnet_naming_rule.private_const_fields_should_be_pascal_case.style = pascal_case
 
-dotnet_naming_rule.private_readonly_fields_should_be_pascal_case.severity = suggestion
-dotnet_naming_rule.private_readonly_fields_should_be_pascal_case.symbols = private_readonly_fields
-dotnet_naming_rule.private_readonly_fields_should_be_pascal_case.style = pascal_case
+dotnet_naming_rule.private_static_readonly_fields_should_be_pascal_case.severity = suggestion
+dotnet_naming_rule.private_static_readonly_fields_should_be_pascal_case.symbols = private_static_readonly_fields
+dotnet_naming_rule.private_static_readonly_fields_should_be_pascal_case.style = pascal_case
 
 dotnet_naming_rule.private_fields_should_be_camel_case_with_underscore.severity = suggestion
 dotnet_naming_rule.private_fields_should_be_camel_case_with_underscore.symbols = private_fields
@@ -94,9 +94,9 @@ dotnet_naming_symbols.private_const_fields.applicable_kinds = field
 dotnet_naming_symbols.private_const_fields.applicable_accessibilities = private
 dotnet_naming_symbols.private_const_fields.required_modifiers = const
 
-dotnet_naming_symbols.private_readonly_fields.applicable_kinds = field
-dotnet_naming_symbols.private_readonly_fields.applicable_accessibilities = private
-dotnet_naming_symbols.private_readonly_fields.required_modifiers = readonly
+dotnet_naming_symbols.private_static_readonly_fields.applicable_kinds = field
+dotnet_naming_symbols.private_static_readonly_fields.applicable_accessibilities = private
+dotnet_naming_symbols.private_static_readonly_fields.required_modifiers = static, readonly
 
 dotnet_naming_symbols.private_fields.applicable_kinds = field
 dotnet_naming_symbols.private_fields.applicable_accessibilities = private
@@ -109,6 +109,16 @@ dotnet_naming_style.underscore_camel_case.required_prefix = _
 
 # Analyzers
 dotnet_diagnostic.RS0030.severity = error
+
+# Disable ternary (?:) and null-coalescing (?? throw) conversion suggestions
+dotnet_style_prefer_conditional_expression_over_assignment = false:silent
+dotnet_style_prefer_conditional_expression_over_return = false:silent
+dotnet_diagnostic.IDE0045.severity = none
+dotnet_diagnostic.IDE0046.severity = none
+dotnet_diagnostic.IDE0270.severity = none
+resharper_convert_if_statement_to_conditional_ternary_expression_highlighting = none
+resharper_convert_if_statement_to_return_statement_highlighting = none
+resharper_convert_if_statement_to_null_coalescing_expression_highlighting = none
 
 # Avoid noisy if (logger.IsEnabled(...)) guards for cheap log arguments
 dotnet_diagnostic.CA1873.severity = none

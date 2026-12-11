@@ -1,0 +1,222 @@
+{
+  "contractVersion": 1,
+  "screenId": "node.home-pc.core.diagnostics",
+  "title": "CoreDiagnostics",
+  "subtitle": "HOME-PC · v1.0.0",
+  "badge": {
+    "label": "Healthy",
+    "tone": "ok",
+    "showDot": true
+  },
+  "menu": [
+    {
+      "label": "Force Refresh",
+      "icon": {
+        "url": "https://storage.yandexcloud.net/dockcore-assets/icons/v1/refresh.svg",
+        "fallback": "refresh",
+        "tintable": true
+      },
+      "tone": "neutral",
+      "action": {
+        "type": "invoke",
+        "nodeId": "home-pc",
+        "moduleId": "core.diagnostics",
+        "command": "core.refresh",
+        "risk": "safe"
+      }
+    },
+    {
+      "label": "Copy Diagnostics JSON",
+      "icon": {
+        "url": "https://storage.yandexcloud.net/dockcore-assets/icons/v1/copy.svg",
+        "fallback": "copy",
+        "tintable": true
+      },
+      "tone": "neutral",
+      "action": {
+        "type": "copy",
+        "value": "{\"host\":\"HOME-PC\",\"os\":\"Windows 11 Pro 24H2\",\"rttMs\":14}",
+        "toast": "Diagnostics copied"
+      }
+    },
+    {
+      "label": "Reboot HOME-PC...",
+      "icon": {
+        "url": "https://storage.yandexcloud.net/dockcore-assets/icons/v1/power.svg",
+        "fallback": "power",
+        "tintable": true
+      },
+      "tone": "error",
+      "action": {
+        "type": "invoke",
+        "nodeId": "home-pc",
+        "moduleId": "core.diagnostics",
+        "command": "core.reboot",
+        "risk": "biometric",
+        "confirmation": {
+          "title": "Reboot HOME-PC?",
+          "subtitle": "HOME-PC · Destructive action",
+          "message": "The node agent and all running local services will disconnect until the machine restarts.",
+          "tone": "error",
+          "summary": [
+            {
+              "label": "Host",
+              "value": "HOME-PC (192.168.1.42)"
+            },
+            {
+              "label": "Policy",
+              "value": "Biometric confirmation"
+            }
+          ],
+          "confirmLabel": "Reboot Node",
+          "cancelLabel": "Cancel"
+        }
+      }
+    }
+  ],
+  "root": {
+    "type": "column",
+    "spacing": 12,
+    "children": [
+      {
+        "type": "row",
+        "spacing": 10,
+        "align": "spaceBetween",
+        "children": [
+          {
+            "type": "card",
+            "title": "CPU Load",
+            "subtitle": "Ryzen 7 · 16T",
+            "children": [
+              {
+                "type": "metric_bar",
+                "label": "Utilization",
+                "valueText": "34%",
+                "percent": 34,
+                "tone": "accent"
+              }
+            ]
+          },
+          {
+            "type": "card",
+            "title": "Memory",
+            "subtitle": "of 32 GB (36%)",
+            "children": [
+              {
+                "type": "metric_bar",
+                "label": "Used",
+                "valueText": "11.4 GB",
+                "percent": 36,
+                "tone": "ok"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "card",
+        "title": "System Specs",
+        "children": [
+          {
+            "type": "key_value",
+            "label": "Host",
+            "value": "HOME-PC",
+            "monospace": true,
+            "copyable": true
+          },
+          {
+            "type": "divider"
+          },
+          {
+            "type": "key_value",
+            "label": "OS",
+            "value": "Windows 11 Pro 24H2",
+            "monospace": false,
+            "copyable": false
+          },
+          {
+            "type": "divider"
+          },
+          {
+            "type": "key_value",
+            "label": "Local IP",
+            "value": "192.168.1.42",
+            "monospace": true,
+            "copyable": true
+          },
+          {
+            "type": "divider"
+          },
+          {
+            "type": "key_value",
+            "label": "Agent",
+            "value": "DockCore.Agent 0.1.0",
+            "monospace": true,
+            "copyable": false
+          },
+          {
+            "type": "divider"
+          },
+          {
+            "type": "key_value",
+            "label": "Transport",
+            "value": "SignalR · 14 ms RTT",
+            "monospace": true,
+            "copyable": false
+          },
+          {
+            "type": "divider"
+          },
+          {
+            "type": "key_value",
+            "label": "Ping Counter",
+            "value": "3",
+            "monospace": true,
+            "copyable": false
+          }
+        ]
+      },
+      {
+        "type": "card",
+        "title": "Storage Volumes",
+        "children": [
+          {
+            "type": "metric_bar",
+            "label": "C:\\ NVMe System",
+            "valueText": "412 / 930 GB",
+            "percent": 44,
+            "tone": "accent"
+          },
+          {
+            "type": "metric_bar",
+            "label": "D:\\ Docker Data",
+            "valueText": "780 / 1000 GB",
+            "percent": 78,
+            "tone": "warn"
+          }
+        ]
+      }
+    ]
+  },
+  "bottomActions": [
+    {
+      "label": "Ping PC",
+      "icon": {
+        "url": "https://storage.yandexcloud.net/dockcore-assets/icons/v1/activity.svg",
+        "fallback": "activity",
+        "tintable": true
+      },
+      "variant": "primary",
+      "action": {
+        "type": "invoke",
+        "nodeId": "home-pc",
+        "moduleId": "core.diagnostics",
+        "command": "core.ping",
+        "payload": {
+          "source": "android"
+        },
+        "risk": "safe"
+      }
+    }
+  ]
+}
