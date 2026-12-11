@@ -1,0 +1,48 @@
+{
+  "contractVersion": 1,
+  "screenId": "compat.forward-test",
+  "title": "Forward Compatibility Test",
+  "subtitle": "Contains future widget types",
+  "root": {
+    "type": "column",
+    "spacing": 12,
+    "children": [
+      {
+        "type": "badge",
+        "label": "v1 known node",
+        "tone": "ok",
+        "showDot": true
+      },
+      {
+        "type": "line_chart",
+        "title": "Resource Telemetry · 1h",
+        "windows": [
+          "15m",
+          "1h",
+          "6h"
+        ],
+        "selectedWindow": "1h",
+        "series": [
+          {
+            "label": "CPU",
+            "tone": "accent",
+            "points": [22, 26, 38, 52, 46, 42]
+          }
+        ]
+      },
+      {
+        "type": "future_widget",
+        "experimentalFlag": true,
+        "nested": {
+          "version": 99
+        }
+      },
+      {
+        "type": "text",
+        "value": "Client must render known nodes and safely fall back for unknown types.",
+        "style": "body",
+        "tone": "neutral"
+      }
+    ]
+  }
+}

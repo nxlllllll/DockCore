@@ -26,3 +26,11 @@
 ## ADR-006: PostgreSQL + DbUp (Plain SQL Migrations)
 - **Decision:** Use PostgreSQL with explicit versioned SQL migrations managed by DbUp (`DockCore.Migrator`).
 - **Why:** Predictable, reviewable SQL schemas without ORM migration magic.
+
+## ADR-007: Visual Design System (Graphite Tonal), Remote SVG Icons & SDUI v1 Anatomy
+- **Decision:** Adopt the **Graphite Tonal** visual system (Dark-first `#0D1016` / `#141922` with 1:1 Light parity `#F1F4F9` / `#FFFFFF`, whisper `1px` borders, `Inter` + `JetBrains Mono`, M3 active nav pill, documented in Figma file `9VKjm5qP22RuvuXZIGCDHF` and `contracts/sdui/v1/SPEC.md`).
+- **SDUI v1 Core Nodes (10):** `column`, `row`, `card` (tap-navigable with optional circular avatar + status dot + `⋮` overflow `menu` + module `chips`), `text`, `badge`, `button`, `divider`, `key_value` (with optional `copyable`), `metric_bar`, and `list_row`. Planned Phase 2–3 extensions: `sparkline_group`, `line_chart`, `log_block`, `section`.
+- **Actions & Confirmations:** `SduiAction` supports `navigate`, `invoke` (with `risk: safe | confirm | biometric` and rich `SduiConfirmation` supporting `summary` rows and optional `requireInput`), `copy`, `refresh`, and `open_url`.
+- **Dynamic Remote Icons:** Host plugin/node SVG icons on **Yandex Object Storage** (with fallback vector key in `SduiIcon { url, fallback, tintable }`) and render/cache them on Android via **Coil 3** (`coil-compose` + `coil-svg` + `coil-network-ktor3`) reusing the Ktor `HttpClient`.
+- **Why:** External plugins can ship custom icons without rebuilding the Android APK, cards stay clean and thumb-friendly (tap to open, `⋮` for secondary actions), and risky operations have explicit, configurable safety gates.
+

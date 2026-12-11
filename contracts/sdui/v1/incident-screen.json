@@ -1,0 +1,290 @@
+{
+  "contractVersion": 1,
+  "screenId": "incident.inc-4092",
+  "title": "finance-stack",
+  "subtitle": "HOME-PC · Docker Compose",
+  "badge": {
+    "label": "3/4 up",
+    "tone": "warn",
+    "showDot": true
+  },
+  "menu": [
+    {
+      "label": "View Full Logs",
+      "icon": {
+        "url": "https://storage.yandexcloud.net/dockcore-assets/icons/v1/terminal.svg",
+        "fallback": "terminal",
+        "tintable": true
+      },
+      "tone": "neutral",
+      "action": {
+        "type": "navigate",
+        "route": "/api/sdui/nodes/home-pc/modules/docker.compose/logs/worker-jobs"
+      }
+    }
+  ],
+  "root": {
+    "type": "column",
+    "spacing": 12,
+    "children": [
+      {
+        "type": "card",
+        "title": "DeploymentDegraded",
+        "subtitle": "worker-jobs exited with code 137 (OOMKilled)",
+        "badge": {
+          "label": "OOMKilled",
+          "tone": "error",
+          "showDot": true
+        },
+        "tone": "error",
+        "children": [
+          {
+            "type": "text",
+            "value": "Container worker-jobs exceeded its 512 MB memory limit and entered a restart loop.",
+            "style": "body",
+            "tone": "neutral"
+          },
+          {
+            "type": "row",
+            "spacing": 8,
+            "align": "spaceBetween",
+            "children": [
+              {
+                "type": "badge",
+                "label": "Exit 137 · OOM",
+                "tone": "error",
+                "showDot": true
+              },
+              {
+                "type": "button",
+                "label": "Acknowledge",
+                "variant": "secondary",
+                "action": {
+                  "type": "invoke",
+                  "nodeId": "home-pc",
+                  "moduleId": "docker.compose",
+                  "command": "incident.ack",
+                  "payload": {
+                    "incidentId": "inc-4092"
+                  },
+                  "risk": "safe"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "card",
+        "title": "Stack Details",
+        "children": [
+          {
+            "type": "key_value",
+            "label": "Compose File",
+            "value": "/srv/finance/compose.yml",
+            "monospace": true,
+            "copyable": true
+          },
+          {
+            "type": "divider"
+          },
+          {
+            "type": "key_value",
+            "label": "Network",
+            "value": "finance_net (172.24.0.0/16)",
+            "monospace": true,
+            "copyable": true
+          },
+          {
+            "type": "divider"
+          },
+          {
+            "type": "key_value",
+            "label": "Uptime",
+            "value": "14d 06h 22m",
+            "monospace": true,
+            "copyable": false
+          }
+        ]
+      },
+      {
+        "type": "card",
+        "title": "Containers (4)",
+        "subtitle": "Tap row for logs",
+        "children": [
+          {
+            "type": "list_row",
+            "title": "api-gateway",
+            "subtitle": "dockcore/api:2.4.1",
+            "statusDot": "ok",
+            "statusLabel": "Running",
+            "trailingText": "18% · 410 MB",
+            "action": {
+              "type": "navigate",
+              "route": "/api/sdui/nodes/home-pc/modules/docker.compose/logs/api-gateway"
+            }
+          },
+          {
+            "type": "divider"
+          },
+          {
+            "type": "list_row",
+            "title": "postgres-16",
+            "subtitle": "postgres:16-alpine",
+            "statusDot": "ok",
+            "statusLabel": "Running",
+            "trailingText": "21% · 1.8 GB",
+            "action": {
+              "type": "navigate",
+              "route": "/api/sdui/nodes/home-pc/modules/docker.compose/logs/postgres-16"
+            }
+          },
+          {
+            "type": "divider"
+          },
+          {
+            "type": "list_row",
+            "title": "redis-cache",
+            "subtitle": "redis:7.4-alpine",
+            "statusDot": "ok",
+            "statusLabel": "Running",
+            "trailingText": "3% · 128 MB",
+            "action": {
+              "type": "navigate",
+              "route": "/api/sdui/nodes/home-pc/modules/docker.compose/logs/redis-cache"
+            }
+          },
+          {
+            "type": "divider"
+          },
+          {
+            "type": "list_row",
+            "title": "worker-jobs",
+            "subtitle": "dockcore/worker:2.4.1",
+            "statusDot": "warn",
+            "statusLabel": "Restarting",
+            "trailingText": "Exit 137 · OOM",
+            "action": {
+              "type": "navigate",
+              "route": "/api/sdui/nodes/home-pc/modules/docker.compose/logs/worker-jobs"
+            },
+            "menu": [
+              {
+                "label": "Restart worker-jobs",
+                "tone": "neutral",
+                "action": {
+                  "type": "invoke",
+                  "nodeId": "home-pc",
+                  "moduleId": "docker.compose",
+                  "command": "container.restart",
+                  "payload": {
+                    "container": "worker-jobs"
+                  },
+                  "risk": "confirm",
+                  "confirmation": {
+                    "title": "Restart worker-jobs?",
+                    "message": "In-flight background jobs will be interrupted and requeued.",
+                    "tone": "warn",
+                    "confirmLabel": "Restart",
+                    "cancelLabel": "Cancel"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "bottomActions": [
+    {
+      "label": "Restart",
+      "icon": {
+        "url": "https://storage.yandexcloud.net/dockcore-assets/icons/v1/refresh.svg",
+        "fallback": "refresh",
+        "tintable": true
+      },
+      "variant": "primary",
+      "action": {
+        "type": "invoke",
+        "nodeId": "home-pc",
+        "moduleId": "docker.compose",
+        "command": "stack.restart",
+        "payload": {
+          "stackName": "finance-stack"
+        },
+        "risk": "confirm",
+        "confirmation": {
+          "title": "Restart finance-stack?",
+          "subtitle": "HOME-PC · 4 containers",
+          "message": "All services in finance-stack will restart in dependency order.",
+          "tone": "warn",
+          "confirmLabel": "Restart Stack",
+          "cancelLabel": "Cancel"
+        }
+      }
+    },
+    {
+      "label": "Pull",
+      "icon": {
+        "url": "https://storage.yandexcloud.net/dockcore-assets/icons/v1/download.svg",
+        "fallback": "download",
+        "tintable": true
+      },
+      "variant": "secondary",
+      "action": {
+        "type": "invoke",
+        "nodeId": "home-pc",
+        "moduleId": "docker.compose",
+        "command": "stack.pull",
+        "payload": {
+          "stackName": "finance-stack"
+        },
+        "risk": "safe"
+      }
+    },
+    {
+      "label": "Stop",
+      "icon": {
+        "url": "https://storage.yandexcloud.net/dockcore-assets/icons/v1/stop.svg",
+        "fallback": "stop",
+        "tintable": true
+      },
+      "variant": "destructive",
+      "action": {
+        "type": "invoke",
+        "nodeId": "home-pc",
+        "moduleId": "docker.compose",
+        "command": "stack.stop",
+        "payload": {
+          "stackName": "finance-stack"
+        },
+        "risk": "biometric",
+        "confirmation": {
+          "title": "Stop finance-stack?",
+          "subtitle": "HOME-PC · Destructive action",
+          "message": "All 4 running containers in this compose stack will receive SIGTERM and stop accepting connections.",
+          "tone": "error",
+          "summary": [
+            {
+              "label": "Target",
+              "value": "HOME-PC / finance-stack"
+            },
+            {
+              "label": "Containers",
+              "value": "4 (api, pg, redis, worker)"
+            },
+            {
+              "label": "Policy",
+              "value": "Confirmation + Host Name"
+            }
+          ],
+          "requireInput": "finance-stack",
+          "inputHint": "Type \"finance-stack\" to confirm",
+          "confirmLabel": "Stop Stack",
+          "cancelLabel": "Cancel"
+        }
+      }
+    }
+  ]
+}
