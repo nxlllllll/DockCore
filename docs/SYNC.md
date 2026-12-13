@@ -4,7 +4,7 @@
 > Keep this file short: update facts in place and remove resolved handoff items.
 
 ## Status
-- **Phase:** Phase 1 (Core MVP) — in progress on `feat/plugin-contract`
+- **Phase:** Phase 1 (Core MVP) — plugin contract merged into `dev` (!4).
 - **Done (`DEFAULT_DONE`):** `00.01`–`00.08`, `01.01`–`01.04`
 - **Next:**
   - **Rider (.NET):** Implement `01.05` (`CoreDiagnosticsModule` in `DockCore.Agent` on a separate branch), then `01.06`–`01.08` (SignalR + HTTP SDUI endpoints).
@@ -29,9 +29,14 @@
 - **Verify command:** `dotnet build DockCore.slnx && dotnet test --solution DockCore.slnx --no-build`
 
 ### Git / CI Workflow
+- **Agent setup** — Codex and Antigravity share `.agents/skills/` in each worktree. Run Node.js helpers from the repository root. Rider Air forwards GitLab MCP to agent sessions. Standalone Antigravity can use `.agents/mcp_config.json` with local OAuth.
 - **Remote / Mirror:** GitLab `https://gitlab.com/nxlllllll/dockcore` (protected `master` + `dev`) -> Push Mirror to GitHub `nxlllllll/DockCore`.
 - **Branches:** Protected `master` (receives merges only from `dev`, builds Release artifacts, Push Mirror -> GitHub); `dev` (integration branch); feature/fix branches (`feat/*`, `fixes/*`, `plugins/*`, etc.) branch off `dev` and merge into `dev` via MR.
-- **CI (`.gitlab-ci.yml`):** `workflow:rules` (no duplicate MR/branch pipelines); MR triggers `dotnet-verify`, `android-verify`, and/or `infra-verify` (`docker compose config`) via `rules:changes` (both app checks run on `contracts/**`), followed by blocking manual `ai-review-gate` (`stage: review`, unlocked by `.agents/skills/mr-review/`; skippable on non-`master` MRs via `skip-review` label, `[skip-review]` title tag, or `SKIP_AI_REVIEW=true`); `dev` runs full verify; `master` runs full verify + `release-dotnet` & `release-android` artifacts (5-day retention).
+- **CI** — `.gitlab-ci.yml` avoids duplicate pipelines and selects `dotnet-verify`, `android-verify` and `infra-verify` (`docker compose config`) by path. Changes in `contracts/**` require both app checks. `dev` and `master` run full verification. `master` also retains `release-dotnet` and `release-android` artifacts for 5 days.
+- **MR submission** — `mr-submit` publishes committed changes and checks CI for the submitted SHA. Verify both project IDs before reusing an MR. Without conditional writes, show description updates in chat. Use `mr-review` for the gate.
+- **Review scope** — `mr-review` uses `skill-review` for agent-only changes (2–3 briefs). Mixed MRs also receive normal code review (2–3 briefs for small, low-risk changes, six for larger or sensitive changes). Run `skill-review` directly for a read-only local audit.
+- **Review & Gate** — Default for MR reviews and re-reviews. Publish the verdict and reconcile review threads unless read-only. Revoke own approval on BLOCK. On PASS play `ai-review-gate` and approve after CI succeeds. Merge or schedule auto-merge only on explicit user request.
+- **Gate safeguards** — Unknown auto-merge state defers the gate, approval and thread resolution. Non-`master` MRs can skip the manual gate via `skip-review`, `[skip-review]` in the title or `SKIP_AI_REVIEW=true`.
 - **Line endings:** `.gitattributes` enforces `LF` globally (`CRLF` for `.bat`/`.cmd`/`.ps1`).
 
 ## Handoff: Android -> Rider
