@@ -1,5 +1,5 @@
 {
-  "contractVersion": 1,
+  "contractVersion": "1.0.0.0",
   "screenId": "node.home-pc.core.diagnostics",
   "title": "CoreDiagnostics",
   "subtitle": "HOME-PC · v1.0.0",

@@ -66,7 +66,10 @@ public sealed class SduiJsonConfiguratorTests
         SduiJsonConfigurator.Configure(options: options);
 
         int enumConverterCount = options.Converters.OfType<JsonStringEnumConverter>().Count();
+        int versionConverterCount = options.Converters.OfType<SduiContractVersionJsonConverter>().Count();
         await Assert.That(value: enumConverterCount).IsEqualTo(expected: 1);
+        await Assert.That(value: versionConverterCount).IsEqualTo(expected: 1);
+        await Assert.That(value: options.RespectNullableAnnotations).IsTrue();
         await Assert.That(value: options.TypeInfoResolverChain.Count).IsEqualTo(expected: 2);
     }
 

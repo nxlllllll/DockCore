@@ -1,5 +1,5 @@
 {
-  "contractVersion": 1,
+  "contractVersion": "1.0.0.0",
   "screenId": "incident.inc-4092",
   "title": "finance-stack",
   "subtitle": "HOME-PC · Docker Compose",

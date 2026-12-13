@@ -23,6 +23,8 @@ public static class SduiJsonConfigurator
         allowIntegerValues: false
     );
 
+    private static readonly SduiContractVersionJsonConverter VersionConverter = new SduiContractVersionJsonConverter();
+
     /// <summary>
     /// Создаёт новый экземпляр <see cref="JsonSerializerOptions"/>
     /// с полной конфигурацией SDUI.
@@ -44,8 +46,10 @@ public static class SduiJsonConfigurator
 
         options.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
         options.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
+        options.RespectNullableAnnotations = true;
 
-        EnsureStringEnumConverter(options: options);
+        EnsureConverter(options: options, converter: EnumConverter);
+        EnsureConverter(options: options, converter: VersionConverter);
         ConfigureTypeInfoResolver(options: options);
     }
 
@@ -81,12 +85,15 @@ public static class SduiJsonConfigurator
             .ToArray();
     }
 
-    private static void EnsureStringEnumConverter(JsonSerializerOptions options)
+    private static void EnsureConverter<TConverter>(
+        JsonSerializerOptions options,
+        TConverter converter
+    ) where TConverter : JsonConverter
     {
-        foreach (JsonStringEnumConverter existing in options.Converters.OfType<JsonStringEnumConverter>().ToArray())
+        foreach (TConverter existing in options.Converters.OfType<TConverter>().ToArray())
             options.Converters.Remove(item: existing);
 
-        options.Converters.Add(item: EnumConverter);
+        options.Converters.Add(item: converter);
     }
 
     private static void ConfigureTypeInfoResolver(JsonSerializerOptions options)
@@ -127,13 +134,10 @@ public static class SduiJsonConfigurator
             );
         }
 
-        TAttribute? attribute = candidate.GetCustomAttribute<TAttribute>(inherit: false);
-        if (attribute is null)
-        {
+        TAttribute attribute = candidate.GetCustomAttribute<TAttribute>(inherit: false) ??
             throw new InvalidOperationException(
                 message: $"Concrete SDUI subtype '{candidate.FullName}' must have [{typeof(TAttribute).Name}]."
             );
-        }
 
         return new SduiDerivedTypeDescriptor(Discriminator: attribute.TypeName, Subtype: candidate);
     }

@@ -1,5 +1,5 @@
 {
-  "contractVersion": 1,
+  "contractVersion": "1.0.0.0",
   "screenId": "compat.forward-test",
   "title": "Forward Compatibility Test",
   "subtitle": "Contains future widget types",

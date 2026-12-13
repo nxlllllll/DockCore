@@ -31,8 +31,8 @@
 
 | Type | Fields | Notes |
 |---|---|---|
-| `SduiScreen` | `contractVersion: int`, `screenId: string`, `title: string`, `subtitle?: string`, `badge?: SduiBadge`, `menu?: SduiMenuItem[]`, `root: UiNode`, `bottomActions?: ButtonNode[]` | Top-level response from `GET /api/sdui/...` and `POST /api/sdui/actions`; `bottomActions` items are concrete `ButtonNode` objects (no `"type"` field), whereas `button` nodes inside `root` include `"type": "button"` |
-| `SduiActionRequest` | `contractVersion: int`, `nodeId: string`, `moduleId: string`, `command: string`, `payload?: object`, `confirmedInput?: string` | Request body for `POST /api/sdui/actions` |
+| `SduiScreen` | `contractVersion: Version` (JSON `"1.0.0.0"`), `screenId: string`, `title: string`, `subtitle?: string`, `badge?: SduiBadge`, `menu?: SduiMenuItem[]`, `root: UiNode`, `bottomActions?: ButtonNode[]` | Top-level response from `GET /api/sdui/...` and `POST /api/sdui/actions`; `bottomActions` items are concrete `ButtonNode` objects (no `"type"` field), whereas `button` nodes inside `root` include `"type": "button"` |
+| `SduiActionRequest` | `contractVersion: Version` (JSON `"1.0.0.0"`), `nodeId: string`, `moduleId: string`, `command: string`, `payload?: object`, `confirmedInput?: string` | Request body for `POST /api/sdui/actions` |
 | `SduiBadge` | `label: string`, `tone: SduiTone`, `showDot: bool` | Compact status pill used on screens & cards |
 | `SduiIcon` | `url?: string`, `fallback: string`, `tintable: bool` | Dynamic remote SVG (Yandex Object Storage) rendered via Coil 3 with local vector fallback |
 | `SduiMenuItem` | `label: string`, `icon?: SduiIcon`, `tone: "neutral" \| "error"`, `action: SduiAction` | Item inside a `⋮` overflow dropdown menu |
