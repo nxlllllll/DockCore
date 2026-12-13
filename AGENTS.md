@@ -11,7 +11,7 @@
 - Russian XML `<summary>` docs on public types, members, and every enum value: single-line `/// <summary>...</summary>` when short (`<= ~85` chars), expanded multi-line when longer.
 - Max line length `120`; wrapped method/ctor declarations keep closing `)` on the last parameter line.
 - Multiline string concatenation: put `+` at the **end** of each line; for a named argument holding a multiline string, break after `name:` (e.g., `new InvalidOperationException(message:\n    "line 1 " +\n    "line 2"\n);`).
-- Avoid ternary `?:` and `?? throw` expressions (use explicit `if` statements); prefer named records/types over anonymous tuples.
+- Avoid ternary `?:` expressions (use explicit `if` statements); prefer `?? throw` for null-coalescing guards; prefer named records/types over anonymous tuples.
 - Never elide `async`/`await` (always use `async` + `await` in `Task`/`ValueTask`-returning methods to preserve stack traces, especially with `.NET 11` `runtime-async=on`).
 
 ## Dual-Agent Ownership (2 IDEs, 1 Monorepo)

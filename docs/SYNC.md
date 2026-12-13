@@ -4,11 +4,11 @@
 > Keep this file short: update facts in place and remove resolved handoff items.
 
 ## Status
-- **Phase:** Phase 1 (Core MVP) — in progress on `feat/sdui-contracts-v1`
-- **Done (`DEFAULT_DONE`):** `00.01`–`00.08`, `01.01`–`01.03`
+- **Phase:** Phase 1 (Core MVP) — in progress on `feat/plugin-contract`
+- **Done (`DEFAULT_DONE`):** `00.01`–`00.08`, `01.01`–`01.04`
 - **Next:**
-  - **Rider (.NET):** Implement `01.04` (`IDockModule` plugin contract in `DockCore.Sdk`) and `01.05` (`CoreDiagnosticsModule` in `DockCore.Agent`), then `01.06`–`01.08` (SignalR + HTTP SDUI endpoints).
-  - **Android:** Ready to start `01.09`–`01.12` in parallel against `contracts/sdui/v1/` and Figma file `9VKjm5qP22RuvuXZIGCDHF`.
+  - **Rider (.NET):** Implement `01.05` (`CoreDiagnosticsModule` in `DockCore.Agent` on a separate branch), then `01.06`–`01.08` (SignalR + HTTP SDUI endpoints).
+  - **Android:** Implementing `01.09`–`01.12` in parallel against `contracts/sdui/v1/` and Figma file `9VKjm5qP22RuvuXZIGCDHF`.
 
 ## Project Parameters
 ### Android (`android/`)
@@ -39,6 +39,9 @@
 - Final Android namespace is `com.dev.dockcore` (not `dev.dockcore`).
 
 ## Handoff: Rider -> Android
+- **SDUI Contract v1 update (action needed in `:core-sdui`):**
+  - `SduiScreen.contractVersion` and `SduiActionRequest.contractVersion` changed from `int` (`1`) to a 4-part `Version` type (serialized in JSON as `"1.0.0.0"`, `System.Version` in C#, model as a dedicated `Version` type in Kotlin; `GET /health` also returns `"contractVersion": "1.0.0.0"`).
+  - All 5 fixtures in `contracts/sdui/v1/` and `contracts/sdui/v1/SPEC.md` are updated accordingly (`payload` format unchanged).
 - **`01.01` SDUI Contract v1 is ready:** Read `contracts/sdui/v1/SPEC.md` and the 5 golden JSON fixtures (`nodes-screen.json`, `module-screen.json`, `incident-screen.json`, `unknown-node-fallback.json`, `action-request.json`). You can now implement `01.09`–`01.12` in parallel (note: 10 v1 nodes — `column`, `row`, `card`, `text`, `badge`, `button`, `divider`, `key_value`, `metric_bar`, `list_row` + `UiNode.Unknown` fallback; `SduiAction` has `navigate`, `invoke` with rich `SduiConfirmation`, `copy`, `refresh`, and `open_url`; `SduiScreen.bottomActions` items are concrete `ButtonNode` objects without `"type"` so no custom list serializer is needed on either platform).
 - **Figma Design System:** Locked on **Graphite Tonal** (Dark + Light 1:1) in Figma file `9VKjm5qP22RuvuXZIGCDHF` (`01 · Design System & SDUI Kit`, `02 · Screens (Final v1)`). Exact HEX tokens and radii are mirrored in `contracts/sdui/v1/SPEC.md` and `docs/DECISIONS.md` (`ADR-007`).
 - **Remote SVG Icons:** Add **Coil 3** (`coil-compose`, `coil-svg`, `coil-network-ktor3`) to `android/gradle/libs.versions.toml` and reuse the Ktor `HttpClient` to render `SduiIcon { url, fallback, tintable }` with local vector fallback when offline.

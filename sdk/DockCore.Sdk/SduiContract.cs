@@ -1,17 +1,18 @@
+using System.Reflection;
+
 namespace DockCore.Sdk;
 
-/// <summary>Константы версии контракта Server-Driven UI (SDUI).</summary>
+/// <summary>Версия SDK и контракта Server-Driven UI (SDUI), читаемая из AssemblyInfo.</summary>
 public static class SduiContract
 {
-    /// <summary>
-    /// Строковый идентификатор версии контракта
-    /// (используется в health-эндпоинте и маршрутах).
-    /// </summary>
-    public const string Version = "v1";
+    /// <summary>Версия сборки <c>DockCore.Sdk</c> и контракта SDUI.</summary>
+    public static Version Version { get; } = ResolveVersion();
 
-    /// <summary>
-    /// Числовой номер версии контракта,
-    /// передаваемый в JSON-конвертах SDUI.
-    /// </summary>
-    public const int VersionNumber = 1;
+    private static Version ResolveVersion()
+    {
+        Version assemblyVersion = typeof(SduiContract).Assembly.GetName().Version ??
+            throw new InvalidOperationException(message: "DockCore.Sdk assembly version metadata is missing.");
+
+        return assemblyVersion;
+    }
 }

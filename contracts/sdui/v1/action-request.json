@@ -1,5 +1,5 @@
 {
-  "contractVersion": 1,
+  "contractVersion": "1.0.0.0",
   "nodeId": "home-pc",
   "moduleId": "docker.compose",
   "command": "stack.stop",

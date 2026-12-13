@@ -1,5 +1,5 @@
 {
-  "contractVersion": 1,
+  "contractVersion": "1.0.0.0",
   "screenId": "nodes",
   "title": "Nodes",
   "subtitle": "Fleet overview",

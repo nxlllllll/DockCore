@@ -8,7 +8,7 @@ namespace DockCore.Sdk.Sdui.Models;
 /// </summary>
 public sealed record SduiActionRequest
 {
-    public int ContractVersion { get; init; } = SduiContract.VersionNumber;
+    public Version ContractVersion { get; init; } = SduiContract.Version;
 
     public required string NodeId { get; init; }
 
