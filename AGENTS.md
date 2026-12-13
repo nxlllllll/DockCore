@@ -14,7 +14,15 @@
 - Avoid ternary `?:` expressions (use explicit `if` statements); prefer `?? throw` for null-coalescing guards; prefer named records/types over anonymous tuples.
 - Never elide `async`/`await` (always use `async` + `await` in `Task`/`ValueTask`-returning methods to preserve stack traces, especially with `.NET 11` `runtime-async=on`).
 
+## Shared Skills
+- Codex and Antigravity share `.agents/skills/<name>/SKILL.md`. Keep workflow instructions there and client-specific UI hints optional.
+- If automatic discovery is unavailable, read the matching skill in this checkout. Use `mr-submit` to publish a branch, `mr-review` to review an MR and `skill-review` to audit local skills.
+- Resolve repository paths from `git rev-parse --show-toplevel`. Match tool names to the current client's schemas, including any MCP prefix.
+- Prefer GitLab tools supplied by the host IDE when available. Use one connection per operation. Keep credentials outside the repository.
+
 ## Dual-Agent Ownership (2 IDEs, 1 Monorepo)
+Use the same ownership boundaries in other clients, including Antigravity. Follow the role for the requested area.
+
 1. **Rider Agent (C# / .NET 11 / Infra / Contracts):**
    - Owns: `sdk/`, `shared/`, `backend/`, `agent/`, `modules/`, `tests/`, `deploy/`, `.gitlab-ci.yml`, `global.json`, `Directory.Build.props`, `Directory.Packages.props`, `BannedSymbols.txt`, `DockCore.slnx`, `README.md`.
    - Primary owner of `contracts/sdui/v1/` (golden SDUI JSON files).
@@ -27,7 +35,7 @@
 
 ## Shared Files & Sync Protocol
 Shared files: `AGENTS.md`, `docs/SYNC.md`, `docs/DECISIONS.md`, `docs/dockcore-roadmap.html`, `contracts/sdui/v1/*`, root `.gitignore`, `.editorconfig`.
-Android-specific rules also live in `android/AGENTS.md`.
+Read `android/AGENTS.md` before Android work, even when the client only loads root rules.
 
 ### Before Starting Work
 1. Read `docs/SYNC.md` (and `git log -n 5 --oneline` if needed) to pick up changes, ports, endpoints, and open handoff notes from the other agent.

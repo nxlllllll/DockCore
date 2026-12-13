@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "GitLab": {
+      "serverUrl": "https://gitlab.com/api/v4/mcp"
+    }
+  }
+}

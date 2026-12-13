@@ -1,0 +1,4 @@
+interface:
+  display_name: "DockCore Skill Review"
+  short_description: "Check agent skills, routing and GitLab safeguards"
+  default_prompt: "Use $skill-review to review local DockCore skill changes without publishing anything."

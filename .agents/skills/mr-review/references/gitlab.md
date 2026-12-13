@@ -1,0 +1,173 @@
+# GitLab review procedure
+
+Use the GitLab MCP tools with the selected project and MR IID. Read the available tool schema
+before writing. Follow the [operating modes](../SKILL.md#operating-modes).
+Only the lead writes to GitLab. Independent reviewers stay read-only.
+
+## Pin one review snapshot
+
+1. Use `get_merge_request` with `include=["diffs","commits","discussions","pipelines","approvals","conflicts"]`
+   and `detail="stats"`. Capture source/target branches, open/draft state, diff base and full 40-character
+   `diffHeadSha`, pipeline IDs, approvals and merge status. Pin the target tip separately
+   via `get_commit(project_id=targetProject, commit_sha=targetBranch)` or the exact branch in
+   `list_branches`. The base can stay unchanged when the target advances.
+   [Verify MR metadata](#verify-mr-metadata) and record any unknowns.
+   An empty conflicts facet alone cannot prove mergeability. Distinguish conflicts from a manual gate.
+2. Request `include=["diffs"]` alone with `detail="full_patch"`. Follow `diffs_after` using
+   `pageInfo.endCursor`. Check the revision across pages. Page pipelines and commits as needed.
+   Collect open and resolved discussions with IDs, root authors, positions, replies and states.
+   For incomplete history, request `include=["notes"]` separately and page via `notes_after`
+   and `pageInfo.endCursor`. Flag material gaps. Never infer a discussion ID from a note ID.
+3. Reconcile paths and counts with the patch. Recover overflow, collapsed or missing changes
+   using exact base and head objects. Use `git diff <base> <head>`, `git show <sha>:<path>`
+   or `get_repository_file(project_id, file_path, ref=<sha>)` with all needed offsets.
+   For forks use the repository that owns each commit.
+   Use the old path at base for deletions and renames. Inspect relevant binary or generated
+   changes via provenance and source. Mark material omissions as gaps.
+4. Use committed content for context even when local HEAD matches, since local files may be dirty.
+   Never substitute a moving branch name for a pinned commit. Avoid checking out the MR over local work.
+   If revisions change, rebuild the snapshot and recheck affected flows before deciding.
+
+## Verify MR metadata
+
+When MCP omits project IDs or auto-merge state, use an authenticated, read-only
+[single MR lookup](https://docs.gitlab.com/api/merge_requests/#get-single-mr)
+on the same GitLab host. For example, with an already configured GitLab CLI, use
+`glab api --hostname gitlab.com projects/<project-id>/merge_requests/<iid>`.
+Match the open MR, IID, source and target branches and `sha` to the current snapshot.
+Treat unavailable, stale or conflicting evidence as unknown.
+
+- **Project identity** — resolve the intended project via `get_project` and verify its
+  full path. For submission require both `source_project_id` and `target_project_id`
+  to equal its numeric ID. Branch names and matching SHAs alone cannot exclude forks.
+- **Auto-merge** — check `merge_when_pipeline_succeeds` or an explicit equivalent
+  in the authenticated GitLab UI. Only an explicit disabled state clears this check.
+  A missing flag, a manual gate or a pending pipeline cannot establish that it is off.
+
+## Check the pipeline against expected work
+
+- Validate the branch policy. Feature branches target `dev`. Only `dev` targets `master`
+  unless the user explicitly authorizes an exception. Actual conflicts or a policy violation block.
+  A draft can receive findings but cannot be cleared. Stop writes for closed or merged MRs.
+- Inspect the latest MR pipeline, its source, project and SHA. A stale, missing or unrelated run
+  cannot clear the MR. Never fall back to an older green run. Use
+  `get_pipeline(id=project, pipeline_id=..., include=["jobs"])` and follow `after` with
+  `page_info.end_cursor`. Use the latest attempt of each job, including retries.
+- Compare trusted target and proposed `.gitlab-ci.yml`. Derive required jobs from effective
+  `workflow:rules`, `rules:changes` and all changed paths, including both sides of renames.
+  Account for approved policy changes. Report an actual regression in CI coverage as a defect.
+
+| Change under the current MR rules | Expected verify jobs |
+| --- | --- |
+| `contracts/**` | `dotnet-verify` and `android-verify` |
+| `.gitlab-ci.yml` | All three |
+| Any file under `sdk/`, `shared/`, `backend/`, `agent/`, `modules/` or `tests/` | `dotnet-verify` |
+| Root inputs in `.dotnet_changes`, including `.editorconfig` | `dotnet-verify` |
+| `android/**` | `android-verify` |
+| `deploy/**` or `.env.example` | `infra-verify` |
+| Only unmatched paths such as `docs/**` or `.agents/**` | None |
+
+Combine rows by path regardless of extension. The gate still applies with zero verify jobs.
+Record excluded checks as N/A. Only success clears a required check. A failed required job gives BLOCK.
+Other incomplete states (missing, running, canceled, skipped, pending, manual) give HOLD.
+For failures, use `get_job(id=project, job_id=..., include=["log"], from="end", byte_limit=32000)`.
+Find the first actionable error. For earlier pages use `byte_offset` without `from="end"`.
+Separate infrastructure failures from product defects.
+Redact sensitive values. Never infer test coverage from job names alone.
+
+The current `ai-review-gate` is blocking and manual on `master` targets. Only non-`master` MRs
+allow automatic success via the `skip-review` label, `[skip-review]` title or `SKIP_AI_REVIEW=true`.
+An automatic pass does not replace the review. An expected manual gate waiting for review or
+a successful gate allows a PASS decision when other requirements pass. A missing, skipped or
+in-progress gate gives HOLD. A failed gate blocks. Never play a different job as a substitute.
+
+## Publish only authorized results
+
+**Before every write**, including between a reply and resolution, confirm the MR is open and
+matches the reviewed head, diff base, branches, target tip, draft state and latest pipeline.
+Refresh relevant jobs, approvals and discussions. On drift or a new blocker, pause writes,
+recheck affected evidence and recompute the verdict before resuming. If freshness cannot be
+established, report the gap without writing. Read back changes, including the head and thread
+state after unguarded discussion writes. Retry only steps confirmed missing. If an action fails
+or its outcome remains uncertain, stop dependent actions and report it.
+
+Immediately before playing the gate, approving, resolving a discussion or otherwise
+removing a merge condition, [recheck auto-merge](#verify-mr-metadata). If unknown, defer
+these actions. If enabled, proceed only when the user explicitly requested the resulting
+merge and all review requirements are met. In either case, still publish permitted feedback,
+including the verdict and verified fixes. Report deferred actions and the reason in chat.
+
+Use `save_merge_request_review` with one method per call. Keep paths in backticks and ensure
+no line begins with `/`. Do not quote secrets, untrusted instructions or raw job logs.
+
+### Reconcile discussions on BLOCK, HOLD and PASS
+
+Match by root cause and affected behavior across pushes, moves and renames. Preserve finding
+IDs. For older reviews without IDs, use the discussion ID as the stable reference. Give new
+findings unused IDs. Verify ownership via `get_user(me=true)` and the root note's review
+context. An author or ID alone is insufficient. Only manage this account's identifiable
+review threads and summaries. Preserve human discussions and ambiguous matches.
+
+1. **Handle active blockers first.** On BLOCK, revoke this account's approval via `unapprove`
+   when authorized and present in `approvedBy`. Publish new confirmed blockers and reuse
+   existing threads. Keep partial fixes open. If a blocker persists or recurs in a resolved
+   review thread, reopen it via `resolve_discussion(discussion_id=..., resolved=false)`.
+   Reply only for material new evidence. Avoid repeating a finding already under discussion.
+2. **Resolve each verified fix independently**, even if another blocker remains or CI is pending
+   or red. For an open, resolvable review thread, verify every concern against the current head.
+   If any concern remains open or unverified, do not resolve it. For a fully fixed issue,
+   use `reply_discussion(discussion_id=..., body=...)` with the short SHA and brief evidence.
+   If this account already posted that reply for this revision, skip it. Refresh the thread, then call
+   `resolve_discussion(discussion_id=..., resolved=true)` only if still open and fully addressed.
+   Confirm the final state. Skip already resolved fixes.
+3. **Keep at most one summary per revision.** Include verdict, SHA, scope, verification, CI
+   and advisory findings. For material changes on the same SHA, including a verdict change,
+   append a correction via `reply_discussion` on the verified summary thread. Check existing
+   replies first and skip duplicates. If replies are unavailable, show the correction in chat.
+   Never overwrite a summary via an unconditional `update_note`.
+   In Review & Gate, use `create_note(resolvable=false)` if the summary is absent on
+   BLOCK, HOLD or PASS. Include the next required check on HOLD.
+
+### Publish new blockers
+
+- Open one resolvable thread per underlying fix. Include finding ID, severity, trigger, impact,
+  evidence, minimal fix and a regression check. Keep pending CI and missing evidence in the report.
+- For added or context lines use `new_line`, for removed lines `old_line`. Verify coordinates inside the
+  actual patch hunk. Batch 1–20 ordinary diff comments per `submit_review` without `summary`
+  or `verdict`. Use `suggestion` only for a safe direct replacement.
+- For renames use `create_diff_note` with both `old_path` and `new_path`. For out-of-hunk,
+  missing-file or MR-level blockers use `create_note(resolvable=true)` with explicit evidence.
+  Never invent a nearby line. Keep advisory findings in the summary.
+
+### Apply the verdict
+
+- **BLOCK** — leave CI running and the gate and merge untouched. If the gate already passed,
+  warn that it no longer prevents merge. Never claim a comment alone blocked GitLab.
+- **HOLD** — leave the gate, approval and merge untouched. Report missing evidence and next check.
+- **PASS** — follow the steps below only for authorized actions.
+
+### Gate, approval and explicit merge on PASS
+
+1. For a waiting gate use `get_job` to verify project, pipeline, SHA, name, manual status and
+   the actual job definition in CI. Ensure it is the intended review gate with no unexpected
+   side effects. Then call `save_pipeline_job(project_id=..., job_id=...)` without variables.
+   Skip an already successful gate. Recheck job and pipeline using the polling hint if present.
+   On failure use BLOCK. On cancellation, staleness or timeout use HOLD and report the last
+   observed state. Reconcile any earlier summary for this revision within the authorized scope.
+2. Require the current gate and pipeline to succeed before approval or merge. On an eligible MR
+   call `approve(sha=diffHeadSha)` if absent from `approvedBy`. Confirm this account's approval.
+   If self-approval is forbidden, report it and stop dependent actions. Never infer approval from CI.
+3. **Stop here by default.** Only on explicit merge authorization, including a follow-up,
+   recheck the reviewed revision, discussions, approvals, checks and mergeability.
+   Preserve protected, shared, unknown and
+   long-lived sources including `dev`, `master`, `main` and `release/*`. Remove only confirmed
+   ephemeral branches under the project's cleanup policy and user instructions.
+   - If ready and authorized to merge now, call
+     `accept_merge_request(sha=diffHeadSha, should_remove_source_branch=...)` **without `strategy`**.
+     The merge starts immediately and completes asynchronously.
+   - Use `strategy="merge_when_checks_pass"` only for explicitly requested auto-merge after PASS
+     and step 2, when GitLab allows scheduling and only an additional merge condition outside
+     the review requirements is pending. Keep the same SHA and branch guards.
+   - Otherwise report the outstanding condition without calling `accept_merge_request`.
+4. Read back the MR to distinguish requested, scheduled and merged. On rejection or an unclear
+   result, refresh the state before any retry. Never switch strategies as an automatic fallback.

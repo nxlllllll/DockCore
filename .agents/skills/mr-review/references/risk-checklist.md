@@ -1,105 +1,131 @@
-# DockCore MR Risk & Production Quality Audit Checklist
+# DockCore review cases
 
-Use this checklist during the 4-agent consensus review for **DockCore** (`nxlllllll/dockcore`). Every finding must cite actual diff/code evidence and a concrete failure scenario.
+Use the cases that intersect changed behavior and its consumers. For each risky flow compare
+a normal call with a boundary or failure case. Check existing guards and tests before reporting.
+Apply the impact and evidence rules in [SKILL.md](../SKILL.md). Treat planned features in
+`docs/SYNC.md` as context unless the current MR implements them.
 
-## 1. Security, Auth & Trust Boundaries (CRITICAL / HIGH)
-- **Secrets & credentials:** Hardcoded API keys, JWT signing keys, pairing secrets, DB/Redis/RabbitMQ passwords, private keys, certificates, or committed `.env` / `*.secret.json` / `.jks` / `.keystore` files.
-- **Control Plane & Agent trust boundary:** Missing authn/authz or device/user ownership checks (IDOR) on API endpoints, SSE streams, SignalR hubs, or Agent RPC/action dispatch. Never allow one user/device to trigger actions on another user's Agent without explicit authorization.
-- **Command / process / plugin execution safety:** Shell/process argument injection, unvalidated plugin inputs, path traversal (`../`), or executing arbitrary commands received from SDUI action payloads without strict allowlisting/validation.
-- **Privilege escalation & mass assignment:** Binding raw request DTOs directly into persisted entities exposing internal fields (`Role`, `OwnerId`, `AgentId`, `Permissions`).
-- **Injection & cryptography:** Raw string interpolation in SQL (DbUp/Npgsql/Dapper), regex/NoSQL injection, non-CSPRNG tokens/pairing codes (`new Random()`), non-constant-time secret comparison, disabled TLS certificate validation, or overly permissive CORS (`*` with credentials).
-- **Unsafe deserialization & sensitive exposure:** Unrestricted polymorphic deserialization outside the allowed `UiNode` assembly; leaking tokens, pairing codes, cookies, stack traces, or PII into ZLogger logs, metrics, or client error payloads.
+## Behavior and failure handling
 
-## 2. Correctness, Edge Cases & Reliability (CRITICAL / HIGH)
-- **Nullability & bounds:** Null dereferences, unguarded nullable unwrapping (`!` / `!!`), out-of-range indexing, off-by-one errors, integer overflow/precision bugs.
-- **Input boundaries & time/locale:** Missing validation at API/SignalR/SSE/SDUI boundaries (negative/zero limits, `NaN`/`Infinity`, oversized strings/payloads, invalid timestamps/timezones), culture-dependent parsing/formatting.
-- **Error handling & silent failures:** Swallowed exceptions (`catch {}`), overly broad catches masking fatal errors, rethrowing with lost stack trace (`throw ex;`), or background workers/SignalR handlers/SSE producers silently dying or dropping events without logging/recovery.
-- **Resource & lifecycle leaks:** Undisposed streams, DB connections, HTTP responses, `CancellationTokenRegistration`, timers, SignalR hub connections, or SSE channels; broken graceful shutdown dropping in-flight commands.
+- Trace the entry point, validation, state transitions, persistent writes, response and UI.
+  Compare base and head for defaults, missing vs empty values, duplicates, unknown IDs, zero,
+  limits ±1, overflow, non-finite numbers, malformed input, locale, units and UTC boundaries.
+- Work through failure **after** each external effect. Can a timeout report failure after a
+  successful command? Can a retry repeat it? Include cancellation after commit, a lost reply,
+  partial initialization, concurrent requests and shutdown with work in flight.
+- Check timeouts, exception mapping, swallowed failures, lost stack traces, background worker
+  survival and disposal on all exits. Verify the caller can distinguish cancellation, validation,
+  unavailable services and successful results. Check that logs identify the failure safely.
 
-## 3. Concurrency, Transport (SignalR + SSE) & Consistency (CRITICAL / HIGH)
-- **Race conditions & deadlocks:** Unsynchronized shared mutable state (e.g., connected agent registries, active sessions), non-atomic check-then-act / read-modify-write, lock-ordering inversions, blocking on async calls.
-- **SignalR (Agent <-> Control Plane, ADR-003):** Missing timeouts or `CancellationToken` on Client Results RPC calls, leaked state when an Agent disconnects abruptly or reconnects with a new `ConnectionId`, duplicate registration races, unbounded message sizes.
-- **SSE (Control Plane -> Android, ADR-003):** Unbounded per-client event queues (memory leak on slow/dead mobile clients), missing client-disconnect cancellation (`HttpContext.RequestAborted`), broken reconnect/backoff loops, or missing heartbeat/timeout handling.
-- **Idempotency, retries & partial failures:** Non-idempotent action endpoints/handlers duplicating side effects on retry; DB write + Redis/RabbitMQ/SignalR side effect leaving inconsistent state on failure; retry storms without backoff/jitter.
-- **Caching hazards:** Unbounded in-memory caches, missing TTL/eviction, cache stampede, or caching user/agent-specific data under a shared key (cross-user leak).
+## Trust boundaries and sensitive data
 
-## 4. SDUI Contracts (`contracts/sdui/v1/`) & Database Migrations (CRITICAL / HIGH)
-- **SDUI contract & forward compatibility (ADR-002):**
-  - Breaking changes to `contracts/sdui/v1/*.json` (removed/renamed fields, changed discriminators or types) without versioning or backward compatibility.
-  - Drift between `contracts/sdui/v1/*.json`, C# `[SduiNode("...")]` models in `DockCore.Sdk`, and Kotlin `@SerialName` models in `:core-sdui`.
-  - Breaking `UiNode.Unknown` fallback on Android (older APKs MUST NOT crash on unknown server node types) or breaking fail-fast duplicate/missing `[SduiNode]` checks in C#.
-- **PostgreSQL + DbUp migrations (ADR-006):**
-  - Destructive or table-locking DDL (`DROP COLUMN/TABLE`, `NOT NULL` without default/backfill, renaming columns still read by currently deployed Control Plane instances, `CREATE INDEX` without `CONCURRENTLY` on hot tables).
-  - Unparameterized SQL, non-versioned/edited already-applied migration scripts, or unbatched/unfiltered `UPDATE`/`DELETE`.
-- **Rolling-deploy compatibility:** New Control Plane unable to read existing DB rows/cached payloads, or new payloads crashing currently deployed Agents/APKs.
+- Trace the authenticated user through pairing, HTTP, SignalR, SSE, routing and module dispatch.
+  Check ownership per node and resource, revocation on reconnect, pairing code expiry and reuse,
+  cache partitioning and server-controlled identity, role and permission fields.
+- Verify authorization and required confirmation before side effects. Trace `incident-screen.json`
+  through `action-request.json` into `ModuleActionContext`. Match target, module, command, payload
+  and `confirmedInput` to the current operation. Check cancellation, stale dialogs, double taps
+  and replay. A client risk label or biometric prompt alone cannot enforce server policy.
+- Check allowed commands, typed inputs, path confinement, process argument boundaries, SQL
+  parameters, permitted deserialization types, TLS validation, CORS and token randomness.
+- Follow credentials, pairing data, cookies, PII and exceptions into logs, metrics, client
+  errors, CI traces, caches, artifacts, committed files and container layers. Distinguish real
+  secrets from examples. Report locations only. Check dev credentials cannot become prod defaults.
 
-## 5. Performance, Scalability & DoS Risks (HIGH / MEDIUM)
-- **Unbounded work & OOM:** Loading full tables/files/streams into memory (`SELECT *` without pagination/limits, unbounded upload/JSON/SDUI tree nesting depth), unbounded in-memory buffers.
-- **Database & I/O hotspots:** N+1 queries in loops, missing PostgreSQL indexes for new `WHERE`/`JOIN`/`ORDER BY` paths, missing timeouts on outbound HTTP/RPC/DB calls.
-- **CPU / ReDoS traps:** Catastrophic backtracking regexes on untrusted input, accidental `O(n^2)` scans on hot paths or large SDUI trees.
+## SDUI wire format and rendering (ADR-002, ADR-007)
 
-## 6. DockCore Architecture, ADRs & Build Rules (HIGH)
-- **ADR-001–ADR-006 compliance (`docs/DECISIONS.md`):** Do not silently reverse settled choices (Runtime Async `.NET 11`, `[SduiNode]` auto-registration + Kotlin `UiNode.Unknown`, SignalR + SSE, Koin + Ktor, `:core-sdui`/`:app` split, PostgreSQL + DbUp).
-- **Module boundaries:**
-  - `android/core-sdui` (`com.dev.dockcore.sdui`) MUST stay decoupled from `:app` networking, DI, and Android platform integrations.
-  - `DockCore.Sdk` MUST stay lightweight and free of Control Plane / DB / ASP.NET host dependencies (verify `NetArchTest` rules).
-- **Package & dependency management:**
-  - `.NET`: all NuGet versions in `Directory.Packages.props` (CPM) — no hardcoded `Version="..."` in `.csproj`.
-  - `Android`: all library/plugin versions in `android/gradle/libs.versions.toml` — no hardcoded versions in `build.gradle.kts`.
-  - Flag suspicious, unmaintained, or unintended breaking dependency additions.
-- **Config, sync & ownership:** Unsafe fallbacks when env vars are missing (e.g., dev password/debug mode active in prod), startup crash on missing optional config, high-cardinality metric labels, unintended cross-stack edits violating `AGENTS.md` dual-agent boundaries, or changed ports/endpoints/contracts not reflected in `docs/SYNC.md`.
+Read `contracts/sdui/v1/SPEC.md` and the actual fixtures. Inspect both serializers, endpoint
+options and consumers. Compare old reader/new writer and new reader/old writer where supported.
+A round trip through two simultaneously changed endpoints can hide a compatibility break.
 
-## 7. Testing, Regression Protection & Test Quality (HIGH)
-- **Real regression coverage:**
-  - Every bug fix MUST include a regression test that would fail before the fix and passes after it.
-  - Non-trivial production logic, SDUI models/parsers, SignalR/SSE handlers, endpoints, and security/validation checks MUST have tests covering both happy paths and concrete edge/failure modes (`TUnit` / `NetArchTest` on `.NET`; JUnit / `MockEngine` / `:core-sdui` contract tests on Android).
-- **Reject "tests for the sake of tests" (hollow / theater tests):**
-  - **Tautological or mock-only tests:** Tests that only assert what a mock was just configured to return, verify internal call sequences instead of observable behavior, or mock out the unit under test so the test stays green even if production logic is broken.
-  - **Shallow assertions:** Checking only `!= null`, `IsNotEmpty`, or "does not throw" when exact state transitions, output fields, contract JSON shape, or error types/codes are what actually protect against regressions.
-  - **Mirrored implementation:** Copying the production formula/branching verbatim into the test so a bug in the logic passes identically in both places.
-  - **Mutation sanity check:** Ask *"If a condition were inverted, a boundary shifted by 1, or a key side effect removed in the changed code, would these tests actually fail?"* If not, flag the missing/weak assertion.
-- **Weakened or flaky tests:** Deleted/loosened existing assertions, skipped tests (`[Skip]`/`@Ignore`), or tests coupled to wall-clock time, live network, random ordering, or local paths.
+- Check `contractVersion` as a four-part string across SDK assembly metadata, health, screens
+  and requests. Check camelCase fields and enum strings, null omission, omitted defaults,
+  unknown fields, optional object payloads, and `metric_bar.percent` at 0 and 100.
+- In `nodes-screen.json`, `module-screen.json` and `incident-screen.json`, check `type` first
+  on polymorphic nodes and actions. Concrete `bottomActions` buttons, badge objects and menu
+  items omit it. Their nested polymorphic actions still need it. Compare the same button inside
+  `root` and at the bottom of a screen.
+- Verify `[SduiNode]` and `[SduiAction]` registration, missing or duplicate discriminators,
+  sealed subtypes, resolver ordering and repeated configuration. Check Kotlin `@SerialName` parity.
+  For `unknown-node-fallback.json` the C# contract test expects `JsonException`. Android should
+  preserve known siblings and map future nodes to `UiNode.Unknown(rawType)`. Do not assume the
+  same fallback for unknown actions.
+- Check card taps vs menu actions, refresh without duplicate navigation, HTTPS-only `open_url`,
+  dark/light tone and status parity, long text and accessible action labels. Exercise missing,
+  offline or invalid SVGs, fallback icons, tinting and redirects. A shared Ktor client must
+  keep API credentials off external asset requests.
 
-## 8. Method Summaries, Code-Doc Accuracy & Code Language (HIGH / MEDIUM)
-- **English-only code tokens (HIGH):** All code identifiers, string/char literals, log templates, error messages, and `contracts/sdui/v1/*.json` payloads MUST be in English (no Cyrillic in code). Comments (`//`, `/* */`, `/** */`) and doc summaries (`/// <summary>`, KDoc) ARE allowed in Russian or English. (C# is also enforced by `CodeLanguageTests` in CI; reviewers must still guard Kotlin `android/` and JSON contracts.)
-- **Simple summary on new methods:** Newly added non-trivial `public`/`internal` production methods/functions (and complex `private` helpers) MUST have a short, plain 1–2 sentence summary (C# `/// <summary>` / Kotlin `/** ... */`, in Russian or English) explaining what the method does. (Exemptions: trivial property getters/setters, simple constructors/records/data classes, trivial single-purpose private helpers, `@Preview`, overrides inheriting docs, and self-descriptive test methods.)
-- **Summary MUST truthfully match the code:** Compare every new or edited method summary against the actual implementation. Flag as **HIGH** any summary that is misleading, stale after a refactor, copy-pasted from another method, or omits critical behavior (e.g., claims read-only while mutating state, claims "returns null" when it throws, or misstates units/defaults/side effects).
-- **Keep it concise:** Prefer a simple, accurate summary over boilerplate `<param>`/`<returns>` essays that add noise without clarifying behavior.
+## SDK, plugins and .NET (ADR-001, ADR-008)
 
-## 9. Stack-Specific Deep Checks (Apply Only to Languages Present in the Diff)
+- Compare public API signatures, cancellation tokens, nullable defaults, enum values and callers.
+  Inspect `ArchitectureTests` and actual project references. Keep `DockCore.Sdk` independent of
+  host, shared, DB and external runtime packages. Distinguish build-only analyzers.
+- Trace `IDockModule` registration and lifecycle where implemented. Check duplicate manifest IDs,
+  `MinSdkVersion`, platform flags including `None`, canceled or failed initialization, in-flight
+  render/execute during shutdown and one-time async disposal. For external loading check isolated
+  DI scopes, unload references and event subscriptions.
+- Verify main vs sub-route parsing, empty segments, rejected paths and query preservation.
+  Check that external plugins cannot extend closed route or result hierarchies. Check typed success,
+  unknown command, invalid payload, confirmation and execution failure results at the caller.
+  Keep internal exceptions off the wire. Trace `Activity.Current` across asynchronous calls.
+- Inspect `BannedSymbols.txt`, `Directory.Build.props`, `Directory.Packages.props`, analyzer
+  suppressions and pinned SDK. Check explicit async/await, lost cancellation, repeated ValueTask
+  consumption, blocking waits, async void, captive scoped services, `TimeProvider` and ZLogger.
+  Match exact symbols and overloads before flagging a banned API.
 
-### .NET 11 / C# (`sdk/`, `shared/`, `backend/`, `agent/`, `modules/`, `tests/`)
-- **Banned APIs (`BannedSymbols.txt`):** `DateTime.Now`/`UtcNow`/`Today` & `DateTimeOffset.Now`/`UtcNow` (use `TimeProvider`), `Guid.NewGuid()` (use `Guid.CreateVersion7()`), sync-over-async (`.Result`, `.Wait()`, `.GetAwaiter().GetResult()`), `Thread.Sleep`, `new HttpClient()` (use `IHttpClientFactory`), `new Random()` (use `Random.Shared` / `RandomNumberGenerator`), `Newtonsoft.Json`.
-- **Logging (`ZLogger`):** Use `ZLogger` structured logging (`ZLogInformation`, `ZLogWarning`, `ZLogError`, `ZLogDebug`) instead of legacy `ILogger.LogInformation` string interpolation or allocations on hot paths.
-- `async void` (crashes the process on unhandled exceptions).
-- Captive DI dependencies (`Scoped` injected into `Singleton` or `BackgroundService` without `IServiceScope`).
-- Missing `CancellationToken` propagation across async I/O, SignalR, DB, and HTTP calls.
-- `System.Text.Json` polymorphic registration (`DefaultJsonTypeInfoResolver.Modifiers`) broken, non-fail-fast, or bypassing `[SduiNode]` convention.
-- Unjustified `#pragma warning disable` / `[SuppressMessage]` bypassing `TreatWarningsAsErrors`, `Meziantou.Analyzer`, or `BannedApiAnalyzers`.
+## Concurrency, transport and storage (ADR-003, ADR-006)
 
-### Kotlin 2 / Android / Jetpack Compose (`android/`)
-- Swallowing `CancellationException` inside `catch (e: Exception)` or `runCatching` (breaks structured concurrency — must rethrow).
-- Blocking I/O or heavy CPU work on `Dispatchers.Main`; `GlobalScope` or leaked `CoroutineScope`.
-- Compose / UDF violations (`android/AGENTS.md`): network/repository calls or side effects directly inside `@Composable` body instead of `ViewModel`/`LaunchedEffect`; mutable state exposed outside `ViewModel`; collecting `StateFlow` without lifecycle awareness (`collectAsStateWithLifecycle()`); missing stable `key` in `LazyColumn`/`LazyRow`.
-- Memory leaks: retaining `Activity`/`View`/`Context` in `ViewModel`, Koin `single`, or long-lived callbacks.
-- Koin DI: avoid service-locator anti-pattern (`get()` scattered in business logic) so clean constructor injection stays Hilt-ready (ADR-004).
-- Ktor networking: wrap HTTP/SSE results in typed `AppResult`, properly close/cancel SSE sessions on lifecycle stop.
-- Release & Android security: R8/ProGuard stripping `kotlinx.serialization` / Ktor classes, cleartext HTTP allowed in release builds (debug-only for `10.0.2.2`), exported components in `AndroidManifest.xml` without permission protection, unsafe `WebView` settings.
+- Write out a concrete interleaving for shared state. Try a late disconnect from connection A
+  after B reconnects, a late SignalR Client Result after timeout and two commands for one key.
+  Check atomic updates, lock order, result correlation, cleanup and duplicate delivery.
+- Test SSE slow readers, disconnect via `RequestAborted`, reconnect gaps, duplicate events,
+  subscription cleanup and backoff. Check bounded queues, stale caches and retry amplification.
+- Compare a fresh PostgreSQL install with an upgrade from deployed data. Inspect DbUp ordering,
+  edited applied scripts, backfills, nullability, uniqueness, lock duration, transaction boundaries
+  and old binaries during rollback. Check consistency between DB writes and messages or cache updates.
+- For performance claims, show how input size multiplies work. Check pagination, N+1 queries,
+  repeated scans, query plans where available, cache eviction, stream buffering, nested SDUI,
+  regex costs, external timeouts and metric cardinality. Give a bound or a real input path.
 
-### Docker / Compose / GitLab CI (`deploy/`, `.gitlab-ci.yml`, `.env.example`)
-- Secrets baked into `Dockerfile` layers, `ARG`s, `deploy/compose.dev.yaml`, or CI logs; unpinned floating tags where stability matters.
-- Overprivileged containers (`privileged: true`, host network/PID mounts, unnecessary root).
-- `.gitlab-ci.yml`: broken `workflow:rules` causing duplicate pipelines, `rules:changes` missing impacted paths (especially `contracts/**/*` triggering BOTH `dotnet-verify` and `android-verify`), script injection via unquoted MR titles/branch names, or bypassing `ai-review-gate` / protected branch rules.
+## Android (ADR-004, ADR-005)
 
----
+- Keep `:core-sdui` independent of `:app` networking and DI. Check constructor injection, Koin
+  scopes, retained Activity references, immutable ViewModel state, lifecycle-aware collection
+  and typed Ktor results. Check for repository calls directly in composable bodies.
+- Trace rotation, returning from background and switching nodes during a request. Look for stale
+  responses, duplicate effects on recomposition, unstable item identities, main-thread I/O,
+  leaked scopes or sessions and swallowed `CancellationException` in catches or `runCatching`.
+- Check `android/AGENTS.md`, `android/gradle/libs.versions.toml`, exported components, deep links,
+  WebView settings, release network policy, R8 and serialization. A debug build cannot prove
+  release behavior. Keep the emulator cleartext exception limited to development.
 
-## Anti-Noise Rules (What NOT to Block On)
+## CI, build and deployment
 
-Reviewers MUST NOT mark a DockCore MR as blocked for:
-1. **Kotlin formatting / code style preferences** — root `.editorconfig` intentionally defers Kotlin formatting rules (`android/AGENTS.md`, `docs/SYNC.md`).
-2. **C# formatting / import order / subjective naming** already enforced by `dotnet format`, `.editorconfig`, and analyzers in CI.
-3. **Speculative "what if" scaling concerns** without concrete evidence that the changed path handles unbounded or large data.
-4. **Pre-existing untouched code** outside the MR diff, unless the MR actively triggers or worsens a defect in it.
-5. **Inline line-by-line comments or verbose doc essays** inside self-explanatory method bodies (enforce concise, accurate method summaries per Section 8, not bloated boilerplate).
-6. **Micro-optimizations or alternative refactorings** when the current code is clear, safe, and idiomatic.
-7. **Uncorroborated hunches** — if you cannot verify a concrete failure in the diff/codebase, omit it.
+- Compare required jobs with the [GitLab checks](gitlab.md). Trace MR, dev and release rules,
+  deleted and renamed paths, duplicate pipelines, manual gate semantics and artifact paths.
+  Check whether tests, lint or release steps can silently stop running or tolerate failure.
+- Check that NuGet versions stay in `Directory.Packages.props` and Android library and plugin
+  versions in `android/gradle/libs.versions.toml`. Verify dependency sources and runtime compatibility.
+- Check untrusted CI variables, cache isolation, job permissions and scripts behind manual jobs.
+- Check Docker build context, layers, mounted paths, privileges, host access, floating tags,
+  Compose profiles, exposed ports, environment defaults, startup and shutdown order.
+
+## Tests and documentation
+
+- Locate the exact test method, input and assertion that protect each risky change. Check
+  discovery, filters, resources and actual CI commands. Verify the Kotlin test reads golden
+  JSON before crediting contract coverage. Inspect TUnit, NetArchTest, JUnit or MockEngine
+  assertions as applicable.
+- For fixes, identify a test that fails on base and passes on head or describe the missing
+  regression check. Try one concrete mutation mentally, such as dropping a guard, swapping
+  an ID, shifting a bound or invoking twice. Explain which incorrect result still passes.
+  Distinguish predicted behavior from an executed test.
+- Check loosened assertions, skipped suites, mocked production logic, mirrored formulas, fixtures
+  rewritten to match a bug, wall-clock sleeps and order-dependent tests. Prefer assertions
+  on observable results, state and side effects. A missing test alone does not prove a defect.
+- Check Russian XML summaries for public C# APIs and enum values per `AGENTS.md`. Compare
+  documented side effects, units and errors with the code. Check English code tokens in C#
+  and Kotlin and English golden JSON payloads. `CodeLanguageTests` checks only C# for Cyrillic.
+  Check changed ports, routes, packages and contract handoffs against `docs/SYNC.md`.
+  Keep ordinary documentation gaps advisory. Skip formatting debates, deferred Kotlin style,
+  speculative refactors and unrelated historical gaps.
