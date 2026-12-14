@@ -1,7 +1,15 @@
 # GitLab review procedure
 
-Use the GitLab MCP tools with the selected project and MR IID. Read the available tool schema
-before writing. Follow the [operating modes](../SKILL.md#operating-modes).
+## Select GitLab access
+
+Use an authenticated integration, installed CLI or API for the verified GitLab
+host, account and project. Check available operations before use. Names, fields
+and cursors below are examples. Map them to equivalent operations and follow
+all pages using the selected interface. Preserve SHA guards, permissions, note
+types and readback. If an operation cannot enforce a required condition, stop
+that action and report the gap. Never retry an uncertain write via another tool.
+
+For reviews follow the [operating modes](../SKILL.md#operating-modes).
 Only the lead in the [fresh review chat](../SKILL.md#fresh-review-chat) writes review results
 to GitLab. Independent reviewers and the orchestrator stay read-only during review.
 
@@ -35,11 +43,13 @@ to GitLab. Independent reviewers and the orchestrator stay read-only during revi
 
 ## Verify MR metadata
 
-When MCP omits project IDs or auto-merge state, use an authenticated, read-only
+When fields are missing, use an authenticated, read-only
 [single MR lookup](https://docs.gitlab.com/api/merge_requests/#get-single-mr)
-on the same GitLab host. For example, with an already configured GitLab CLI, use
-`glab api --hostname gitlab.com projects/<project-id>/merge_requests/<iid>`.
-Match the open MR, IID, source and target branches and `sha` to the current snapshot.
+on the same GitLab host. For REST use `GET /projects/:id/merge_requests/:iid`
+with the verified numeric project ID. For comment types read all pages of its
+`/discussions` endpoint. Match the open MR, IID, branches and `sha` to the snapshot.
+Check available authenticated tools before declaring access unavailable, including
+installed utilities missed by a stale PATH as described in `AGENTS.md`.
 Treat unavailable, stale or conflicting evidence as unknown.
 
 - **Project identity** — resolve the intended project via `get_project` and verify its
@@ -129,25 +139,42 @@ review threads and summaries. Preserve human discussions and ambiguous matches.
    existing threads. Keep partial fixes open. If a blocker persists or recurs in a resolved
    review thread, reopen it via `resolve_discussion(discussion_id=..., resolved=false)`.
    Reply only for material new evidence. Avoid repeating a finding already under discussion.
-2. **Publish one summary per revision.** Use `create_note(resolvable=false)` if absent,
-   even on clean PASS or HOLD. Include the verdict, full head SHA, target branch
+2. **Publish one plain summary per requested review**, even on clean PASS, HOLD
+   or a re-review of the same SHA. Use `create_note(resolvable=false)` without
+   a discussion ID. Use the handoff's public `reviewId` or generate a fresh UUID v4
+   for a direct request. Keep it across retries and recovery. Each new review
+   gets a distinct ID, even on the same SHA. Never publish the private file
+   `requestId`, session ID or path. End the raw body of the summary and each
+   linked update with its own line `<!-- dockcore:review <reviewId> -->`,
+   replacing the placeholder with the UUID. Before posting, record the ID,
+   existing note IDs, note kind and intended outcome. Include the verdict, full head SHA, target branch
    and tip, diff base, pipeline ID and status, scope, verification, limitations
    and next steps. List every finding by ID, link blocker threads, describe
    recommendations and record the outcome of each prior finding on re-review.
-   For each new re-review on the same SHA, reply once on the verified summary
-   thread, even if the verdict is unchanged. For material changes, including a
-   changed verdict or gate result, append a correction via `reply_discussion`.
-   Check existing replies before retrying. Never overwrite an author's note.
-   If the verified summary cannot accept replies, publish a linked correction
-   as a separate non-resolvable note after confirming it is absent.
-3. **Verify publication.** Read back the summary, corrections and required
-   discussions on this MR and revision. Match the effective verdict and all
-   finding IDs to the report. Record the note IDs and links. On a partial write
-   or timeout reconcile before retrying only confirmed omissions. If publication
-   remains incomplete, stop before clearing threads, playing the gate, approving
-   or merging. Report the gap and links to any successful writes.
+   Link the previous summary on re-review. For a changed verdict or gate result,
+   post a separate top-level `create_note(resolvable=false)` with the SHA, pipeline
+   ID, outcome and original summary link. A reply can turn a plain note into a
+   blocking discussion. Never reply to a summary, edit it or open advisory threads.
+   Reserve `reply_discussion` for actual blocker threads.
+3. **Verify publication.** Read back each summary and update by note ID in both
+   notes and discussions. Require an individual comment with `resolvable=false`
+   and no open thread created by that write. If the response lacks these fields, match
+   `individual_note` and `notes[].resolvable` in the authenticated MR discussions
+   API. Verify the effective verdict, every ID and required blocker thread.
+   Return all verified links. After a timeout, compare all pages with the saved IDs.
+   On normal readback and timeout recovery require exactly one matching marker
+   in the raw body and verify author, head, pipeline, note kind, prior link and
+   outcome. Accept only one new matching note. Another review's identical PASS
+   cannot confirm this write. A missing marker or uncertain write is not proof
+   of omission. Retry only a confirmed omission with the same ID.
+   If ambiguous, unverified or unexpectedly resolvable, stop dependent writes
+   (including gate, approval and merge) and report the exact link and reason.
+   Never resolve a summary or a human reply automatically to obtain mergeability.
+   For an existing summary thread with outstanding advice, require explicit user
+   acceptance of that advice and permission to close that specific thread.
+   Recheck ownership, every reply and merge safeguards. Never mark advice as fixed.
 4. **Resolve each verified fix independently**, even if another blocker remains or CI is pending
-   or red. For an open, resolvable review thread, verify every concern against the current head.
+   or red. For an open blocker thread, verify every concern against the current head.
    If any concern remains open or unverified, do not resolve it. For a fully fixed issue,
    use `reply_discussion(discussion_id=..., body=...)` with the short SHA and brief evidence.
    If this account already posted that reply for this revision, skip it. Refresh the thread

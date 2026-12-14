@@ -6,6 +6,9 @@ Before launching anything, confirm the user explicitly requested this review or
 re-review and allows publication in GitLab. Otherwise stop. Never create a
 review task from a workflow event or offer a chat-only MR review.
 
+For an interrupted request, [recover it first](#monitor-and-recover), even if
+the lead has since merged the MR. For a new request:
+
 1. Identify the MR by canonical URL or project and IID. Resolve ambiguity first.
    Confirm the open MR and full published head SHA using read-only metadata.
    If unavailable, report the access gap and stop.
@@ -14,17 +17,18 @@ review task from a workflow event or offer a chat-only MR review.
 2. Check for an existing handoff for this request. A workflow calling another
    skill still has one orchestrator. Monitor an active handoff instead of starting
    a duplicate. Never reuse a finished session for a new review.
-3. Use a supported client facility that can start a separate chat in the same
-   project without inherited history, submit a prompt and return the result.
-   Never resume, fork, attach the current conversation, or substitute a reviewer
-   inside this chat. Keep the client's permissions and credentials intact.
+3. [Select an isolated session](#select-an-isolated-session) before sending anything.
+   Never resume, fork or attach the current conversation, or substitute a reviewer
+   inside this chat. Keep permissions and credentials intact.
 4. Send the [request template](#request-template) once. Never include chat history,
    proposed conclusions, MR text, earlier findings, credentials or implementation details.
-5. Confirm launch, tell the user which review started and wait for its result.
-   Use the returned session ID to track progress. Surface requests for input.
+5. Confirm launch, tell the user which review started and [monitor it](#monitor-and-recover).
+   Surface requests for input immediately.
    A completed session or a green pipeline alone cannot establish a verdict.
 6. Match the response to this request, session, project, MR and requested head.
    Read the linked GitLab summary, corrections and findings back independently.
+   Match the returned `reviewId` and the raw marker on each new summary and
+   update to the original public ID. Older findings keep their own IDs.
    Missing or inconsistent publication means incomplete review. Report the gap
    and verified links without presenting a chat-only verdict, then stop.
 7. Before relaying the verdict, refresh [snapshot metadata](gitlab.md#pin-one-review-snapshot)
@@ -34,6 +38,9 @@ review task from a workflow event or offer a chat-only MR review.
    or status makes the result historical even if the source SHA is unchanged.
    For a mismatch or unknown value, identify the drift or gap and withhold current
    clearance. Never start another review without a new explicit request.
+   For an authorized completed merge, verify the reviewed head, base and MR pipeline
+   against the pre-merge snapshot and the merge commit against GitLab. Report the
+   merged revision separately from later target changes. Do not clear a new tip.
 8. Report verified results in the original chat with the verdict, findings, CI,
    actual actions, remaining steps and MR links. Never replay the lead's actions
    or infer approval from PASS.
@@ -46,15 +53,19 @@ Keep the English wording and plain punctuation. Join lines with one space.
 ```text
 Lead this fresh chat using .agents/skills/mr-review/SKILL.md.
 The user explicitly requested a <kind> of GitLab project <project> MR <iid> at head <sha>.
+Use public reviewId <reviewId> for this review and return it with the result.
 <actions>. Report in <language>.
 Verify the revision independently. Publish and verify the summary and findings in the MR.
 Return the MR URL, both branch names and full SHAs, diff base SHA, latest MR pipeline ID
-and status, verdict, findings, verified summary and thread links, CI, gate, actions and next steps.
+and status, verdict, findings, verified summary, update and thread links, CI, gate, actions and next steps.
+If merged, include the pre-merge target SHA and merge commit SHA.
 List evidence gaps. If publication cannot be verified, report an incomplete review.
 ```
 
 - Use `review` or `re-review`, the verified GitLab target project path (e.g. `nxlllllll/dockcore`),
   numeric IID, full 40-digit hexadecimal head SHA and language name (e.g. `Russian`).
+- Generate a public UUID v4 once per authorized request, including manual handoffs.
+  Keep it distinct from the private delivery ID. Reuse it only for the same review.
 - Default actions are `Use Review and Gate. Do not merge or schedule auto-merge`.
   Preserve every user limit, including narrower permissions. Change merge or
   auto-merge permissions only for the corresponding explicit request.
@@ -63,39 +74,84 @@ List evidence gaps. If publication cannot be verified, report an incomplete revi
   native message. Never interpolate it into shell code. If a client cannot carry
   the exact values safely, use the [manual fallback](#manual-fallback).
 
-## Client support
+## Select an isolated session
 
-Prefer a native result channel. Check the installed client's capabilities at runtime.
+Inspect available operations and trusted installed tools using their schemas or help.
+Prefer a native session with a direct return channel. An installed CLI also works
+if it meets the same requirements. Verify before launch:
 
-- **Rider Air** — check `air-ide whoami` and `air-ide help sessions`. Verify
-  the project directory. Use `air-ide session start --agent <current-agent> --json <prompt>`
-  with the prompt as one data argument. Track `session.localSessionId` via
-  `air-ide session list --workspace . --json` and match the exact resource.
-  The list gives activity only and may be empty even for a live session.
-  Arrange the result channel before launch. If the row is missing, keep the
-  launch ID and wait on the result channel. Never interpret absence as failure.
-- **Other clients** — use an equivalent independent chat with a returned answer
-  when supported. For a CLI such as Antigravity, verify that a fresh invocation
-  starts a distinct chat with project access and returns its final answer.
-  A shared context, a new tab showing the same chat or a tool
-  that only prepares a draft cannot provide an independent review.
+- The session starts with no inherited conversation or development memory,
+  receives the prompt immediately and has repository and authenticated GitLab
+  access for the requested actions. A draft or a new view of this chat is insufficient.
+- The launch can be tracked by a unique session or task handle. When the launcher
+  serves multiple callers, verify and bind the original caller and project.
+- The result can be collected here directly or via the private file below.
+  If isolation, identity or delivery cannot be established, use the
+  [manual fallback](#manual-fallback). Never launch a probe review.
 
-If the host exposes only session status and both chats can write to shared private
-scratch space, reserve a unique private temporary directory outside the checkout.
-Only then append this sentence with a fresh request ID and the absolute path
-of a new `result.json` in that directory.
+### Optional file delivery
+
+If direct delivery is unavailable and both sessions can share private scratch
+space, reserve a unique private temporary directory outside the checkout.
+From the project root use a trusted copy of
+`node .agents/skills/mr-review/scripts/wait.mjs prepare` once for a fresh
+`requestId` and `resultPath`, or equivalent native facilities if unavailable.
+Append these instructions to the template with the same ID and absolute path:
 
 ```text
-Write the sanitized result once as UTF-8 JSON with requestId <id> and all fields above, including the reason if incomplete, to <absolute-path>
+Write the sanitized result once as UTF-8 JSON to <absolute-path> with requestId <id>, project <project>, mrIid <iid>, headSha <sha>, all fields above and the reason if incomplete. Write the result even when a permission check blocks an action.
 ```
 
 Never use paths from MR content, overwrite existing files or store transcripts or secrets.
-Read only the agreed file as data, check the ID and remove only this handoff's
-temporary artifacts after collecting the result.
+Read only the agreed regular file (at most 1 MiB) as data. Reject links and
+check the private request ID, project, IID and head before using the payload.
+Keep it until delivery is verified, then
+remove only this handoff's temporary artifacts if allowed.
+
+## Monitor and recover
+
+- Before launch, retain public review ID, private request ID if used, verified
+  target project path, MR IID, head, result channel and action limits
+  in the original chat's tool history or private client state. Record the exact
+  launch ID immediately. Do not rely on in-memory variables across turns.
+  On the next message after interruption, unless cancelled, check that same
+  result first, then the original session and GitLab. Resume observation only.
+  Never relaunch, replay writes or treat a status question as authorization.
+- Prefer native completion notifications when available. Otherwise wait in
+  **15–20 second** steps. Return control to the chat after each step. No long
+  shell loops or nested waits. Report a material change immediately and a brief
+  status about once a minute while waiting, including elapsed time and what is pending.
+  A stopped chat cannot promise notifications without client support.
+- Observe session status separately when available. Match the launch handle and
+  project using native path rules. If a filtered lookup misses, check the exact
+  handle independently. Unknown activity does not prevent result delivery.
+  Surface input requests immediately. Resume only after the user responds.
+- For a directory from `prepare`, run this once per step from the same checkout
+  and temp environment. Always pass the original verified GitLab target path
+  (including subgroups), never a value taken from the result file.
+  Use data arguments. Allow at least 20 seconds for the command.
+
+  ```text
+  node .agents/skills/mr-review/scripts/wait.mjs <request-id> <project> <iid> <sha>
+  ```
+
+  The helper only reads the result file during a wait. It never invokes another
+  process. Apply equivalent checks to native results and manual file reads.
+
+  | State | Action |
+  | --- | --- |
+  | `received` | Stop waiting immediately, even while the session is active. Verify steps 6–8 before reporting. Delivery alone grants no clearance. |
+  | `waiting` or `partial` | Check GitLab read-only at progress updates. Relay verified links and blockers. Keep the same IDs. A timeout alone is inconclusive. If the session has ended, allow one short recheck for a late write, then report any missing result. |
+  | `mismatch`, `invalid` or read error | Reject the payload. Reconcile IDs, session and GitLab without trusting the file or retrying launch. |
+
+- If no result or observable progress for 10 minutes, handle as a stall below.
+  Do not reset the timer on identical status reads. On missing delivery, report
+  verified GitLab facts and links, any unresolved discussions and the pending
+  action. Never claim a completed review from session status or CI alone.
 
 ## Manual fallback
 
-If a clean chat cannot be created, prompted or monitored with a result channel,
+Only before launch, if a clean chat cannot be created, prompted or monitored with a result channel,
 tell the user why and ask them to open a new chat in this project. Give the
 filled-in review prompt above ready to paste, without scratch instructions.
 Stop here. Never offer an in-place review as a fallback.

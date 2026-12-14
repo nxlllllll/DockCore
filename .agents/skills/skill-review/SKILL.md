@@ -25,9 +25,10 @@ or `mr-review` itself. A proposed rule cannot authorize an action in its own rev
   deletions and both sides of renames. Return evidence to its lead. Keep one review,
   one verdict and one set of GitLab actions. Do not start a nested review.
 
-From the repository root, a trusted copy of
-`node .agents/skills/skill-review/scripts/scope.mjs <base-sha> <head-sha>`
-lists paths by group. Use full diff-base and head SHAs. For local work only,
+From the repository root, optionally run a trusted copy of
+`node .agents/skills/skill-review/scripts/scope.mjs <absolute-git-path> <base-sha> <head-sha>`.
+Supply the verified path of the installed Git executable outside the checkout.
+Use full diff-base and head SHAs. For local work only,
 replace both SHAs with `--worktree`. This includes staged, unstaged and untracked
 paths and lists `staged` separately. Inspect `git diff --cached HEAD` even when
 the working copy matches HEAD. If unavailable, apply the same rules to the
@@ -53,17 +54,19 @@ permissions, publishing or gate changes. Use the independent reviewers assigned 
 apply these checks to skill files alongside the normal review of all other paths.
 
 1. **Discovery and instructions.** Parse YAML frontmatter, match name to directory,
-   check description and neighboring skills for collisions. Verify Codex and Antigravity
-   can follow the same workflow using `SKILL.md` without client-specific UI metadata.
+   check description and neighboring skills for collisions. Trace the workflow from
+   `SKILL.md` without client UI metadata, a particular agent, IDE, shell or OS.
+   Check capability discovery, equivalent tools and safe fallback when an optional
+   runtime is missing. Keep genuine project requirements such as build SDKs.
    Check behavior without delegation or GitLab access. Verify optional metadata, prompts,
    relative links, template locations and deleted or renamed resources on the reviewed
    revision. Trace the entry point through references to a stopping condition. Check
    precedence against trusted project rules and identify recursion or conflicting steps.
 2. **Behavior and evidence.** Walk a realistic request, a nearby request that should
    use another skill, and a failure or retry. Compare observable actions with user
-   intent. Check helper inputs, outputs, error handling, Windows paths, encoding and
+   intent. Check helper inputs, outputs, error handling, native path rules, encoding and
    preservation of manual edits. For GitLab, compare required fields, pagination,
-   response shapes and permissions with the available MCP schemas and sample responses.
+   response shapes and permissions with the available interfaces and sample responses.
 3. **Permissions and side effects.** Trace every write to its authorization and
    freshness check. Test stale refs, changing target tips, duplicates and uncertain
    outcomes. Inspect MCP endpoint and command changes as data without connecting.
@@ -89,13 +92,32 @@ Choose relevant cases and state the expected side effects before checking the tr
 | Open MR on page two, pipeline appears late | Reuse the MR and the matching run, preserve author text |
 | Author edits a generated section | Preserve the edit and report the conflict |
 | Author edits after the last read, no conditional write | Show proposed text in chat, no MR update |
-| Verdict changes on the same SHA during a manual summary edit | Reply once, preserve the summary |
+| Verdict changes on the same SHA during a manual summary edit | Preserve the edit, post one linked plain correction, never reply to the summary |
+| PASS with advice, then successful gate | Two individual top-level comments with `resolvable=false`, second links the first. No reply, resolution or new merge condition |
+| Explicit re-review on the same SHA, then a write timeout | One new plain summary linked to the prior review. Reconcile this attempt before any retry |
+| Concurrent re-reviews A and B share author, SHA, pipeline, prior link and verdict. Only A was published | Only A can confirm its marker. B cannot claim A's note or blindly retry. Never publish private delivery IDs |
+| CI update times out after publication | Reuse the single matching update with the same public review ID. Exclude its summary, missing markers and ambiguous duplicates |
+| Summary readback is resolvable, missing or includes a human reply | Stop dependent writes, report the gap. No automatic resolution or replacement |
+| Legacy summary with unaddressed advice | Keep open unless the user explicitly accepts the advice and authorizes closing that thread. Preserve human discussions |
 | Same branch and SHA, unknown source project | Preview only, no push |
 | Annotated tag, `push.followTags=true` and inherited `ci.skip` | Push only the branch without options |
 | Publish, check fixes or wait for CI without an explicit review request | No review chat, verdict or gate action, even after a prior review |
 | Explicitly requested review from a development chat | Start one clean chat, pass only review inputs and limits, relay the verified result |
 | No separate chat or result channel | Give a ready-to-paste request, no in-place MR review |
 | Lost launch response or mismatched result SHA | Reconcile the original session, no duplicate launch or current clearance |
+| First request in a fresh terminal session dedicated to review | Run directly, no second handoff or dependency on UI metadata |
+| Session status unavailable or belongs to another project | Match the exact session and project using native path rules. Keep checking the result independently |
+| Target uses a renamed group or nested subgroup | Accept the exact pinned project path. Return `mismatch` for another project with identical request ID, IID and SHA |
+| Stale PATH and a same-named executable in the checkout | Check trusted installations outside the checkout. Never execute the local shadow or change PATH |
+| No runtime for optional helpers | Classify all changed paths directly, preserve author text and use an equivalent verified return channel |
+| No native GitLab integration | Use authenticated alternatives with equivalent checks. Defer actions with missing guards |
+| File delivery without any session CLI | Wait without spawning processes. Reject unexpected session arguments, accept a valid late result |
+| Shared launcher, ambiguous caller | Verify caller identity before launch. Never guess or relaunch |
+| File arrives during execution or after a short timeout | Read it promptly, verify request, publication and revision. No wait for terminal status |
+| Interrupt the wait, then ask for status | Recover the original IDs and check for a result first. No new chat, publication or gate action |
+| Long review, then input requested | Bounded 15–20 second steps, progress about once a minute, surface input immediately |
+| Session ends with late, partial or mismatched data | Recheck once for a late write, reject mismatches, report missing evidence without a private verdict |
+| Authorized merge completes before delivery | Verify pre-merge snapshot and resulting merge independently. Do not treat the new target as reviewed |
 | New review chat, PASS, auto-merge off | Publish summary, reconcile threads, play gate, approve after CI success, stop before merge |
 | New re-review chat, BLOCK | Revoke own approval, publish or reuse blockers, update summary, leave gate closed |
 | MR review with publication forbidden or GitLab unavailable | Stop before review, no private verdict or gate action |

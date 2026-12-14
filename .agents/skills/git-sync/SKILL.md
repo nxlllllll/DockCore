@@ -99,7 +99,7 @@ description: >-
 5. Verify the original edits, staging boundaries and untracked contents against
    the snapshot. Keep the recovery stash even after successful restoration.
    Report its full SHA, label and restoration status. Never drop it automatically.
-   All worktrees share the stash list. Another IDE can change a selector between
+   All worktrees share the stash list. Another process can change a selector between
    checking its SHA and deleting the entry.
 
 ## Verify and report
