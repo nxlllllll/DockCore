@@ -22,11 +22,12 @@ public sealed class ArchitectureTests
     public async Task Sdk_ShouldNotDependOn_SharedApiOrAgent()
     {
         ArchTestResult result = Types.InAssembly(assembly: DockCoreProjects.SdkAssembly)
-            .ShouldNot().HaveDependencyOnAny(
+            .ShouldNot().HaveDependencyOnAny(dependencies:
+            [
                 DockCoreProjects.SharedAssemblyName,
                 DockCoreProjects.ApiAssemblyName,
-                DockCoreProjects.AgentAssemblyName
-            ).GetResult();
+                DockCoreProjects.AgentAssemblyName,
+            ]).GetResult();
 
         await Assert.That(value: result.IsSuccessful).IsTrue();
     }
@@ -35,10 +36,10 @@ public sealed class ArchitectureTests
     public async Task Shared_ShouldNotDependOn_ApiOrAgent()
     {
         ArchTestResult result = Types.InAssembly(assembly: DockCoreProjects.SharedAssembly)
-            .ShouldNot().HaveDependencyOnAny(
+            .ShouldNot().HaveDependencyOnAny(dependencies: [
                 DockCoreProjects.ApiAssemblyName,
-                DockCoreProjects.AgentAssemblyName
-            ).GetResult();
+                DockCoreProjects.AgentAssemblyName,
+            ]).GetResult();
 
         await Assert.That(value: result.IsSuccessful).IsTrue();
     }
@@ -64,12 +65,12 @@ public sealed class ArchitectureTests
     }
 
     [Test]
-    public async Task UiNodeSubtypes_ShouldFollowSduiConventions() =>
-        await AssertValidSduiHierarchyAsync<UiNode, SduiNodeAttribute>();
+    public async Task UiNodeSubtypes_ShouldFollowSduiConventions()
+        => await AssertValidSduiHierarchyAsync<UiNode, SduiNodeAttribute>();
 
     [Test]
-    public async Task SduiActionSubtypes_ShouldFollowSduiConventions() =>
-        await AssertValidSduiHierarchyAsync<SduiAction, SduiActionAttribute>();
+    public async Task SduiActionSubtypes_ShouldFollowSduiConventions()
+        => await AssertValidSduiHierarchyAsync<SduiAction, SduiActionAttribute>();
 
     [Test]
     public async Task ModuleRouteAndActionResultSubtypes_ShouldBeSealed()

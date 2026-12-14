@@ -58,8 +58,8 @@ public static class SduiJsonConfigurator
     /// в его сборке по атрибуту <typeparamref name="TAttribute"/>.
     /// </summary>
     public static IReadOnlyList<JsonDerivedType> ResolveDerivedTypes<TBase, TAttribute>()
-        where TAttribute : SduiTypeAttribute =>
-        ResolveDerivedTypes<TBase, TAttribute>(candidateTypes: typeof(TBase).Assembly.GetTypes());
+        where TAttribute : SduiTypeAttribute
+        => ResolveDerivedTypes<TBase, TAttribute>(candidateTypes: typeof(TBase).Assembly.GetTypes());
 
     /// <summary>
     /// Находит и валидирует конкретные подтипы <typeparamref name="TBase"/>

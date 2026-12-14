@@ -7,12 +7,22 @@
 - The user has strong C#/.NET experience and is learning Kotlin/Android: briefly compare new Android/Kotlin concepts to C#/.NET equivalents.
 
 ## C# Style Preferences (Rider Agent)
+- Apply the same rules to production code, tests, fixtures and test infrastructure.
+- Name every argument in calls, constructors and attributes, including single arguments, LINQ selectors and lambdas. Pass multiple `params` values as one named collection. Exclude `nameof(...)`. Use positional keys and indices inside brackets, including dictionary initializers (`fields["Host"]`, `items[0]`).
+- Keep `=>` and the start of the expression on the same line in methods and local functions. For new code, prefer a four-space indent on the line after the signature or final `where` clause. Preserve the author's layout when `=> expression` follows the signature inline or a closing `)` on its own line. Leave lambdas unchanged.
+- Run `dotnet test --solution DockCore.slnx` after C# changes. Roslyn `CodeStyleTests` checks both rules beyond `dotnet format`.
+
+```csharp
+private static string FormatVersion(Version version)
+    => version.ToString(fieldCount: 4);
+```
+
 - One type per `.cs` file (including test fixtures).
 - Russian XML `<summary>` docs on public types, members, and every enum value: single-line `/// <summary>...</summary>` when short (`<= ~85` chars), expanded multi-line when longer.
-- Max line length `120`; wrapped method/ctor declarations keep closing `)` on the last parameter line.
+- Max line length `120`. By default, close wrapped method/constructor declarations on the last parameter line. Preserve an existing `) => expression` line.
 - Multiline string concatenation: put `+` at the **end** of each line; for a named argument holding a multiline string, break after `name:` (e.g., `new InvalidOperationException(message:\n    "line 1 " +\n    "line 2"\n);`).
 - Avoid ternary `?:` expressions (use explicit `if` statements); prefer `?? throw` for null-coalescing guards; prefer named records/types over anonymous tuples.
-- Never elide `async`/`await` (always use `async` + `await` in `Task`/`ValueTask`-returning methods to preserve stack traces, especially with `.NET 11` `runtime-async=on`).
+- Keep `async`/`await` when calling or forwarding asynchronous operations to preserve stack traces. Fully synchronous implementations may return `Task.CompletedTask`, `ValueTask.CompletedTask` or `Task.FromResult(...)` directly.
 
 ## Shared Skills
 - Codex and Antigravity share `.agents/skills/<name>/SKILL.md`. Keep workflow instructions there and client-specific UI hints optional.

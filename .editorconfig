@@ -63,8 +63,8 @@ resharper_csharp_wrap_before_declaration_rpar = false
 resharper_csharp_wrap_before_primary_constructor_declaration_rpar = false
 resharper_csharp_indent_method_decl_pars = inside
 
-# Named arguments everywhere (JetBrains Rider / ReSharper)
-resharper_csharp_arguments_skip_single = false
+# Rider groups indexers with single-argument calls. Roslyn checks single arguments in calls.
+resharper_csharp_arguments_skip_single = true
 resharper_csharp_arguments_literal = named
 resharper_csharp_arguments_string_literal = named
 resharper_csharp_arguments_named = named

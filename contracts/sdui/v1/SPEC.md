@@ -74,7 +74,8 @@ Clients on v1 must tolerate these future node types via `UiNode.Unknown` until i
 
 ## 7. Golden Fixtures in `contracts/sdui/v1/`
 - `nodes-screen.json` — Fleet overview (`GET /api/sdui/nodes`).
-- `module-screen.json` — `CoreDiagnostics` module screen with `key_value`, `metric_bar`, `⋮` menu, and `core.ping` action.
+- `diagnostics-screen.json` — Read-only `CoreDiagnostics` screen with Device, DockCore Agent and Runtime cards. Its menu copies a support report locally. Hostname, node ID, raw OS description and time zone ID stay out of the report.
+- `module-screen.json` — Sample `System` screen covering `key_value`, `metric_bar`, and menu actions.
 - `incident-screen.json` — Docker stack degraded incident screen with `list_row` containers, sticky `bottomActions`, and rich `SduiConfirmation` (`requireInput`).
 - `unknown-node-fallback.json` — Screen containing future/unrecognized `UiNode` types (`line_chart`, `future_widget`) to verify graceful `UiNode.Unknown` fallback.
 - `action-request.json` — `POST /api/sdui/actions` request payload.

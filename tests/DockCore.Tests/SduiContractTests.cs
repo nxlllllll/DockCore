@@ -19,9 +19,9 @@ public sealed class SduiContractTests
 {
     private static readonly JsonSerializerOptions SerializerOptions = SduiJsonConfigurator.CreateOptions();
 
-    public static IEnumerable<string> RoundTripScreenFixtures() =>
-    [
+    public static IEnumerable<string> RoundTripScreenFixtures() => [
         "nodes-screen.json",
+        "diagnostics-screen.json",
         "module-screen.json",
         "incident-screen.json",
     ];

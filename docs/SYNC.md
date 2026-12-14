@@ -4,10 +4,10 @@
 > Keep this file short: update facts in place and remove resolved handoff items.
 
 ## Status
-- **Phase:** Phase 1 (Core MVP) — plugin contract merged into `dev` (!4); Android `01.09`–`01.10` open in MR `!6` (`feat/android-sdui-core`).
-- **Done (`DEFAULT_DONE`):** `00.01`–`00.08`, `01.01`–`01.04`, `01.09`–`01.10`
+- **Phase:** Phase 1 (Core MVP) — the agent initializes `core.diagnostics` at startup.
+- **Done (`DEFAULT_DONE`):** `00.01`–`00.08`, `01.01`–`01.05`, `01.09`–`01.10`
 - **Next:**
-  - **Rider (.NET):** Implement `01.05` (`CoreDiagnosticsModule` in `DockCore.Agent` on a separate branch), then `01.06`–`01.08` (SignalR + HTTP SDUI endpoints).
+  - **Rider (.NET):** Implement `01.06` (SignalR client and shared DTOs), then `01.07`–`01.08` (hub and HTTP SDUI endpoints).
   - **Android:** Next is `01.11` (Koin DI, Ktor Client + `AppResult`, Coil 3 deps, `MockEngine` tests), then `01.12` (Graphite Tonal Theme + `SduiRenderer` + `@Preview`).
 
 ## Project Parameters
@@ -19,12 +19,13 @@
 - **Verify command:** `.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :core-sdui:testDebugUnitTest`
 
 ### .NET / Backend / Agent
+- **Diagnostics:** `core.diagnostics` is read-only. The screen and support report show agent and SDK versions separately (ADR-008). The menu copies a local support report without host or node identifiers. Agent uptime starts at module creation. System uptime excludes sleep. In `01.06`, reuse the lowercase hostname from `ModuleInitializer` for registration and validate the node ID before dispatch. In `01.07`–`01.08`, measure SignalR RTT per node on the Control Plane and show it on the node screen.
 - **Solution:** `DockCore.slnx` (repo root)
 - **Projects:** `sdk/DockCore.Sdk`, `shared/DockCore.Shared`, `backend/DockCore.ControlPlane.Api`, `agent/DockCore.Agent`, `tests/DockCore.Tests`
-- **Build Infra:** `.NET SDK 11.0.100` (`global.json` + `Microsoft.Testing.Platform`), `Directory.Build.props` (`net11.0`, `runtime-async=on`, `TreatWarningsAsErrors`, `EnforceCodeStyleInBuild`, `AnalysisLevel=latest-recommended`, `UseArtifactsOutput` -> `artifacts/`, CI `NuGetAudit`), `Directory.Packages.props` (CPM + `BannedApiAnalyzers 5.6.0`, `Meziantou.Analyzer 3.0.350`, `ZLogger 2.6.2`, `TUnit 1.90.6`, `NetArchTest.Rules 1.3.2`, `Microsoft.CodeAnalysis.CSharp 5.12.0`), `BannedSymbols.txt`, Roslyn English-only code test (`CodeLanguageTests`), `Husky.Net 0.9.1` pre-commit (`dotnet format` on staged `.cs`).
+- **Build Infra:** `.NET SDK 11.0.100` (`global.json` + `Microsoft.Testing.Platform`), `Directory.Build.props` (`net11.0`, `runtime-async=on`, `TreatWarningsAsErrors`, `EnforceCodeStyleInBuild`, `AnalysisLevel=latest-recommended`, `UseArtifactsOutput` -> `artifacts/`, CI `NuGetAudit`), `Directory.Packages.props` (CPM + `BannedApiAnalyzers 5.6.0`, `Meziantou.Analyzer 3.0.350`, `ZLogger 2.6.2`, `TUnit 1.90.6`, `Microsoft.Extensions.TimeProvider.Testing 11.1.0`, `NetArchTest.Rules 1.3.2`, `Microsoft.CodeAnalysis.CSharp 5.12.0`), `BannedSymbols.txt`, Roslyn tests for English-only code tokens (`CodeLanguageTests`), named arguments and method arrow placement (`CodeStyleTests`), `Husky.Net 0.9.1` pre-commit (`dotnet format` on staged `.cs`).
 - **Control Plane API URL (dev):** `http://localhost:5000` (Android emulator: `http://10.0.2.2:5000`, `GET /health` live)
 - **Dev Infra (`deploy/compose.dev.yaml`, `.env.example`):** profiles `postgres` (`postgres:18-alpine`, `:5432`, db/user `dockcore`), `redis` (`redis:8-alpine`, `:6379` + `redis-insight` `:5540`), `rabbitmq` (`rabbitmq:4-management-alpine`, `:5672` / UI `:15672`), `all`.
-- **SDUI Contract (`v1`):** `contracts/sdui/v1/` (`SPEC.md`, `nodes-screen.json`, `module-screen.json`, `incident-screen.json`, `unknown-node-fallback.json`, `action-request.json`).
+- **SDUI Contract (`v1`):** `contracts/sdui/v1/` (`SPEC.md`, `nodes-screen.json`, `diagnostics-screen.json`, `module-screen.json`, `incident-screen.json`, `unknown-node-fallback.json`, `action-request.json`).
 - **Remote Assets:** Yandex Object Storage (`SduiIcon { url, fallback, tintable }`).
 - **Verify command:** `dotnet build DockCore.slnx && dotnet test --solution DockCore.slnx --no-build`
 
@@ -52,11 +53,14 @@
 - Final Android namespace is `com.dev.dockcore` (not `dev.dockcore`).
 
 ## Handoff: Rider -> Android
+- **Diagnostics:** Add `diagnostics-screen.json` to Kotlin round-trip tests and previews. Check all three cards and the menu `copy` action. Copy its supplied text locally without calling the API. No bottom actions.
 - **Figma Design System:** Locked on **Graphite Tonal** (Dark + Light 1:1) in Figma file `9VKjm5qP22RuvuXZIGCDHF` (`01 · Design System & SDUI Kit`, `02 · Screens (Final v1)`). Exact HEX tokens and radii are mirrored in `contracts/sdui/v1/SPEC.md` and `docs/DECISIONS.md` (`ADR-007`). Needed for `01.12`.
 - **Remote SVG Icons:** Add **Coil 3** (`coil-compose`, `coil-svg`, `coil-network-ktor3`) to `android/gradle/libs.versions.toml` and reuse the Ktor `HttpClient` to render `SduiIcon { url, fallback, tintable }` with local vector fallback when offline. Planned for `01.11`–`01.12`.
 - **Dev Control Plane API URL:** `http://localhost:5000` (`http://10.0.2.2:5000` from emulator) with `GET /health` returning `{ status, contractVersion, timestampUtc }`.
 
 ## Deferred Agreements (Do Later)
+- **Diagnostics:** Add module versions, origins and load status with PluginLoader (`02.06`). Show the actual execution mode with service hosting (`02.11`).
+- **Module commands (`02.12`):** Keep ADR-008 and `IDockModule` unchanged until the command routing task. Move `ExecuteAsync` to `ICommandModule`, update dispatch and add `MapCommand` together.
 - **Post-Phase-1 Polish / Hardening Stage (before Phase 2):** Insert a dedicated polish pass after Phase 1 MVP (`01.14`) to smooth out cross-stack rough edges:
   - Add a **Strict Contract Gate** (strict `ignoreUnknownKeys = false` + zero-`Unknown` assertion on v1 fixtures in Kotlin, plus full `[SduiNode]`/`[SduiAction]` fixture coverage check in C#).
   - Introduce **YAML-based single source of truth** (`contracts/sdui/.../*.yaml`) with code generation for both `.NET` (`DockCore.Sdk`) and `Kotlin` (`:core-sdui`) models, plus any other refinements collected during Phase 1.

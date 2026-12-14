@@ -1,7 +1,7 @@
 {
   "contractVersion": "1.0.0.0",
-  "screenId": "node.home-pc.core.diagnostics",
-  "title": "CoreDiagnostics",
+  "screenId": "node.home-pc.system",
+  "title": "System",
   "subtitle": "HOME-PC · v1.0.0",
   "badge": {
     "label": "Healthy",
@@ -20,8 +20,8 @@
       "action": {
         "type": "invoke",
         "nodeId": "home-pc",
-        "moduleId": "core.diagnostics",
-        "command": "core.refresh",
+        "moduleId": "system",
+        "command": "system.refresh",
         "risk": "safe"
       }
     },
@@ -35,7 +35,7 @@
       "tone": "neutral",
       "action": {
         "type": "copy",
-        "value": "{\"host\":\"HOME-PC\",\"os\":\"Windows 11 Pro 24H2\",\"rttMs\":14}",
+        "value": "{\"host\":\"HOME-PC\",\"os\":\"Windows 11 Pro 24H2\",\"architecture\":\"X64\"}",
         "toast": "Diagnostics copied"
       }
     },
@@ -50,8 +50,8 @@
       "action": {
         "type": "invoke",
         "nodeId": "home-pc",
-        "moduleId": "core.diagnostics",
-        "command": "core.reboot",
+        "moduleId": "system",
+        "command": "system.reboot",
         "risk": "biometric",
         "confirmation": {
           "title": "Reboot HOME-PC?",
@@ -159,8 +159,8 @@
           },
           {
             "type": "key_value",
-            "label": "Transport",
-            "value": "SignalR · 14 ms RTT",
+            "label": "Agent Uptime",
+            "value": "0d 02:14:00",
             "monospace": true,
             "copyable": false
           },
@@ -169,8 +169,8 @@
           },
           {
             "type": "key_value",
-            "label": "Ping Counter",
-            "value": "3",
+            "label": "OS Architecture",
+            "value": "X64",
             "monospace": true,
             "copyable": false
           }
@@ -197,26 +197,5 @@
         ]
       }
     ]
-  },
-  "bottomActions": [
-    {
-      "label": "Ping PC",
-      "icon": {
-        "url": "https://storage.yandexcloud.net/dockcore-assets/icons/v1/activity.svg",
-        "fallback": "activity",
-        "tintable": true
-      },
-      "variant": "primary",
-      "action": {
-        "type": "invoke",
-        "nodeId": "home-pc",
-        "moduleId": "core.diagnostics",
-        "command": "core.ping",
-        "payload": {
-          "source": "android"
-        },
-        "risk": "safe"
-      }
-    }
-  ]
+  }
 }
