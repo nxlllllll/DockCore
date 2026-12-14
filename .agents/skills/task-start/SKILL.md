@@ -20,7 +20,7 @@ description: >-
   Never jump to the roadmap just because the user said "next".
 - Without a clear active task, use the current worktree, relevant handoff notes,
   ownership and prerequisites to recommend the next ready item. Avoid duplicating
-  work underway in the other IDE. If several choices are plausible, ask one
+  work underway in another session. If several choices are plausible, ask one
   focused question. Selecting an item alone does not approve an approach.
 
 ## Explore read-only
@@ -29,7 +29,8 @@ description: >-
    area rules, including `android/AGENTS.md` before Android work.
 2. Find the task in `docs/dockcore-roadmap.html`. Check its phase, area, title,
    `where`, `desc` and `proof`. For work outside the roadmap derive the goal and
-   acceptance criteria from the request. Never invent an ID.
+   acceptance criteria from the request. Treat editor names in the roadmap as
+   ownership hints. Choose the role by affected area. Never invent an ID.
 3. Compare `DEFAULT_DONE` and handoffs with actual code, tests and recent commits.
    Identify missing prerequisites, completed work and remaining scope. Flag
    discrepancies. Do not treat numeric order as a dependency.

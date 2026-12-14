@@ -11,7 +11,8 @@ description: >-
 ## Scope
 
 - **Submit** when asked to publish an MR or send a branch for review. Use Git for the
-  branch and GitLab MCP for project `nxlllllll/dockcore`. Check the live tool schemas.
+  branch and [available GitLab access](../mr-review/references/gitlab.md#select-gitlab-access)
+  for project `nxlllllll/dockcore`.
   Before pushing, confirm the client can discover MRs, create one if needed and
   read CI. If access is missing, provide a local preview and identify the gap.
   Never treat a failed lookup as an empty list.
@@ -61,8 +62,8 @@ short enough to scan. Highlight affected consumers, migration steps and concrete
 questions. Distinguish observed checks on the pinned head from suggested tests.
 When evidence is missing, say so. Avoid stale CI status in the description.
 
-For publication use the trusted local helper from the repository root with Node.js
-and no npm packages. Run `node .agents/skills/mr-submit/scripts/description.mjs`.
+When available, run the trusted helper from the repository root with
+`node .agents/skills/mr-submit/scripts/description.mjs`.
 Supply UTF-8 JSON on stdin with `current` (exact latest description, empty string
 for creation or a confirmed null) and `generated` (filled Markdown). Pass text as data,
 never interpolate it into shell code. The returned `description` is a proposal.
@@ -71,6 +72,11 @@ to unmarked author text. Preserve existing wording when the facts are unchanged.
 If markers conflict or the block was edited, leave the
 description untouched and show the proposed text separately. Keep checking CI for
 an already published MR. For a preview, show the readable Markdown without markers.
+
+Without a trusted helper or runtime, use the same checks and block format
+with equivalent tools. If unavailable, create new MRs with plain filled Markdown
+only after excluding quick actions, skip directives and reserved markers. Preserve
+existing descriptions and show proposed changes in chat. Never bypass a failed check.
 
 ## Publish once
 
@@ -83,12 +89,12 @@ an already published MR. For a preview, show the readable Markdown without marke
    the pushed `diffHeadSha` (poll for up to 30 seconds). If the head fails to converge,
    stop and report both SHAs. Recheck project identity on the converged revision.
 3. **Create** via `save_merge_request` with `project_id`, `source_branch`,
-   `target_branch`, `title` and the helper's `description`, omitting `merge_request_iid`.
+   `target_branch`, `title` and the prepared `description`, omitting `merge_request_iid`.
    **Existing MR**, including description-only requests: skip unchanged text. Write only
    the description and only if the server atomically rejects edits since the exact version
    used as `current`. A hash, head SHA or fresh read cannot guard concurrent author edits.
-   The current `save_merge_request` lacks this condition. Without it or on a version
-   conflict, leave the MR text intact, show the proposal in chat and continue CI checks.
+   If conditional writes are unavailable or the version conflicts, preserve
+   the MR text, show the proposal in chat and continue CI checks.
 4. Read back the open MR, branches, head and description. On a timeout or duplicate
    response, reconcile remote state before continuing. Never blindly repeat a write.
    If a push succeeded but a later step failed, report exactly what remains.

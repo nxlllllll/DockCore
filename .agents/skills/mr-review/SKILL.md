@@ -32,7 +32,9 @@ If intent is unclear, perform only the requested checks. Do not start a review.
   memory or local edits. Get prior findings from GitLab during re-review.
   A first request in a clean chat starts the review directly. Never relay it again.
 - **Orchestrator** — in any other chat, including a previous review chat, follow
-  [the handoff](references/handoff.md) and stop before reviewing. Never assess
+  [the handoff](references/handoff.md). Keep monitoring until verified delivery
+  or a specific blocker. After interruption [recover the same request](references/handoff.md#monitor-and-recover)
+  before considering another launch. Never assess
   the MR here, even if delegation fails. Only the new lead may perform review writes.
 - Clarifications and remaining steps of the same active review stay with its lead.
   If the head differs or changes during review, stop writes and report the drift.
@@ -166,6 +168,8 @@ Apply the first matching verdict for the **current** head. Continue reviewing co
   and gate eligible or already successful. A waiting manual review gate is expected.
 
 Follow the [GitLab procedure](references/gitlab.md) for **BLOCK, HOLD and PASS**.
+Publish summaries, re-reviews and CI updates as separate plain comments.
+Only blockers get threads. Verify the actual comment type after each write.
 Read back the summary and findings before clearance. If publication fails or
 cannot be confirmed, report an incomplete review with the affected SHA, partial
 links and recovery step. Never substitute a chat verdict, play the gate, approve

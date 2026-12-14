@@ -17,7 +17,9 @@ read-only requests by skipping commands that write build artifacts.
 
 1. Read `AGENTS.md`, `docs/SYNC.md`, applicable ADRs and area rules, including
    `android/AGENTS.md` before Android work. Respect ownership across clients.
-2. Follow an explicit pipeline or job link first. For an MR, page
+2. Follow an explicit pipeline or job link first. Use the available
+   [GitLab interface](../mr-review/references/gitlab.md#select-gitlab-access) read-only.
+   For an MR, page
    `get_merge_request(include=["pipelines"])` using `pipelines_after` and
    `pageInfo.endCursor`. Select the newest `merge_request_event` for this
    project, MR and full head SHA. For a branch or tag, page
