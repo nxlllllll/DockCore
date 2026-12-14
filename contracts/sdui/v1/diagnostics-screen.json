@@ -2,17 +2,6 @@
   "contractVersion": "1.0.0.0",
   "screenId": "node.home-pc.core.diagnostics",
   "title": "CoreDiagnostics",
-  "menu": [
-    {
-      "label": "Copy diagnostic report",
-      "tone": "neutral",
-      "action": {
-        "type": "copy",
-        "value": "Device\nOS = Windows\nOS Version = 10.0.26100.0\nOS Architecture = X64\nAvailable CPUs = 16\nSystem Uptime (awake) = 5d 14:32:07\nLocal Time = 2026-12-14 18:42:07 +03:00\nCulture = ru-RU\nUI Culture = ru-RU\n\nDockCore Agent\nAgent Version = 1.2.3.0\nBuild Configuration = Release\nCommit SHA = c5ee5892f717\nSDK Version = 1.0.0.0\nSDUI Contract = 1.0.0.0\nAgent Uptime = 1d 02:03:04\nStarted At = 2026-12-13 16:39:03 +03:00\nPrivileges = Standard\n\nRuntime\nFramework = .NET 11.0.0\nRuntime Identifier = win-x64\nProcess Architecture = X64\n64-bit Process = Yes\nServer GC = No\nGC Latency Mode = Interactive\nDynamic Code Supported = Yes",
-        "toast": "Diagnostic report copied"
-      }
-    }
-  ],
   "root": {
     "type": "column",
     "spacing": 12,
@@ -26,7 +15,7 @@
             "label": "Host",
             "value": "HOME-PC",
             "monospace": false,
-            "copyable": true
+            "copyable": false
           },
           {
             "type": "key_value",
