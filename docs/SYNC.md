@@ -30,13 +30,20 @@
 
 ### Git / CI Workflow
 - **Agent setup** — Codex and Antigravity share `.agents/skills/` in each worktree. Run Node.js helpers from the repository root. Rider Air forwards GitLab MCP to agent sessions. Standalone Antigravity can use `.agents/mcp_config.json` with local OAuth.
+- **Task start** — `task-start` uses the conversation, worktree and handoffs to propose the next task. Wait for explicit approval of the approach before Git updates or implementation, even for small tasks.
+- **Task finish** — `task-finish` runs full checks for affected platforms only. Agree on each correction separately from the commit message. Shared contract changes require both platforms.
 - **Remote / Mirror:** GitLab `https://gitlab.com/nxlllllll/dockcore` (protected `master` + `dev`) -> Push Mirror to GitHub `nxlllllll/DockCore`.
 - **Branches:** Protected `master` (receives merges only from `dev`, builds Release artifacts, Push Mirror -> GitHub); `dev` (integration branch); feature/fix branches (`feat/*`, `fixes/*`, `plugins/*`, etc.) branch off `dev` and merge into `dev` via MR.
 - **CI** — `.gitlab-ci.yml` avoids duplicate pipelines and selects `dotnet-verify`, `android-verify` and `infra-verify` (`docker compose config`) by path. Changes in `contracts/**` require both app checks. `dev` and `master` run full verification. `master` also retains `release-dotnet` and `release-android` artifacts for 5 days.
+- **CI troubleshooting** — `ci-fix` reports each root cause with evidence and verifies approved corrections locally. Leave retries to the user. After requested publication, observe automatic CI only.
 - **MR submission** — `mr-submit` publishes committed changes and checks CI for the submitted SHA. Verify both project IDs before reusing an MR. Without conditional writes, show description updates in chat. Use `mr-review` for the gate.
+- **MR fixes** — `mr-fix` verifies feedback and tests fixes locally. Publication and independent MR re-review require separate intent. Never replace a closed or merged MR implicitly.
+- **Review chat** — Each MR review or re-review requires an explicit user request. Only then start a fresh chat and relay the result, or give the user a prompt if orchestration is unavailable.
+- **Git sync** — `git-sync` fast-forwards local `dev` and syncs topics from `origin/dev`. Preserve local edits and other worktrees. Retain recovery stashes by SHA. Every commit, including a merge commit, requires explicit message approval.
+- **Git conflicts** — `git-resolve` handles local conflicts independently of GitLab. By default, edit and verify files, then report what still needs staging or continuation.
 - **Review scope** — `mr-review` uses `skill-review` for agent-only changes (2–3 briefs). Mixed MRs also receive normal code review (2–3 briefs for small, low-risk changes, six for larger or sensitive changes). Run `skill-review` directly for a read-only local audit.
-- **Review & Gate** — Default for MR reviews and re-reviews. Publish the verdict and reconcile review threads unless read-only. Revoke own approval on BLOCK. On PASS play `ai-review-gate` and approve after CI succeeds. Merge or schedule auto-merge only on explicit user request.
-- **Gate safeguards** — Unknown auto-merge state defers the gate, approval and thread resolution. Non-`master` MRs can skip the manual gate via `skip-review`, `[skip-review]` in the title or `SKIP_AI_REVIEW=true`.
+- **Review & Gate** — Verify the verdict and all findings in the MR. Recheck both branch tips, diff base and pipeline before relaying results. Revoke own approval on BLOCK. Only a published PASS permits the gate and approval after successful CI. Merge or schedule auto-merge only on explicit user request.
+- **Gate safeguards** — Unknown auto-merge state defers the gate and approval. Resolve verified fixes only while a separate mandatory manual check still blocks merge. Recheck before each resolution. Non-`master` MRs can skip the manual gate via `skip-review`, `[skip-review]` in the title or `SKIP_AI_REVIEW=true`.
 - **Line endings:** `.gitattributes` enforces `LF` globally (`CRLF` for `.bat`/`.cmd`/`.ps1`).
 
 ## Handoff: Android -> Rider

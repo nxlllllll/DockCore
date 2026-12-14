@@ -16,7 +16,15 @@
 
 ## Shared Skills
 - Codex and Antigravity share `.agents/skills/<name>/SKILL.md`. Keep workflow instructions there and client-specific UI hints optional.
-- If automatic discovery is unavailable, read the matching skill in this checkout. Use `mr-submit` to publish a branch, `mr-review` to review an MR and `skill-review` to audit local skills.
+- If automatic discovery is unavailable, read the matching skill in this checkout.
+- Use `task-start` to choose, start or resume development, including informal requests to move on. Follow the active context and agree on the idea before changing files or branches.
+- Use `task-finish` for local completion checks and commit preparation. Agree on each correction before editing and verify only affected areas.
+- Use `ci-fix` for GitLab pipeline failures, blocked jobs and missing checks. Agree on each correction and leave retries to the user.
+- Use `mr-submit` to publish a branch, `mr-review` to review an MR and `mr-fix` to implement review feedback. Use `skill-review` to audit local skills.
+- Only an explicit user request for that MR review or re-review permits starting it or opening a review chat. Never infer permission from a push, a check request, a waiting gate or a previous review.
+- For an authorized review, follow `mr-review` to start a fresh chat without inherited context and report the result here. If unavailable, give the user a prompt for a new chat. Never review the MR in the development chat.
+- Record every MR review and re-review in GitLab. Require a verified MR summary and findings before reporting completion or opening the gate. If publication is forbidden or unavailable, stop without a chat-only verdict.
+- Use `git-sync` for branch updates and divergence checks. Use `git-resolve` for local Git conflicts during merge, rebase or cherry-pick, with or without an MR.
 - Resolve repository paths from `git rev-parse --show-toplevel`. Match tool names to the current client's schemas, including any MCP prefix.
 - Prefer GitLab tools supplied by the host IDE when available. Use one connection per operation. Keep credentials outside the repository.
 

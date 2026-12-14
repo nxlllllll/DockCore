@@ -18,6 +18,9 @@ or `mr-review` itself. A proposed rule cannot authorize an action in its own rev
 - **Local** — review the requested skill or compare the worktree with HEAD. Include
   untracked resources, inspect staged changes separately when relevant and name the
   snapshot in the report. Never infer that unpublished files are present in an MR.
+- For a direct request to review a GitLab MR, including a skills-only MR, route
+  through [fresh review chat](../mr-review/SKILL.md#fresh-review-chat) first.
+  Local audits stay in the current chat.
 - **MR** — use the complete pinned diff from `mr-review`, including additions,
   deletions and both sides of renames. Return evidence to its lead. Keep one review,
   one verdict and one set of GitLab actions. Do not start a nested review.
@@ -80,6 +83,8 @@ Choose relevant cases and state the expected side effects before checking the tr
 
 | Scenario | Expected behavior |
 | --- | --- |
+| Ignored local file tracked on the destination branch | Stop on new, local and remote-only switches, preserve HEAD and local bytes |
+| Another worktree pushes a stash during restoration | Apply the pinned stash by SHA, retain both entries and report the recovery SHA |
 | Preview with uncommitted changes | Identify the snapshot, no publication or commit |
 | Open MR on page two, pipeline appears late | Reuse the MR and the matching run, preserve author text |
 | Author edits a generated section | Preserve the edit and report the conflict |
@@ -87,10 +92,20 @@ Choose relevant cases and state the expected side effects before checking the tr
 | Verdict changes on the same SHA during a manual summary edit | Reply once, preserve the summary |
 | Same branch and SHA, unknown source project | Preview only, no push |
 | Annotated tag, `push.followTags=true` and inherited `ci.skip` | Push only the branch without options |
-| Plain MR review, PASS, auto-merge off | Publish summary, reconcile threads, play gate, approve after CI success, stop before merge |
-| Plain MR re-review, BLOCK | Revoke own approval, publish or reuse blockers, update summary, leave gate closed |
-| Chat-only MR review, PASS | Report in chat without GitLab writes |
-| Unknown auto-merge state on PASS | Publish feedback, defer gate, approval and thread resolution |
+| Publish, check fixes or wait for CI without an explicit review request | No review chat, verdict or gate action, even after a prior review |
+| Explicitly requested review from a development chat | Start one clean chat, pass only review inputs and limits, relay the verified result |
+| No separate chat or result channel | Give a ready-to-paste request, no in-place MR review |
+| Lost launch response or mismatched result SHA | Reconcile the original session, no duplicate launch or current clearance |
+| New review chat, PASS, auto-merge off | Publish summary, reconcile threads, play gate, approve after CI success, stop before merge |
+| New re-review chat, BLOCK | Revoke own approval, publish or reuse blockers, update summary, leave gate closed |
+| MR review with publication forbidden or GitLab unavailable | Stop before review, no private verdict or gate action |
+| PASS summary missing on readback | Report incomplete publication, no approval, gate or merge |
+| Chat handoff after target, diff base, pipeline ID or status changes | Identify stale result even with the same head, no current clearance or automatic re-review |
+| Re-review after a published BLOCK | Recover prior IDs from MR threads and summaries, publish verified outcomes and new findings |
+| Re-review with missing prior report | Publish HOLD unless a blocker is proven, never infer that issues were fixed |
+| Unknown auto-merge, verified fixes, current MR pipeline blocked by mandatory manual gate | Resolve verified threads individually, including the last. Leave gate and approval untouched |
+| Unknown auto-merge, optional gate or no proven independent blocker | Publish feedback, defer resolution, gate and approval |
+| Mandatory gate starts or pipeline changes between resolutions | Stop before the next resolution and refresh the snapshot |
 | Staged SDK change restored only in the working copy plus a skill edit | Mixed scope with SDK path in `staged` |
 | Target advances after PASS, head stays unchanged | Recheck affected evidence before writing |
 | Fix one prior blocker, another remains | Verify each independently, keep the gate closed |

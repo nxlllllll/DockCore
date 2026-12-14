@@ -1,0 +1,4 @@
+interface:
+  display_name: "DockCore Task Start"
+  short_description: "Propose the next task and agree on the approach"
+  default_prompt: "Брат, давай двигаться дальше. Используй $task-start и предложи идею на согласование."
