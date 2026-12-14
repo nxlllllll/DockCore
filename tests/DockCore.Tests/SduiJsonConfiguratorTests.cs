@@ -108,9 +108,9 @@ public sealed class SduiJsonConfiguratorTests
         SduiJsonConfigurator.Configure(options: options);
 
         await Assert.That(value: options.TypeInfoResolverChain.Count).IsEqualTo(expected: 3);
-        await Assert.That(value: ReferenceEquals(objA: options.TypeInfoResolverChain[index: 1], objB: customResolver))
+        await Assert.That(value: ReferenceEquals(objA: options.TypeInfoResolverChain[1], objB: customResolver))
             .IsTrue();
-        await Assert.That(value: ReferenceEquals(objA: options.TypeInfoResolverChain[index: 2], objB: fallbackResolver))
+        await Assert.That(value: ReferenceEquals(objA: options.TypeInfoResolverChain[2], objB: fallbackResolver))
             .IsTrue();
 
         string json = JsonSerializer.Serialize<UiNode>(

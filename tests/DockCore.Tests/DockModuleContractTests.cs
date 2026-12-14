@@ -47,8 +47,8 @@ public sealed class DockModuleContractTests
         SduiActionRequest request = new SduiActionRequest
         {
             NodeId = "home-pc",
-            ModuleId = "core.diagnostics",
-            Command = "core.ping",
+            ModuleId = "docker.compose",
+            Command = "stack.stop",
         };
 
         await Assert.That(value: screen.ContractVersion).IsEqualTo(expected: SduiContract.Version);
@@ -103,15 +103,15 @@ public sealed class DockModuleContractTests
     {
         Dictionary<string, string> query = new Dictionary<string, string>(comparer: StringComparer.Ordinal)
         {
-            [key: "window"] = "1h",
+            ["window"] = "1h",
         };
 
         ModuleRoute route = ModuleRoute.Parse(subPath: null, query: query);
-        query[key: "window"] = "24h";
-        query[key: "extra"] = "mutated";
+        query["window"] = "24h";
+        query["extra"] = "mutated";
 
         await Assert.That(value: route).IsTypeOf<MainModuleRoute>();
-        await Assert.That(value: route.Query[key: "window"]).IsEqualTo(expected: "1h");
+        await Assert.That(value: route.Query["window"]).IsEqualTo(expected: "1h");
         await Assert.That(value: route.Query.ContainsKey(key: "extra")).IsFalse();
     }
 
@@ -120,7 +120,7 @@ public sealed class DockModuleContractTests
     {
         Dictionary<string, string> query = new Dictionary<string, string>(comparer: StringComparer.Ordinal)
         {
-            [key: "tail"] = "200",
+            ["tail"] = "200",
         };
 
         ModuleRoute route = ModuleRoute.Parse(subPath: " /logs//worker-jobs/ ", query: query);
@@ -129,7 +129,7 @@ public sealed class DockModuleContractTests
         SubModuleRoute subRoute = (SubModuleRoute)route;
         await Assert.That(value: subRoute.Segments).IsEquivalentTo(expected: ["logs", "worker-jobs"]);
         await Assert.That(value: subRoute.Path).IsEqualTo(expected: "logs/worker-jobs");
-        await Assert.That(value: subRoute.Query[key: "tail"]).IsEqualTo(expected: "200");
+        await Assert.That(value: subRoute.Query["tail"]).IsEqualTo(expected: "200");
 
         SubModuleRoute dottedFile = (SubModuleRoute)ModuleRoute.Parse(subPath: "configs/nginx.conf");
         await Assert.That(value: dottedFile.Segments).IsEquivalentTo(expected: ["configs", "nginx.conf"]);
@@ -151,13 +151,13 @@ public sealed class DockModuleContractTests
     {
         Dictionary<string, string> queryA = new Dictionary<string, string>(comparer: StringComparer.Ordinal)
         {
-            [key: "tail"] = "200",
-            [key: "follow"] = "true",
+            ["tail"] = "200",
+            ["follow"] = "true",
         };
         Dictionary<string, string> queryB = new Dictionary<string, string>(comparer: StringComparer.Ordinal)
         {
-            [key: "follow"] = "true",
-            [key: "tail"] = "200",
+            ["follow"] = "true",
+            ["tail"] = "200",
         };
 
         ModuleRoute subA = ModuleRoute.Parse(subPath: "logs/worker-jobs", query: queryA);
@@ -175,11 +175,11 @@ public sealed class DockModuleContractTests
 
         Dictionary<ModuleRoute, string> cache = new Dictionary<ModuleRoute, string>
         {
-            [key: subA] = "sub-screen",
-            [key: mainA] = "main-screen",
+            [subA] = "sub-screen",
+            [mainA] = "main-screen",
         };
-        await Assert.That(value: cache[key: subB]).IsEqualTo(expected: "sub-screen");
-        await Assert.That(value: cache[key: mainB]).IsEqualTo(expected: "main-screen");
+        await Assert.That(value: cache[subB]).IsEqualTo(expected: "sub-screen");
+        await Assert.That(value: cache[mainB]).IsEqualTo(expected: "main-screen");
         await Assert.That(value: cache.ContainsKey(key: subReordered)).IsFalse();
     }
 
@@ -221,7 +221,7 @@ public sealed class DockModuleContractTests
         ModuleActionContext actionContext = new ModuleActionContext
         {
             NodeId = "home-pc",
-            Command = "core.ping",
+            Command = "stack.stop",
         };
         await Assert.That(value: actionContext.Payload).IsNull();
         await Assert.That(value: actionContext.ConfirmedInput).IsNull();

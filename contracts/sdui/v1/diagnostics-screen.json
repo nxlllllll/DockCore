@@ -1,0 +1,215 @@
+{
+  "contractVersion": "1.0.0.0",
+  "screenId": "node.home-pc.core.diagnostics",
+  "title": "CoreDiagnostics",
+  "menu": [
+    {
+      "label": "Copy diagnostic report",
+      "tone": "neutral",
+      "action": {
+        "type": "copy",
+        "value": "Device\nOS = Windows\nOS Version = 10.0.26100.0\nOS Architecture = X64\nAvailable CPUs = 16\nSystem Uptime (awake) = 5d 14:32:07\nLocal Time = 2026-12-14 18:42:07 +03:00\nCulture = ru-RU\nUI Culture = ru-RU\n\nDockCore Agent\nAgent Version = 1.2.3.0\nBuild Configuration = Release\nCommit SHA = c5ee5892f717\nSDK Version = 1.0.0.0\nSDUI Contract = 1.0.0.0\nAgent Uptime = 1d 02:03:04\nStarted At = 2026-12-13 16:39:03 +03:00\nPrivileges = Standard\n\nRuntime\nFramework = .NET 11.0.0\nRuntime Identifier = win-x64\nProcess Architecture = X64\n64-bit Process = Yes\nServer GC = No\nGC Latency Mode = Interactive\nDynamic Code Supported = Yes",
+        "toast": "Diagnostic report copied"
+      }
+    }
+  ],
+  "root": {
+    "type": "column",
+    "spacing": 12,
+    "children": [
+      {
+        "type": "card",
+        "title": "Device",
+        "children": [
+          {
+            "type": "key_value",
+            "label": "Host",
+            "value": "HOME-PC",
+            "monospace": false,
+            "copyable": true
+          },
+          {
+            "type": "key_value",
+            "label": "OS",
+            "value": "Windows 11 Pro 24H2",
+            "monospace": false,
+            "copyable": false
+          },
+          {
+            "type": "key_value",
+            "label": "OS Version",
+            "value": "10.0.26100.0",
+            "monospace": false,
+            "copyable": false
+          },
+          {
+            "type": "key_value",
+            "label": "OS Architecture",
+            "value": "X64",
+            "monospace": false,
+            "copyable": false
+          },
+          {
+            "type": "key_value",
+            "label": "Available CPUs",
+            "value": "16",
+            "monospace": false,
+            "copyable": false
+          },
+          {
+            "type": "key_value",
+            "label": "System Uptime (awake)",
+            "value": "5d 14:32:07",
+            "monospace": false,
+            "copyable": false
+          },
+          {
+            "type": "key_value",
+            "label": "Local Time",
+            "value": "2026-12-14 18:42:07 +03:00",
+            "monospace": false,
+            "copyable": false
+          },
+          {
+            "type": "key_value",
+            "label": "Culture",
+            "value": "ru-RU",
+            "monospace": false,
+            "copyable": false
+          },
+          {
+            "type": "key_value",
+            "label": "UI Culture",
+            "value": "ru-RU",
+            "monospace": false,
+            "copyable": false
+          },
+          {
+            "type": "key_value",
+            "label": "Time Zone",
+            "value": "Russian Standard Time",
+            "monospace": false,
+            "copyable": false
+          }
+        ]
+      },
+      {
+        "type": "card",
+        "title": "DockCore Agent",
+        "children": [
+          {
+            "type": "key_value",
+            "label": "Agent Version",
+            "value": "1.2.3.0",
+            "monospace": false,
+            "copyable": false
+          },
+          {
+            "type": "key_value",
+            "label": "Build Configuration",
+            "value": "Release",
+            "monospace": false,
+            "copyable": false
+          },
+          {
+            "type": "key_value",
+            "label": "Commit SHA",
+            "value": "c5ee5892f717",
+            "monospace": false,
+            "copyable": false
+          },
+          {
+            "type": "key_value",
+            "label": "SDK Version",
+            "value": "1.0.0.0",
+            "monospace": false,
+            "copyable": false
+          },
+          {
+            "type": "key_value",
+            "label": "SDUI Contract",
+            "value": "1.0.0.0",
+            "monospace": false,
+            "copyable": false
+          },
+          {
+            "type": "key_value",
+            "label": "Agent Uptime",
+            "value": "1d 02:03:04",
+            "monospace": false,
+            "copyable": false
+          },
+          {
+            "type": "key_value",
+            "label": "Started At",
+            "value": "2026-12-13 16:39:03 +03:00",
+            "monospace": false,
+            "copyable": false
+          },
+          {
+            "type": "key_value",
+            "label": "Privileges",
+            "value": "Standard",
+            "monospace": false,
+            "copyable": false
+          }
+        ]
+      },
+      {
+        "type": "card",
+        "title": "Runtime",
+        "children": [
+          {
+            "type": "key_value",
+            "label": "Framework",
+            "value": ".NET 11.0.0",
+            "monospace": false,
+            "copyable": false
+          },
+          {
+            "type": "key_value",
+            "label": "Runtime Identifier",
+            "value": "win-x64",
+            "monospace": false,
+            "copyable": false
+          },
+          {
+            "type": "key_value",
+            "label": "Process Architecture",
+            "value": "X64",
+            "monospace": false,
+            "copyable": false
+          },
+          {
+            "type": "key_value",
+            "label": "64-bit Process",
+            "value": "Yes",
+            "monospace": false,
+            "copyable": false
+          },
+          {
+            "type": "key_value",
+            "label": "Server GC",
+            "value": "No",
+            "monospace": false,
+            "copyable": false
+          },
+          {
+            "type": "key_value",
+            "label": "GC Latency Mode",
+            "value": "Interactive",
+            "monospace": false,
+            "copyable": false
+          },
+          {
+            "type": "key_value",
+            "label": "Dynamic Code Supported",
+            "value": "Yes",
+            "monospace": false,
+            "copyable": false
+          }
+        ]
+      }
+    ]
+  }
+}

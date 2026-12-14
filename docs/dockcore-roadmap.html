@@ -562,7 +562,7 @@
           чтобы увидеть ПК, модули и отклик кнопки на реальном телефоне, и только потом наращиваем внешние плагины, микросервисы и Docker Watchdog.
         </p>
         <div class="hero-cta">
-          <a class="btn primary" href="#checklist">Открыть чек-лист (55 задач)</a>
+          <a class="btn primary" href="#checklist">Открыть чек-лист (57 задач)</a>
           <a class="btn" href="#sdui-contract">Контракт SDUI v1</a>
           <a class="btn" href="#cicd">GitLab CI &amp; Release на master</a>
         </div>
@@ -587,8 +587,8 @@
   <div class="layout">
     <aside class="sidebar">
       <div class="side-progress">
-        <div class="row"><span>Всего задач</span><strong id="side-all">0 / 55</strong></div>
-        <progress id="side-all-bar" value="0" max="55"></progress>
+        <div class="row"><span>Всего задач</span><strong id="side-all">0 / 57</strong></div>
+        <progress id="side-all-bar" value="0" max="57"></progress>
         <div class="row" style="margin-top:9px"><span>До Core MVP</span><strong id="side-mvp">0 / 22</strong></div>
         <progress id="side-mvp-bar" value="0" max="22"></progress>
       </div>
@@ -674,6 +674,7 @@
 ├── contracts/                      # Общий мост C# ↔ Kotlin (тестят обе стороны!)
 │   └── sdui/v1/
 │       ├── nodes-screen.json
+│       ├── diagnostics-screen.json
 │       ├── module-screen.json
 │       ├── incident-screen.json
 │       ├── unknown-node-fallback.json
@@ -938,8 +939,8 @@ sealed interface UiNode {
         <div class="workbar">
           <div class="rollup">
             <div class="rollup-item">
-              <div class="head"><span>Весь проект</span><strong id="all-count">0 / 55</strong></div>
-              <progress id="all-bar" value="0" max="55"></progress>
+              <div class="head"><span>Весь проект</span><strong id="all-count">0 / 57</strong></div>
+              <progress id="all-bar" value="0" max="57"></progress>
             </div>
             <div class="rollup-item">
               <div class="head"><span>До Core MVP (Фазы 0–1)</span><strong id="mvp-count">0 / 22</strong></div>
@@ -981,7 +982,7 @@ sealed interface UiNode {
           </div>
 
           <div class="work-meta">
-            <span id="visible-count">Показано задач: 55</span>
+            <span id="visible-count">Показано задач: 57</span>
             <button type="button" class="link-btn" id="clear-filters" hidden>Сбросить фильтры</button>
           </div>
 
@@ -1016,22 +1017,27 @@ sealed interface UiNode {
           </div>`
       },
       module: {
-        route: "/api/sdui/nodes/home-pc/modules/system",
+        route: "/api/sdui/nodes/home-pc/modules/core.diagnostics",
         html: `
           <div class="sdui-card">
-            <div class="sdui-row"><span class="sdui-title">CPU Load</span><span class="pill accent">38%</span></div>
-            <div class="sdui-bar"><i style="width:38%"></i></div>
-            <div class="sdui-row" style="margin-top:9px"><span class="sdui-title">RAM</span><span class="pill accent">11.4 / 32 GB</span></div>
-            <div class="sdui-bar"><i style="width:36%"></i></div>
+            <div class="sdui-title">Device</div>
+            <div class="sdui-row"><span>Host</span><span>HOME-PC</span></div>
+            <div class="sdui-row"><span>OS</span><span>Windows 11 Pro 24H2</span></div>
+            <div class="sdui-row"><span>Available CPUs</span><span>16</span></div>
           </div>
           <div class="sdui-card">
-            <div class="sdui-title">Быстрые действия модуля</div>
-            <div class="sdui-actions">
-              <span class="sdui-btn">Ping ПК</span>
-              <span class="sdui-btn">Топ процессов</span>
-              <span class="sdui-btn danger">Перезагрузить службу 🔒</span>
-            </div>
-          </div>`
+            <div class="sdui-title">DockCore Agent</div>
+            <div class="sdui-row"><span>Agent Version</span><span>1.2.3.0</span></div>
+            <div class="sdui-row"><span>SDK Version</span><span>1.0.0.0</span></div>
+            <div class="sdui-row"><span>Commit SHA</span><span>c5ee5892f717</span></div>
+            <div class="sdui-row"><span>Agent Uptime</span><span>1d 02:03:04</span></div>
+          </div>
+          <div class="sdui-card">
+            <div class="sdui-title">Runtime</div>
+            <div class="sdui-row"><span>Framework</span><span>.NET 11.0.0</span></div>
+            <div class="sdui-row"><span>Runtime Identifier</span><span>win-x64</span></div>
+          </div>
+          <div class="sdui-sub">⋮ Copy diagnostic report</div>`
       },
       incident: {
         route: "/api/sdui/incidents/inc-4092",
@@ -1059,7 +1065,7 @@ sealed interface UiNode {
     document.querySelectorAll("[data-demo]").forEach(b => b.addEventListener("click", () => setDemo(b.dataset.demo)));
     setDemo("nodes");
 
-    // ---------- Roadmap Data (55 tasks across 5 phases) ----------
+    // ---------- Roadmap Data (57 tasks across 5 phases) ----------
     const PHASES = [
       {
         id: "0",
@@ -1083,29 +1089,29 @@ sealed interface UiNode {
         id: "1",
         kicker: "До Core MVP · 14 задач",
         name: "Core (Walking Skeleton): ПК ↔ Control Plane ↔ Android на SDUI",
-        goal: "Собрать сквозной вертикальный срез без лишней специфики: открыть приложение на телефоне, увидеть свой ПК, открыть его учебный модуль CoreDiagnostics и выполнить команду на ПК.",
+        goal: "Открыть на телефоне свой ПК и увидеть в CoreDiagnostics краткую сводку об устройстве и запущенном агенте.",
         mvp: true,
         open: true,
         tasks: [
-          { id: "01.01", area: "Contract", title: "Зафиксируй дизайн-систему (Figma) и golden-файлы SDUI контракта v1", where: "contracts/sdui/v1/*.json · contracts/sdui/v1/SPEC.md", desc: "Зафиксируй Graphite Tonal дизайн-систему в Figma (Dark/Light токены + SDUI Kit), таблицу SPEC.md и эталонные JSON: nodes-screen.json, module-screen.json (CoreDiagnostics), incident-screen.json (Docker + confirmation), unknown-node-fallback.json и action-request.json.", proof: "Все JSON валидны, структура полей (camelCase, дискриминатор 'type' первым полем) и 10 v1-нод согласованы." },
+          { id: "01.01", area: "Contract", title: "Зафиксируй дизайн-систему (Figma) и golden-файлы SDUI контракта v1", where: "contracts/sdui/v1/*.json · contracts/sdui/v1/SPEC.md", desc: "Зафиксируй Graphite Tonal дизайн-систему в Figma (Dark/Light токены + SDUI Kit), таблицу SPEC.md и эталонные JSON: nodes-screen.json, diagnostics-screen.json (CoreDiagnostics), module-screen.json (System), incident-screen.json (Docker + confirmation), unknown-node-fallback.json и action-request.json.", proof: "Все JSON валидны, структура полей (camelCase, дискриминатор 'type' первым полем) и 10 v1-нод согласованы." },
           { id: "01.02", area: "Contract", title: "Опиши модели UiNode и [SduiNode] в DockCore.Sdk", where: "sdk/DockCore.Sdk/Sdui/", desc: "Реализуй базовый abstract record UiNode, атрибут [SduiNode(string typeName)], 10 v1-нод (Column, Row, Card, Text, Badge, Button, Divider, KeyValue, MetricBar, ListRow), общие модели (SduiIcon, SduiBadge, SduiMenuItem, SduiConfirmation), SduiScreen и SduiAction (navigate / invoke / copy / refresh / open_url).", proof: "Код чистый, на родительском UiNode нет ни одного [JsonDerivedType]." },
           { id: "01.03", area: "Contract", title: "Сделай SduiJsonConfigurator + архитектурные и контрактные тесты", where: "sdk/DockCore.Sdk/Sdui/Serialization/SduiJsonConfigurator.cs · tests/DockCore.Tests/", desc: "Реализуй регистрацию всех наследников UiNode из typeof(UiNode).Assembly через DefaultJsonTypeInfoResolver.Modifiers с fail-fast проверкой дубликатов. Напиши NetArchTest-правило и контрактный тест, десериализующий все JSON из contracts/sdui/v1/.", proof: "TUnit-тесты проверяют уникальность [SduiNode] и round-trip сериализацию всех golden-файлов." },
           { id: "01.04", area: "Agent", title: "Определи контракт плагина IDockModule в DockCore.Sdk", where: "sdk/DockCore.Sdk/Modules/", desc: "Опиши IDockModule (ModuleManifest Manifest, ValueTask InitializeAsync(...), Task<SduiScreen> RenderAsync(...), Task<ModuleActionResult> ExecuteAsync(...)), а также маршрутизацию ModuleRoute и типизированные результаты команд.", proof: "DockCore.Sdk не имеет внешних зависимостей кроме стандартных пакетов .NET." },
-          { id: "01.05", area: "Agent", title: "Реализуй встроенный модуль CoreDiagnosticsModule", where: "agent/DockCore.Agent/Modules/CoreDiagnosticsModule.cs", desc: "Простой учебный модуль без Docker/ОС-магии: показывает имя машины, ОС, аптайм агента, счётчик нажатий и кнопку 'Ping ПК', которая увеличивает счётчик и возвращает обновлённый экран с временем отклика.", proof: "Unit-тест модуля проверяет, что вызов action 'core.ping' инкрементирует счётчик и возвращает валидный SduiScreen." },
-          { id: "01.06", area: "Agent", title: "Собери DockCore.Agent с SignalR-клиентом", where: "agent/DockCore.Agent/ · shared/DockCore.Shared/", desc: "Опиши транспортные DTO обмена между агентом и хабом в DockCore.Shared и подключи Microsoft.AspNetCore.SignalR.Client с WithAutomaticReconnect(). При подключении агент отправляет RegisterNode(NodeInfo, modules[]). Зарегистрируй обработчики On<...>(GetModuleScreen) и On<...>(ExecuteAction), возвращающие результат напрямую серверу (SignalR Client Results).", proof: "Агент подключается к локальному API, переживает перезапуск сервера и автоматически перерегистрируется." },
-          { id: "01.07", area: "Backend", title: "Реализуй AgentHub и in-memory реестр узлов в ControlPlane.Api", where: "backend/DockCore.ControlPlane.Api/Hubs/", desc: "Создай SignalR Hub /hubs/agent и потокобезопасный INodeRegistry (ConcurrentDictionary на Фазу 1). Научись вызывать Clients.Client(connId).InvokeAsync<SduiScreen>(...) с таймаутом и обработкой оффлайна.", proof: "При запуске Agent в логах API видно подключение узла и список его модулей; при Ctrl+C — переход в offline." },
-          { id: "01.08", area: "Backend", title: "Добавь SDUI HTTP-эндпоинты и OpenAPI 3.2 / Scalar", where: "backend/DockCore.ControlPlane.Api/Endpoints/", desc: "Реализуй Minimal API: GET /api/sdui/nodes (список ПК), GET /api/sdui/nodes/{nodeId} (модули ПК), GET /api/sdui/nodes/{nodeId}/modules/{moduleId} (экран от агента) и POST /api/sdui/actions (выполнение команды). Настрой SduiJsonConfigurator в HttpJsonOptions.", proof: "Через Scalar в браузере можно получить SDUI JSON списка ПК, открыть CoreDiagnostics и дёрнуть 'core.ping'." },
+          { id: "01.05", area: "Agent", title: "Реализуй встроенный модуль CoreDiagnosticsModule", where: "agent/DockCore.Agent/Modules/CoreDiagnosticsModule.cs", desc: "Покажи три карточки. Device содержит сведения об ОС, доступных процессорах, времени и локали. DockCore Agent показывает версии, сборку, SHA, аптайм и права. Runtime показывает среду .NET, архитектуру процесса и GC. Добавь Copy diagnostic report в меню экрана.", proof: "Структура соответствует diagnostics-screen.json. CopyAction содержит отчёт без имени и ID узла, сетевых адресов, путей и секретов. Модуль отклоняет команды." },
+          { id: "01.06", area: "Agent", title: "Собери DockCore.Agent с SignalR-клиентом", where: "agent/DockCore.Agent/ · shared/DockCore.Shared/", desc: "Опиши транспортные DTO обмена между агентом и хабом в DockCore.Shared и подключи Microsoft.AspNetCore.SignalR.Client с WithAutomaticReconnect(). При подключении агент отправляет RegisterNode(NodeInfo, modules[]). Зарегистрируй обработчики GetModuleScreen и ExecuteAction с возвратом результата через SignalR Client Results. Перед вызовом модуля агент проверяет NodeId. После переподключения повторно регистрируй узел для обновления статуса соединения.", proof: "Агент подключается к локальному API, переживает перезапуск сервера и автоматически перерегистрируется. Запросы для чужого узла отклоняются до вызова модуля." },
+          { id: "01.07", area: "Backend", title: "Реализуй AgentHub и in-memory реестр узлов в ControlPlane.Api", where: "backend/DockCore.ControlPlane.Api/Hubs/", desc: "Создай SignalR Hub /hubs/agent и потокобезопасный INodeRegistry (ConcurrentDictionary на Фазу 1). Вызывай агента через Clients.Client(connId).InvokeAsync с таймаутом и обработкой оффлайна. На стороне Control Plane измеряй RTT существующих вызовов SignalR от отправки запроса до ответа агента. Храни последнее успешное измерение для каждого подключения узла.", proof: "В логах API видны подключение узла, список модулей и переход в offline при Ctrl+C. Задержка ответа агента увеличивает время вызова. Таймаут не считается успешным ответом." },
+          { id: "01.08", area: "Backend", title: "Добавь SDUI HTTP-эндпоинты и OpenAPI 3.2 / Scalar", where: "backend/DockCore.ControlPlane.Api/Endpoints/", desc: "Реализуй Minimal API: GET /api/sdui/nodes (список ПК), GET /api/sdui/nodes/{nodeId} (модули ПК), GET /api/sdui/nodes/{nodeId}/modules/{moduleId} (экран от агента) и POST /api/sdui/actions (выполнение команды). На экране узла покажи статус соединения и RTT при наличии измерения для текущего подключения. Экран модуля передавай без изменений. Настрой SduiJsonConfigurator в HttpJsonOptions.", proof: "Через Scalar можно получить список ПК и открыть сводку CoreDiagnostics. RTT виден на экране узла после успешного вызова. POST для неизвестной команды возвращает ошибку." },
           { id: "01.09", area: "Android", title: "Реализуй UiNode и полиморфный парсер в :core-sdui", where: "android/core-sdui/src/main/java/com/dev/dockcore/sdui/model/", desc: "Опиши sealed interface UiNode (10 v1-нод) с @SerialName, SduiScreen, SduiAction (navigate / invoke / copy / refresh / open_url), SduiIcon, SduiConfirmation и кастомный fallback-десериализатор: если с сервера прилетел неизвестный 'type', парсер возвращает UiNode.Unknown вместо краша.", proof: "Компилируется :core-sdui без предупреждений." },
           { id: "01.10", area: "Android", title: "Напиши Kotlin-контрактные тесты по contracts/sdui/v1/", where: "android/core-sdui/src/test/", desc: "Подключи папку ../contracts/sdui/v1/ в unit-тесты Gradle. Проверь, что все golden-файлы парсятся без ошибок, а unknown-node-fallback.json корректно даёт UiNode.Unknown.", proof: ".\\gradlew.bat :core-sdui:testDebugUnitTest проходит зелёным на тех же JSON, что и C#." },
           { id: "01.11", area: "Android", title: "Настрой Koin DI и сетевой клиент на Ktor Client", where: "android/app/src/main/java/com/dev/dockcore/data/", desc: "Создай Koin-модуль (аналог AddSingleton/AddScoped в C#), настрой Ktor HttpClient с Json + baseUrl (для эмулятора http://10.0.2.2:5000, для реального телефона — настраиваемый URL в Debug). Оберни сетевые ошибки в AppResult.", proof: "Unit-тест с Ktor MockEngine проверяет парсинг экрана и обработку 500/таймаута." },
           { id: "01.12", area: "Android", title: "Напиши универсальный SduiRenderer и тему Graphite Tonal на Compose", where: "android/core-sdui/src/main/java/com/dev/dockcore/sdui/ui/SduiRenderer.kt", desc: "Настрой Dark/Light тему Graphite Tonal по токенам Figma, подключи Coil 3 (SVG + Ktor) для SduiIcon, реализуй RenderNode для всех 10 v1-нод + ⋮ overflow-меню + confirmation-диалог + безопасный пропуск Unknown. Добавь @Preview на golden-экранах.", proof: "В Android Studio Compose Preview корректно рисует Dark и Light экраны из contracts/sdui/v1/." },
-          { id: "01.13", area: "Android", title: "Собери ViewModel (StateFlow) и навигацию по SDUI-экранам", where: "android/app/src/main/java/dev/dockcore/ui/", desc: "Реализуй SduiViewModel с StateFlow<ScreenUiState> (Loading / Content / Error), обработку SduiAction.Navigate (Navigation Compose) и SduiAction.Invoke (отправка POST /api/sdui/actions + обновление состояния), плюс кнопку/жест обновления.", proof: "Поворот экрана не теряет состояние, уход с экрана отменяет активный HTTP-запрос." },
-          { id: "01.14", area: "Android", title: "Сквозное демо Core MVP на эмуляторе/телефоне", where: "Весь стек локально", desc: "Подними ControlPlane.Api + DockCore.Agent на ПК, открой Android-приложение → увидь свой ПК → тапни по нему → открой CoreDiagnostics → нажми 'Ping ПК' и убедись, что счётчик и ответ прилетели с ПК.", proof: "Весь цикл ПК ↔ API ↔ Android работает вживую — Core MVP завершён!" }
+          { id: "01.13", area: "Android", title: "Собери ViewModel (StateFlow) и навигацию по SDUI-экранам", where: "android/app/src/main/java/dev/dockcore/ui/", desc: "Реализуй SduiViewModel с StateFlow<ScreenUiState> (Loading / Content / Error), обработку SduiAction.Navigate (Navigation Compose) и SduiAction.Invoke (отправка POST /api/sdui/actions + обновление состояния), плюс кнопку/жест обновления. Обработай действие copy локально. Копируй значение из меню экрана в буфер обмена без вызова API.", proof: "Поворот экрана не теряет состояние, уход с экрана отменяет активный HTTP-запрос. Копирование из diagnostics-screen.json работает офлайн." },
+          { id: "01.14", area: "Android", title: "Сквозное демо Core MVP на эмуляторе/телефоне", where: "Весь стек локально", desc: "Подними ControlPlane.Api + DockCore.Agent на ПК, открой Android-приложение → увидь свой ПК → тапни по нему → открой CoreDiagnostics → сверь сведения об устройстве и агенте с данными на ПК. Обнови экран и проверь, что аптайм вырос. Скопируй отчёт через меню и проверь, что копирование работает локально без запроса к API.", proof: "Весь цикл ПК ↔ API ↔ Android работает вживую — Core MVP завершён!" }
         ]
       },
       {
         id: "2",
-        kicker: "После MVP · 11 задач",
+        kicker: "После MVP · 13 задач",
         name: "Аккаунты, QR-привязка ПК, SSE Live-updates и внешние плагины",
         goal: "Превратить Core в реальную многопользовательскую систему с привязкой машин по QR, живыми обновлениями и загрузкой внешних DLL-плагинов без пересборки агента.",
         mvp: false,
@@ -1116,12 +1122,24 @@ sealed interface UiNode {
           { id: "02.03", area: "Agent", title: "Реализуй Device Pairing (QR-код в консоли агента)", where: "agent/DockCore.Agent/Pairing/ · backend/Endpoints/PairingEndpoints.cs", desc: "Если у агента нет сохранённого nodeToken, он запрашивает у API одноразовый pairingCode (TTL 5 мин) и печатает в консоли короткий код + ASCII QR. После подтверждения с телефона агент получает постоянный nodeToken и подключается к SignalR.", proof: "Новый агент привязывается к аккаунту без ручного копирования длинных секретов." },
           { id: "02.04", area: "Android", title: "Экран логина, DataStore + Keystore и QR-сканер (CameraX)", where: "android/app/src/main/java/dev/dockcore/auth/", desc: "Добавь экран входа, безопасное хранение токенов и экран 'Добавить ПК' со сканером QR на CameraX (плюс ручной ввод 6-значного кода для эмулятора).", proof: "Сканирование QR с консоли агента привязывает ПК, и он сразу появляется в списке узлов." },
           { id: "02.05", area: "Backend", title: "Добавь SSE-поток обновлений (ASP.NET Core 11 ↔ Ktor SSE)", where: "backend/Endpoints/StreamEndpoints.cs · android/data/SseClient.kt", desc: "Реализуй GET /api/sdui/stream через TypedResults.ServerSentEvents: пушит смену статуса узлов (online/offline) и обновления текущего экрана. Подпишись из Android ViewModel через Ktor SSE.", proof: "Выключаешь агента на ПК → бейдж на телефоне без перезагрузки экрана за 1–2 сек меняется с ONLINE на OFFLINE." },
-          { id: "02.06", area: "Agent", title: "Реализуй PluginLoader на базе AssemblyLoadContext", where: "agent/DockCore.Agent/Plugins/", desc: "Сканируй папку plugins/, читай manifest.json, проверяй совместимость minSdkVersion и грузи каждую DLL в отдельный AssemblyLoadContext(isCollectible: true), находя реализации IDockModule.", proof: "Unit-тест грузит внешний плагин из временной папки и корректно выгружает его контекст." },
+          { id: "02.06", area: "Agent", title: "Реализуй PluginLoader на базе AssemblyLoadContext", where: "agent/DockCore.Agent/Plugins/", desc: "Сканируй папку plugins/, читай manifest.json, проверяй совместимость minSdkVersion и грузи каждую DLL в отдельный AssemblyLoadContext(isCollectible: true), находя реализации IDockModule. Добавь в CoreDiagnostics карточку Installed Modules с именем, версией, источником (встроенный или внешний) и статусом загрузки каждого модуля.", proof: "Тест проверяет загрузку и выгрузку внешнего плагина. При сбое загрузки CoreDiagnostics показывает статус ошибки без путей и текста исключений." },
           { id: "02.07", area: "Agent", title: "Добавь горячую синхронизацию манифеста плагинов", where: "agent/DockCore.Agent/Plugins/PluginWatcher.cs", desc: "При добавлении/обновлении плагина (или по команде ReloadPlugins) агент пересобирает список модулей и отправляет обновлённый манифест в Control Plane → телефон получает SSE-обновление.", proof: "Добавление нового модуля в папку plugins/ отображается на телефоне без перезапуска приложения." },
           { id: "02.08", area: "Contract", title: "Расширь SDUI-контракт v2: SparklineGroup, LineChart, LogBlock, Section", where: "contracts/sdui/v1/ · DockCore.Sdk · :core-sdui", desc: "Добавь новые [SduiNode] в C#, соответствующие подтипы в Kotlin, отрисовку в SduiRenderer и новые golden JSON-файлы.", proof: "Обе стороны (C# и Kotlin) проходят обновлённые контрактные тесты." },
           { id: "02.09", area: "Agent", title: "Напиши первый внешний плагин DockCore.Module.System", where: "modules/DockCore.Module.System/", desc: "Модуль отдаёт SDUI-экран с MetricBar для CPU/RAM/дисков, списком топ-процессов и запуском разрешённых пользовательских скриптов через обновлённый .NET 11 Process API (с таймаутом и выводом в LogBlock).", proof: "Отдельный проект собирается в zip/папку с manifest.json и проходит unit-тесты." },
           { id: "02.10", area: "Agent", title: "Проверь подключение SystemModule как внешнего плагина", where: "plugins/dockcore.system/", desc: "Положи собранный SystemModule в папку plugins/ рядом с DockCore.Agent без добавления ProjectReference в агент.", proof: "На телефоне появляется карточка System, видны реальные CPU/RAM твоего ПК и вывод тестового скрипта." },
-          { id: "02.11", area: "Agent", title: "Поддержка фоновой работы агента (Windows Service / systemd)", where: "agent/DockCore.Agent/Program.cs", desc: "Подключи UseWindowsService() и UseSystemd() в HostBuilder, чтобы агент мог спокойно работать в фоне после перезагрузки ПК.", proof: "Агент корректно стартует как консольно (для отладки), так и службой ОС." }
+          { id: "02.11", area: "Agent", title: "Поддержка фоновой работы агента (Windows Service / systemd)", where: "agent/DockCore.Agent/Program.cs", desc: "Подключи UseWindowsService() и UseSystemd() в HostBuilder, чтобы агент мог работать в фоне после перезагрузки ПК. Покажи фактический режим запуска (Console, Windows Service или systemd) в карточке DockCore Agent и отчёте.", proof: "Проверь запуск из консоли и как службы ОС. Режим на экране и в отчёте совпадает со способом запуска." },
+          {
+            id: "02.12", area: "Agent", title: "Выдели ICommandModule и добавь маршрутизацию команд",
+            where: "sdk/DockCore.Sdk/Modules/ · agent/DockCore.Agent/ · modules/ · tests/DockCore.Tests/ · docs/DECISIONS.md",
+            desc: "Обнови ADR-008. Перенеси ExecuteAsync с прежней сигнатурой из IDockModule в ICommandModule : IDockModule. Удали заглушку из CoreDiagnosticsModule. При отправке команды агент проверяет, реализует ли найденный модуль ICommandModule. Для модулей без команд возвращай UnknownCommandResult. Разреши прямую реализацию интерфейса и добавь необязательный базовый класс CommandModule : ICommandModule с регистрацией обработчиков через MapCommand. Для многоэкранных модулей предусмотри выбор экрана по ModuleRoute. Обнови модули, тесты и проверку совместимости с прежней версией SDK.",
+            proof: "CoreDiagnostics сохраняет прежний экран без ExecuteAsync. Тесты проверяют оба вида модулей, передачу контекста и CancellationToken, выбор обработчика по точному имени, изоляцию одинаковых имён в разных модулях и UnknownCommandResult для неизвестной команды. Повторная регистрация команды отклоняется при инициализации."
+          },
+          {
+            id: "02.13", area: "Contract", title: "Проверь декларативные шаблоны SDUI на двух модулях",
+            where: "sdk/DockCore.Sdk/Sdui/ · agent/DockCore.Agent/Modules/ · modules/DockCore.Module.System/",
+            desc: "Вынеси разметку CoreDiagnostics и System из обработчиков в отдельные представления. Сравни типизированные компоненты C# и шаблон с синтаксисом в стиле Razor. На входе модель данных, на выходе SduiScreen для существующего рендерера Compose. Оцени проверку привязок при сборке и стоимость поддержки шаблонов.",
+            proof: "Оба прототипа сохраняют структуру SDUI, идентификаторы команд и уровни риска. Тесты покрывают условные строки, списки и специальные символы в данных. Android отображает экраны без WebView и изменений формата JSON. Выбор подхода согласован."
+          }
         ]
       },
       {
@@ -1183,6 +1201,7 @@ sealed interface UiNode {
       "01.02",
       "01.03",
       "01.04",
+      "01.05",
       "01.09",
       "01.10",
     ];

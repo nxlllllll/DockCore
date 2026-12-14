@@ -73,7 +73,7 @@ public sealed class CodeLanguageTests
                 public string Interpolated = $"prefix {{cyrillicWord}} {1}";
                 public string Raw = """{{cyrillicWord}}""";
                 public string Escaped = "\u041F\u0440\u0438\u0432\u0435\u0442";
-                public char Letter = '{{cyrillicWord[index: 0]}}';
+                public char Letter = '{{cyrillicWord[0]}}';
             }
         """";
 

@@ -18,8 +18,8 @@ internal sealed class SduiTypeInfoResolver : IJsonTypeInfoResolver
     private static readonly FrozenDictionary<Type, IReadOnlyList<JsonDerivedType>> Registry =
         new Dictionary<Type, IReadOnlyList<JsonDerivedType>>
         {
-            [key: typeof(UiNode)] = SduiJsonConfigurator.ResolveDerivedTypes<UiNode, SduiNodeAttribute>(),
-            [key: typeof(SduiAction)] = SduiJsonConfigurator.ResolveDerivedTypes<SduiAction, SduiActionAttribute>(),
+            [typeof(UiNode)] = SduiJsonConfigurator.ResolveDerivedTypes<UiNode, SduiNodeAttribute>(),
+            [typeof(SduiAction)] = SduiJsonConfigurator.ResolveDerivedTypes<SduiAction, SduiActionAttribute>(),
         }.ToFrozenDictionary();
 
     private static readonly DefaultJsonTypeInfoResolver BaseResolver = new DefaultJsonTypeInfoResolver

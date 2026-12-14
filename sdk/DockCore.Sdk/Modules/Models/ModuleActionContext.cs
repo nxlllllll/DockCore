@@ -8,7 +8,7 @@ public sealed record ModuleActionContext
     /// <summary>Идентификатор узла, на котором выполняется команда.</summary>
     public required string NodeId { get; init; }
 
-    /// <summary>Имя команды внутри модуля (например, <c>core.ping</c>).</summary>
+    /// <summary>Имя команды внутри модуля (например, <c>stack.stop</c>).</summary>
     public required string Command { get; init; }
 
     /// <summary>JSON-аргументы команды, если переданы.</summary>
