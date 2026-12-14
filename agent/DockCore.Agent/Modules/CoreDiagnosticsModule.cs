@@ -8,13 +8,12 @@ using DockCore.Sdk.Modules;
 using DockCore.Sdk.Modules.Enums;
 using DockCore.Sdk.Modules.Models;
 using DockCore.Sdk.Modules.Results;
-using DockCore.Sdk.Sdui.Actions;
 using DockCore.Sdk.Sdui.Models;
 using DockCore.Sdk.Sdui.Nodes;
 
 namespace DockCore.Agent.Modules;
 
-/// <summary>Показывает сведения об окружении и готовит отчёт для поддержки.</summary>
+/// <summary>Показывает сведения об устройстве, агенте и среде выполнения.</summary>
 public sealed class CoreDiagnosticsModule(TimeProvider timeProvider) : IDockModule
 {
     private static readonly Assembly AgentAssembly = typeof(CoreDiagnosticsModule).Assembly;
@@ -55,28 +54,14 @@ public sealed class CoreDiagnosticsModule(TimeProvider timeProvider) : IDockModu
         ArgumentNullException.ThrowIfNull(argument: context);
         cancellationToken.ThrowIfCancellationRequested();
 
-        DiagnosticSection[] sections = [BuildDeviceSection(), BuildAgentSection(), BuildRuntimeSection()];
-        string report = String.Join(
-            separator: "\n\n",
-            values: sections.Select(selector: section => section.FormatReport())
-        );
-
         SduiScreen screen = new SduiScreen
         {
             ScreenId = $"node.{_host.NodeId}.{Manifest.Id}",
             Title = Manifest.DisplayName,
-            Menu =
-            [
-                new SduiMenuItem
-                {
-                    Label = "Copy diagnostic report",
-                    Action = new CopyAction { Value = report, Toast = "Diagnostic report copied" },
-                },
-            ],
             Root = new ColumnNode
             {
                 Spacing = 12,
-                Children = sections.Select(selector: section => section.BuildCard()).ToArray(),
+                Children = [BuildDeviceCard(), BuildAgentCard(), BuildRuntimeCard()],
             },
         };
 
@@ -104,57 +89,74 @@ public sealed class CoreDiagnosticsModule(TimeProvider timeProvider) : IDockModu
     public ValueTask DisposeAsync()
         => ValueTask.CompletedTask;
 
-    private DiagnosticSection BuildDeviceSection()
+    private CardNode BuildDeviceCard()
     {
         OperatingSystemInfo os = _host.OperatingSystem;
         TimeSpan uptime = TimeSpan.FromMilliseconds(milliseconds: Environment.TickCount64);
-        DiagnosticSection device = new DiagnosticSection(title: "Device");
-        device.AddScreenField(label: "Host", value: _host.HostName, copyable: true);
-        device.AddField(label: "OS", value: os.Name, reportValue: os.Platform.ToString());
-        device.AddField(label: "OS Version", value: os.Version.ToString());
-        device.AddField(label: "OS Architecture", value: os.CpuArchitecture.ToString());
-        device.AddField(
-            label: "Available CPUs",
-            value: Environment.ProcessorCount.ToString(provider: CultureInfo.InvariantCulture)
-        );
-        device.AddField(label: "System Uptime (awake)", value: FormatUptime(uptime: uptime));
-        device.AddField(label: "Local Time", value: FormatTime(time: timeProvider.GetLocalNow()));
-        device.AddField(label: "Culture", value: GetCultureName(culture: CultureInfo.CurrentCulture));
-        device.AddField(label: "UI Culture", value: GetCultureName(culture: CultureInfo.CurrentUICulture));
-        device.AddScreenField(label: "Time Zone", value: timeProvider.LocalTimeZone.Id);
-        return device;
+        return new CardNode
+        {
+            Title = "Device",
+            Children =
+            [
+                CreateRow(label: "Host", value: _host.HostName),
+                CreateRow(label: "OS", value: os.Name),
+                CreateRow(label: "OS Version", value: os.Version.ToString()),
+                CreateRow(label: "OS Architecture", value: os.CpuArchitecture.ToString()),
+                CreateRow(
+                    label: "Available CPUs",
+                    value: Environment.ProcessorCount.ToString(provider: CultureInfo.InvariantCulture)
+                ),
+                CreateRow(label: "System Uptime (awake)", value: FormatUptime(uptime: uptime)),
+                CreateRow(label: "Local Time", value: FormatTime(time: timeProvider.GetLocalNow())),
+                CreateRow(label: "Culture", value: GetCultureName(culture: CultureInfo.CurrentCulture)),
+                CreateRow(label: "UI Culture", value: GetCultureName(culture: CultureInfo.CurrentUICulture)),
+                CreateRow(label: "Time Zone", value: timeProvider.LocalTimeZone.Id),
+            ],
+        };
     }
 
-    private DiagnosticSection BuildAgentSection()
+    private CardNode BuildAgentCard()
     {
         TimeSpan uptime = timeProvider.GetElapsedTime(startingTimestamp: _startedAt);
-        DiagnosticSection agent = new DiagnosticSection(title: "DockCore Agent");
-        agent.AddField(label: "Agent Version", value: _host.AgentVersion.ToString());
-        agent.AddField(label: "Build Configuration", value: BuildConfiguration);
-        agent.AddField(label: "Commit SHA", value: Commit);
-        agent.AddField(label: "SDK Version", value: SdkVersion);
-        agent.AddField(label: "SDUI Contract", value: SduiContract.Version.ToString());
-        agent.AddField(label: "Agent Uptime", value: FormatUptime(uptime: uptime));
-        agent.AddField(label: "Started At", value: FormatTime(time: _startedLocal));
-        agent.AddField(label: "Privileges", value: GetPrivileges());
-        return agent;
+        return new CardNode
+        {
+            Title = "DockCore Agent",
+            Children =
+            [
+                CreateRow(label: "Agent Version", value: _host.AgentVersion.ToString()),
+                CreateRow(label: "Build Configuration", value: BuildConfiguration),
+                CreateRow(label: "Commit SHA", value: Commit),
+                CreateRow(label: "SDK Version", value: SdkVersion),
+                CreateRow(label: "SDUI Contract", value: SduiContract.Version.ToString()),
+                CreateRow(label: "Agent Uptime", value: FormatUptime(uptime: uptime)),
+                CreateRow(label: "Started At", value: FormatTime(time: _startedLocal)),
+                CreateRow(label: "Privileges", value: GetPrivileges()),
+            ],
+        };
     }
 
-    private static DiagnosticSection BuildRuntimeSection()
+    private static CardNode BuildRuntimeCard() => new CardNode
     {
-        DiagnosticSection runtime = new DiagnosticSection(title: "Runtime");
-        runtime.AddField(label: "Framework", value: RuntimeInformation.FrameworkDescription);
-        runtime.AddField(label: "Runtime Identifier", value: RuntimeInformation.RuntimeIdentifier);
-        runtime.AddField(label: "Process Architecture", value: RuntimeInformation.ProcessArchitecture.ToString());
-        runtime.AddField(label: "64-bit Process", value: FormatYesNo(value: Environment.Is64BitProcess));
-        runtime.AddField(label: "Server GC", value: FormatYesNo(value: GCSettings.IsServerGC));
-        runtime.AddField(label: "GC Latency Mode", value: GCSettings.LatencyMode.ToString());
-        runtime.AddField(
-            label: "Dynamic Code Supported",
-            value: FormatYesNo(value: RuntimeFeature.IsDynamicCodeSupported)
-        );
-        return runtime;
-    }
+        Title = "Runtime",
+        Children =
+        [
+            CreateRow(label: "Framework", value: RuntimeInformation.FrameworkDescription),
+            CreateRow(label: "Runtime Identifier", value: RuntimeInformation.RuntimeIdentifier),
+            CreateRow(label: "Process Architecture", value: RuntimeInformation.ProcessArchitecture.ToString()),
+            CreateRow(label: "64-bit Process", value: FormatYesNo(value: Environment.Is64BitProcess)),
+            CreateRow(label: "Server GC", value: FormatYesNo(value: GCSettings.IsServerGC)),
+            CreateRow(label: "GC Latency Mode", value: GCSettings.LatencyMode.ToString()),
+            CreateRow(
+                label: "Dynamic Code Supported",
+                value: FormatYesNo(value: RuntimeFeature.IsDynamicCodeSupported)
+            ),
+        ],
+    };
+
+    private static KeyValueNode CreateRow(
+        string label,
+        string value
+    ) => new KeyValueNode { Label = label, Value = value };
 
     private string GetPrivileges()
     {

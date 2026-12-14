@@ -19,7 +19,7 @@
 - **Verify command:** `.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :core-sdui:testDebugUnitTest`
 
 ### .NET / Backend / Agent
-- **Diagnostics:** `core.diagnostics` is read-only. The screen and support report show agent and SDK versions separately (ADR-008). The menu copies a local support report without host or node identifiers. Agent uptime starts at module creation. System uptime excludes sleep. In `01.06`, reuse the lowercase hostname from `ModuleInitializer` for registration and validate the node ID before dispatch. In `01.07`–`01.08`, measure SignalR RTT per node on the Control Plane and show it on the node screen.
+- **Diagnostics:** `core.diagnostics` is read-only. The screen shows agent and SDK versions separately (ADR-008). Agent uptime starts at module creation. System uptime excludes sleep. In `01.06`, reuse the lowercase hostname from `ModuleInitializer` for registration and validate the node ID before dispatch. In `01.07`–`01.08`, measure SignalR RTT per node on the Control Plane and show it on the node screen.
 - **Solution:** `DockCore.slnx` (repo root)
 - **Projects:** `sdk/DockCore.Sdk`, `shared/DockCore.Shared`, `backend/DockCore.ControlPlane.Api`, `agent/DockCore.Agent`, `tests/DockCore.Tests`
 - **Build Infra:** `.NET SDK 11.0.100` (`global.json` + `Microsoft.Testing.Platform`), `Directory.Build.props` (`net11.0`, `runtime-async=on`, `TreatWarningsAsErrors`, `EnforceCodeStyleInBuild`, `AnalysisLevel=latest-recommended`, `UseArtifactsOutput` -> `artifacts/`, CI `NuGetAudit`), `Directory.Packages.props` (CPM + `BannedApiAnalyzers 5.6.0`, `Meziantou.Analyzer 3.0.350`, `ZLogger 2.6.2`, `TUnit 1.90.6`, `Microsoft.Extensions.TimeProvider.Testing 11.1.0`, `NetArchTest.Rules 1.3.2`, `Microsoft.CodeAnalysis.CSharp 5.12.0`), `BannedSymbols.txt`, Roslyn tests for English-only code tokens (`CodeLanguageTests`), named arguments and method arrow placement (`CodeStyleTests`), `Husky.Net 0.9.1` pre-commit (`dotnet format` on staged `.cs`).
@@ -53,7 +53,7 @@
 - Final Android namespace is `com.dev.dockcore` (not `dev.dockcore`).
 
 ## Handoff: Rider -> Android
-- **Diagnostics:** Add `diagnostics-screen.json` to Kotlin round-trip tests and previews. Check all three cards and the menu `copy` action. Copy its supplied text locally without calling the API. No bottom actions.
+- **Diagnostics:** Add `diagnostics-screen.json` to Kotlin round-trip tests and previews. Verify the Device, DockCore Agent and Runtime cards with no menus, actions or copyable rows.
 - **Figma Design System:** Locked on **Graphite Tonal** (Dark + Light 1:1) in Figma file `9VKjm5qP22RuvuXZIGCDHF` (`01 · Design System & SDUI Kit`, `02 · Screens (Final v1)`). Exact HEX tokens and radii are mirrored in `contracts/sdui/v1/SPEC.md` and `docs/DECISIONS.md` (`ADR-007`). Needed for `01.12`.
 - **Remote SVG Icons:** Add **Coil 3** (`coil-compose`, `coil-svg`, `coil-network-ktor3`) to `android/gradle/libs.versions.toml` and reuse the Ktor `HttpClient` to render `SduiIcon { url, fallback, tintable }` with local vector fallback when offline. Planned for `01.11`–`01.12`.
 - **Dev Control Plane API URL:** `http://localhost:5000` (`http://10.0.2.2:5000` from emulator) with `GET /health` returning `{ status, contractVersion, timestampUtc }`.

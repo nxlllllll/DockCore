@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -21,18 +22,24 @@ internal static class CodeStyleScanner
         {
             switch (node)
             {
-                case ArgumentSyntax { NameColon: null, Parent: ArgumentListSyntax list }
-                    when list.Parent is not InvocationExpressionSyntax
+                case ArgumentSyntax
+                {
+                    NameColon: null, Parent: ArgumentListSyntax
                     {
-                        Expression: IdentifierNameSyntax { Identifier.Text: "nameof" },
-                    }:
+                        Parent: not InvocationExpressionSyntax
+                        {
+                            Expression: IdentifierNameSyntax { Identifier.Text: "nameof" },
+                        },
+                    }
+                }:
                 case AttributeArgumentSyntax { NameColon: null, NameEquals: null }:
                     violations.Add(item: $"{GetPosition(node: node)} Name this argument.");
                     break;
 
-                case ArrowExpressionClauseSyntax body
-                    when body.Parent is MethodDeclarationSyntax or LocalFunctionStatementSyntax &&
-                         !HasCorrectArrowPlacement(body: body):
+                case ArrowExpressionClauseSyntax
+                {
+                    Parent: MethodDeclarationSyntax or LocalFunctionStatementSyntax,
+                } body when !HasCorrectArrowPlacement(body: body):
                     violations.Add(item:
                         $"{GetPosition(node: body)} Keep '=> expression' together. " +
                         "Use a four-space indent when the arrow starts a new line."
@@ -64,6 +71,9 @@ internal static class CodeStyleScanner
     private static string GetPosition(SyntaxNode node)
     {
         FileLinePositionSpan span = node.GetLocation().GetLineSpan();
-        return $"{span.Path}:{span.StartLinePosition.Line + 1}:{span.StartLinePosition.Character + 1}";
+        return String.Create(
+            provider: CultureInfo.InvariantCulture,
+            handler: $"{span.Path}:{span.StartLinePosition.Line + 1}:{span.StartLinePosition.Character + 1}"
+        );
     }
 }

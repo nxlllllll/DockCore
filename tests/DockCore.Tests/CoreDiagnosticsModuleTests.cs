@@ -4,7 +4,6 @@ using DockCore.Agent.Modules;
 using DockCore.Sdk.Modules.Enums;
 using DockCore.Sdk.Modules.Models;
 using DockCore.Sdk.Modules.Results;
-using DockCore.Sdk.Sdui.Actions;
 using DockCore.Sdk.Sdui.Models;
 using DockCore.Sdk.Sdui.Nodes;
 using DockCore.Sdk.Sdui.Serialization;
@@ -41,6 +40,7 @@ public sealed class CoreDiagnosticsModuleTests
         clock.Advance(delta: new TimeSpan(days: 1, hours: 2, minutes: 3, seconds: 4));
 
         SduiScreen screen = await module.RenderAsync(context: context, cancellationToken: CancellationToken.None);
+        await Assert.That(value: screen.Menu).IsNull();
         await Assert.That(value: screen.BottomActions).IsNull();
         await Assert.That(value: screen.ScreenId).IsEqualTo(expected: "node.home-pc.core.diagnostics");
 
@@ -52,7 +52,8 @@ public sealed class CoreDiagnosticsModuleTests
             options: SduiJsonConfigurator.CreateOptions()
         )!;
         await Assert.That(value: screen.Title).IsEqualTo(expected: expected.Title);
-        await Assert.That(value: screen.Menu!.Single().Label).IsEqualTo(expected: expected.Menu!.Single().Label);
+        await Assert.That(value: expected.Menu).IsNull();
+        await Assert.That(value: expected.BottomActions).IsNull();
         ColumnNode root = (ColumnNode)screen.Root;
         ColumnNode sample = (ColumnNode)expected.Root;
         await Assert.That(value: root.Children.Count).IsEqualTo(expected: sample.Children.Count);
@@ -60,6 +61,9 @@ public sealed class CoreDiagnosticsModuleTests
         {
             CardNode card = (CardNode)root.Children[index];
             CardNode template = (CardNode)sample.Children[index];
+            await Assert.That(value: card.Menu).IsNull();
+            await Assert.That(value: card.Action).IsNull();
+            await Assert.That(value: card.Children.Cast<KeyValueNode>().Any(predicate: row => row.Copyable)).IsFalse();
             await Assert.That(value: card.Title).IsEqualTo(expected: template.Title);
             await Assert.That(value: card.Children.Cast<KeyValueNode>().Select(selector: row => row.Label))
                 .IsEquivalentTo(expected: template.Children.Cast<KeyValueNode>().Select(selector: row => row.Label));
@@ -85,37 +89,18 @@ public sealed class CoreDiagnosticsModuleTests
             .IsEqualTo(expected: RuntimeInformation.RuntimeIdentifier);
     }
 
-    /// <summary>Проверяет локальное копирование отчёта без идентификаторов узла.</summary>
+    /// <summary>Проверяет отображение прав администратора Windows.</summary>
     [Test]
-    public async Task CopyReport_ShouldOnlyIncludeSupportFields()
+    public async Task Render_ShouldShowAdministratorForElevatedWindowsProcess()
     {
         await using CoreDiagnosticsModule module = new CoreDiagnosticsModule(timeProvider: TimeProvider.System);
-        ModuleHostInfo host = Host with
-        {
-            NodeId = "private-node",
-            HostName = "private-host",
-            OperatingSystem = Host.OperatingSystem with { Name = "private-description", IsElevated = true },
-        };
+        ModuleHostInfo host = Host with { OperatingSystem = Host.OperatingSystem with { IsElevated = true } };
         await module.InitializeAsync(host: host, cancellationToken: CancellationToken.None);
         ModuleRenderContext context = new ModuleRenderContext { NodeId = host.NodeId };
-        SduiScreen screen = await module.RenderAsync(context: context, cancellationToken: CancellationToken.None);
-        string report = ((CopyAction)screen.Menu!.Single().Action).Value;
-        string[] sections = report.Split(separator: "\n\n", options: StringSplitOptions.None);
-        Dictionary<string, string> fields = ReadFields(root: (ColumnNode)screen.Root);
 
-        await Assert.That(value: sections.Length).IsEqualTo(expected: 3);
-        await Assert.That(value: report).DoesNotContain(expected: "private-");
-        await Assert.That(value: report).DoesNotContain(expected: "Time Zone =");
-        await Assert.That(value: sections[0]).StartsWith(expected: "Device\nOS = Windows\n");
-        await Assert.That(value: sections[0]).Contains(expected: $"Local Time = {fields["Local Time"]}");
-        await Assert.That(value: sections[1]).StartsWith(expected: "DockCore Agent\nAgent Version = 1.2.3.0\n");
-        await Assert.That(value: sections[1]).Contains(expected: $"SDK Version = {fields["SDK Version"]}");
-        await Assert.That(value: sections[1]).Contains(expected: $"SDUI Contract = {screen.ContractVersion}");
-        await Assert.That(value: sections[1]).Contains(expected: "Privileges = Administrator");
-        await Assert.That(value: sections[1]).Contains(expected: $"Commit SHA = {fields["Commit SHA"]}");
-        await Assert.That(value: sections[1]).Contains(expected: $"Agent Uptime = {fields["Agent Uptime"]}");
-        await Assert.That(value: sections[2])
-            .StartsWith(expected: $"Runtime\nFramework = {RuntimeInformation.FrameworkDescription}\n");
+        SduiScreen screen = await module.RenderAsync(context: context, cancellationToken: CancellationToken.None);
+        Dictionary<string, string> fields = ReadFields(root: (ColumnNode)screen.Root);
+        await Assert.That(value: fields["Privileges"]).IsEqualTo(expected: "Administrator");
     }
 
     /// <summary>Модуль только отображает данные и отклоняет команды.</summary>
