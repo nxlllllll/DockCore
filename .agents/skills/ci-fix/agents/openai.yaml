@@ -1,0 +1,4 @@
+interface:
+  display_name: "DockCore CI Fix"
+  short_description: "Diagnose GitLab CI failures and verify approved fixes"
+  default_prompt: "Используй $ci-fix, чтобы выяснить, почему упал пайплайн. Согласуй со мной каждую правку и оставь перезапуск мне."

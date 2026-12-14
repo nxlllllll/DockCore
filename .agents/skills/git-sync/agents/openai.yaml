@@ -1,0 +1,4 @@
+interface:
+  display_name: "DockCore Git Sync"
+  short_description: "Sync with dev and preserve local work"
+  default_prompt: "Use $git-sync to update dev and sync my current DockCore branch while preserving local changes."

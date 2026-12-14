@@ -114,3 +114,9 @@ an already published MR. For a preview, show the readable Markdown without marke
   job states and any gaps in the user's language. By default verify startup. If asked
   to wait, follow verification until completion or the manual gate. Report failures
   with the first actionable error. Leave the gate to `mr-review`.
+- For submission, sending a branch for review or checking CI, stop after reporting.
+  Only if the user explicitly asks you to review or re-review the MR as well,
+  route the verified MR URL and published SHA through the
+  [fresh review chat](../mr-review/SKILL.md#fresh-review-chat) once. Preserve
+  user limits and return the result. If the calling workflow owns the handoff,
+  return the verified identifiers to it instead. Never review in the submission chat.

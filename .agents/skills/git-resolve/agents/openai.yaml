@@ -1,0 +1,4 @@
+interface:
+  display_name: "DockCore Git Resolve"
+  short_description: "Resolve local merge, rebase and cherry-pick conflicts"
+  default_prompt: "Use $git-resolve to resolve current Git conflicts and verify the working tree without staging or continuing."

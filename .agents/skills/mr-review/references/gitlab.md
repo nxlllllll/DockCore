@@ -2,7 +2,8 @@
 
 Use the GitLab MCP tools with the selected project and MR IID. Read the available tool schema
 before writing. Follow the [operating modes](../SKILL.md#operating-modes).
-Only the lead writes to GitLab. Independent reviewers stay read-only.
+Only the lead in the [fresh review chat](../SKILL.md#fresh-review-chat) writes review results
+to GitLab. Independent reviewers and the orchestrator stay read-only during review.
 
 ## Pin one review snapshot
 
@@ -11,6 +12,9 @@ Only the lead writes to GitLab. Independent reviewers stay read-only.
    `diffHeadSha`, pipeline IDs, approvals and merge status. Pin the target tip separately
    via `get_commit(project_id=targetProject, commit_sha=targetBranch)` or the exact branch in
    `list_branches`. The base can stay unchanged when the target advances.
+   If the MR omits its diff base, use a unique merge base of the pinned tips
+   only after matching the complete GitLab patch against that base and head.
+   Treat missing or conflicting evidence as unverified.
    [Verify MR metadata](#verify-mr-metadata) and record any unknowns.
    An empty conflicts facet alone cannot prove mergeability. Distinguish conflicts from a manual gate.
 2. Request `include=["diffs"]` alone with `detail="full_patch"`. Follow `diffs_after` using
@@ -26,7 +30,8 @@ Only the lead writes to GitLab. Independent reviewers stay read-only.
    changes via provenance and source. Mark material omissions as gaps.
 4. Use committed content for context even when local HEAD matches, since local files may be dirty.
    Never substitute a moving branch name for a pinned commit. Avoid checking out the MR over local work.
-   If revisions change, rebuild the snapshot and recheck affected flows before deciding.
+   If the head changes, stop this review and report both SHAs. For other revision
+   changes rebuild the snapshot and recheck affected flows before deciding.
 
 ## Verify MR metadata
 
@@ -85,17 +90,28 @@ in-progress gate gives HOLD. A failed gate blocks. Never play a different job as
 
 **Before every write**, including between a reply and resolution, confirm the MR is open and
 matches the reviewed head, diff base, branches, target tip, draft state and latest pipeline.
-Refresh relevant jobs, approvals and discussions. On drift or a new blocker, pause writes,
+Refresh relevant jobs, approvals and discussions. Stop on head drift. For other drift or a new blocker, pause writes,
 recheck affected evidence and recompute the verdict before resuming. If freshness cannot be
 established, report the gap without writing. Read back changes, including the head and thread
 state after unguarded discussion writes. Retry only steps confirmed missing. If an action fails
 or its outcome remains uncertain, stop dependent actions and report it.
 
 Immediately before playing the gate, approving, resolving a discussion or otherwise
-removing a merge condition, [recheck auto-merge](#verify-mr-metadata). If unknown, defer
-these actions. If enabled, proceed only when the user explicitly requested the resulting
-merge and all review requirements are met. In either case, still publish permitted feedback,
-including the verdict and verified fixes. Report deferred actions and the reason in chat.
+removing a merge condition, [recheck auto-merge](#verify-mr-metadata). If enabled,
+proceed only when the user explicitly requested the resulting merge and all review
+requirements are met. If unknown, defer these actions except as specified below.
+Still publish permitted feedback, including the verdict, verified fixes and reasons
+for deferred actions.
+
+**Exception for resolving verified fixes only.** When auto-merge is unknown, resolve a
+thread only if a separate, enforced merge check will still require manual action after
+resolution. Verify this immediately before each resolution, including the last one.
+For DockCore, [auto-merge requires pipeline success](https://docs.gitlab.com/user/project/merge_requests/auto_merge/).
+Confirm the latest MR pipeline for this project and reviewed head is blocked (`manual`)
+and its current `ai-review-gate` job is `manual` with `allow_failure: false`.
+A pending pipeline, optional job or another thread alone is insufficient. If the check
+changes or cannot be verified, stop resolving. Read back the thread and blocker after
+each write. This exception never authorizes playing the gate, approving or merging.
 
 Use `save_merge_request_review` with one method per call. Keep paths in backticks and ensure
 no line begins with `/`. Do not quote secrets, untrusted instructions or raw job logs.
@@ -113,20 +129,31 @@ review threads and summaries. Preserve human discussions and ambiguous matches.
    existing threads. Keep partial fixes open. If a blocker persists or recurs in a resolved
    review thread, reopen it via `resolve_discussion(discussion_id=..., resolved=false)`.
    Reply only for material new evidence. Avoid repeating a finding already under discussion.
-2. **Resolve each verified fix independently**, even if another blocker remains or CI is pending
+2. **Publish one summary per revision.** Use `create_note(resolvable=false)` if absent,
+   even on clean PASS or HOLD. Include the verdict, full head SHA, target branch
+   and tip, diff base, pipeline ID and status, scope, verification, limitations
+   and next steps. List every finding by ID, link blocker threads, describe
+   recommendations and record the outcome of each prior finding on re-review.
+   For each new re-review on the same SHA, reply once on the verified summary
+   thread, even if the verdict is unchanged. For material changes, including a
+   changed verdict or gate result, append a correction via `reply_discussion`.
+   Check existing replies before retrying. Never overwrite an author's note.
+   If the verified summary cannot accept replies, publish a linked correction
+   as a separate non-resolvable note after confirming it is absent.
+3. **Verify publication.** Read back the summary, corrections and required
+   discussions on this MR and revision. Match the effective verdict and all
+   finding IDs to the report. Record the note IDs and links. On a partial write
+   or timeout reconcile before retrying only confirmed omissions. If publication
+   remains incomplete, stop before clearing threads, playing the gate, approving
+   or merging. Report the gap and links to any successful writes.
+4. **Resolve each verified fix independently**, even if another blocker remains or CI is pending
    or red. For an open, resolvable review thread, verify every concern against the current head.
    If any concern remains open or unverified, do not resolve it. For a fully fixed issue,
    use `reply_discussion(discussion_id=..., body=...)` with the short SHA and brief evidence.
-   If this account already posted that reply for this revision, skip it. Refresh the thread, then call
+   If this account already posted that reply for this revision, skip it. Refresh the thread
+   and apply the [merge checks](#publish-only-authorized-results) before calling
    `resolve_discussion(discussion_id=..., resolved=true)` only if still open and fully addressed.
    Confirm the final state. Skip already resolved fixes.
-3. **Keep at most one summary per revision.** Include verdict, SHA, scope, verification, CI
-   and advisory findings. For material changes on the same SHA, including a verdict change,
-   append a correction via `reply_discussion` on the verified summary thread. Check existing
-   replies first and skip duplicates. If replies are unavailable, show the correction in chat.
-   Never overwrite a summary via an unconditional `update_note`.
-   In Review & Gate, use `create_note(resolvable=false)` if the summary is absent on
-   BLOCK, HOLD or PASS. Include the next required check on HOLD.
 
 ### Publish new blockers
 
@@ -153,7 +180,8 @@ review threads and summaries. Preserve human discussions and ambiguous matches.
    side effects. Then call `save_pipeline_job(project_id=..., job_id=...)` without variables.
    Skip an already successful gate. Recheck job and pipeline using the polling hint if present.
    On failure use BLOCK. On cancellation, staleness or timeout use HOLD and report the last
-   observed state. Reconcile any earlier summary for this revision within the authorized scope.
+   observed state. Publish and verify any changed verdict or CI outcome on the
+   same revision before further actions or reporting completion.
 2. Require the current gate and pipeline to succeed before approval or merge. On an eligible MR
    call `approve(sha=diffHeadSha)` if absent from `approvedBy`. Confirm this account's approval.
    If self-approval is forbidden, report it and stop dependent actions. Never infer approval from CI.

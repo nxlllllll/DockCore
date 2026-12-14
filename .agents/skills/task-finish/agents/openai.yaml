@@ -1,0 +1,4 @@
+interface:
+  display_name: "DockCore Task Finish"
+  short_description: "Check task readiness and prepare a commit for approval"
+  default_prompt: "Используй $task-finish, чтобы проверить готовность задачи и подготовить коммит. Каждую правку согласуй со мной."
