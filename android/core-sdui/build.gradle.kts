@@ -1,3 +1,6 @@
+import java.io.File
+import org.gradle.api.tasks.PathSensitivity
+
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.compose)
@@ -23,6 +26,26 @@ android {
     buildFeatures {
         compose = true
     }
+
+    val androidRootDir: File = rootProject.projectDir
+    val repoRootDir: File = androidRootDir.parentFile
+    val contractsV1Dir: File = repoRootDir.resolve("contracts/sdui/v1")
+    val androidKotlinSources = project.fileTree(androidRootDir) {
+        include("**/*.kt")
+        exclude("**/build/**", "**/.gradle/**", "**/.idea/**", "**/.kotlin/**")
+    }
+
+    testOptions {
+        unitTests.all { test ->
+            test.systemProperty("dockcore.repoRoot", repoRootDir.absolutePath)
+            test.inputs.dir(contractsV1Dir)
+                .withPropertyName("sduiContractsV1")
+                .withPathSensitivity(PathSensitivity.RELATIVE)
+            test.inputs.files(androidKotlinSources)
+                .withPropertyName("androidKotlinSources")
+                .withPathSensitivity(PathSensitivity.RELATIVE)
+        }
+    }
 }
 
 dependencies {
@@ -37,4 +60,6 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.kotlin.compiler.embeddable)
+    testImplementation(libs.kotlin.reflect)
 }

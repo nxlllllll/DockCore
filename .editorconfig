@@ -1,5 +1,4 @@
 # DockCore EditorConfig
-# Note: Kotlin formatting rules are intentionally omitted for now and will be added later.
 
 root = true
 
@@ -132,3 +131,16 @@ dotnet_diagnostic.MA0004.severity = none
 dotnet_diagnostic.MA0051.severity = suggestion
 # MA0048: File name must match type name (keep as suggestion)
 dotnet_diagnostic.MA0048.severity = suggestion
+
+[*.kt]
+indent_size = 4
+max_line_length = 120
+ij_kotlin_code_style_defaults = KOTLIN_OFFICIAL
+ij_kotlin_allow_trailing_comma = true
+ij_kotlin_allow_trailing_comma_on_call_site = true
+ij_kotlin_call_parameters_wrap = split_into_lines
+ij_kotlin_call_parameters_new_line_after_left_paren = true
+ij_kotlin_call_parameters_right_paren_on_new_line = true
+ij_kotlin_method_parameters_wrap = split_into_lines
+ij_kotlin_method_parameters_new_line_after_left_paren = true
+ij_kotlin_method_parameters_right_paren_on_new_line = false
