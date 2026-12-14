@@ -4,11 +4,11 @@
 > Keep this file short: update facts in place and remove resolved handoff items.
 
 ## Status
-- **Phase:** Phase 1 (Core MVP) — plugin contract merged into `dev` (!4).
-- **Done (`DEFAULT_DONE`):** `00.01`–`00.08`, `01.01`–`01.04`
+- **Phase:** Phase 1 (Core MVP) — plugin contract merged into `dev` (!4); Android `01.09`–`01.10` open in MR `!6` (`feat/android-sdui-core`).
+- **Done (`DEFAULT_DONE`):** `00.01`–`00.08`, `01.01`–`01.04`, `01.09`–`01.10`
 - **Next:**
   - **Rider (.NET):** Implement `01.05` (`CoreDiagnosticsModule` in `DockCore.Agent` on a separate branch), then `01.06`–`01.08` (SignalR + HTTP SDUI endpoints).
-  - **Android:** Implementing `01.09`–`01.12` in parallel against `contracts/sdui/v1/` and Figma file `9VKjm5qP22RuvuXZIGCDHF`.
+  - **Android:** Next is `01.11` (Koin DI, Ktor Client + `AppResult`, Coil 3 deps, `MockEngine` tests), then `01.12` (Graphite Tonal Theme + `SduiRenderer` + `@Preview`).
 
 ## Project Parameters
 ### Android (`android/`)
@@ -47,18 +47,16 @@
 - **Line endings:** `.gitattributes` enforces `LF` globally (`CRLF` for `.bat`/`.cmd`/`.ps1`).
 
 ## Handoff: Android -> Rider
-- Android skeleton (`00.04`, `00.05`) is ready and builds/tests green.
+- Android `01.09`–`01.10` done on `feat/android-sdui-core`: `:core-sdui` mirrors `DockCore.Sdk` (1 type per file under `enums/`, `models/`, `actions/`, `nodes/`, `serialization/`), uses automatic `@SerialName` sealed polymorphism + `polymorphicDefaultDeserializer` (`UnknownNode` / `UnknownAction` fallbacks, zero manual `when` dispatch tables), includes `SduiContractTests` (round-trip, `"type"`-first, coverage of all sealed subtypes via `kotlin-reflect`) and `CodeLanguageTests` using official `KotlinLexer` (`kotlin-compiler-embeddable`, `testImplementation` only).
+- **Contract question (`SduiScreen.bottomActions`):** User noted `bottomActions` may hold non-button nodes in the future and likely should carry `"type"` (i.e. `IReadOnlyList<UiNode>?` instead of `IReadOnlyList<ButtonNode>?`). Currently Android matches the committed v1 golden fixtures (`List<ButtonNode>?` without `"type"`). Decide in Rider whether to migrate `BottomActions` to `UiNode[]` (and update `contracts/sdui/v1/*.json` + `SPEC.md`) now or during the Post-Phase-1 polish pass.
 - Final Android namespace is `com.dev.dockcore` (not `dev.dockcore`).
 
 ## Handoff: Rider -> Android
-- **SDUI Contract v1 update (action needed in `:core-sdui`):**
-  - `SduiScreen.contractVersion` and `SduiActionRequest.contractVersion` changed from `int` (`1`) to a 4-part `Version` type (serialized in JSON as `"1.0.0.0"`, `System.Version` in C#, model as a dedicated `Version` type in Kotlin; `GET /health` also returns `"contractVersion": "1.0.0.0"`).
-  - All 5 fixtures in `contracts/sdui/v1/` and `contracts/sdui/v1/SPEC.md` are updated accordingly (`payload` format unchanged).
-- **`01.01` SDUI Contract v1 is ready:** Read `contracts/sdui/v1/SPEC.md` and the 5 golden JSON fixtures (`nodes-screen.json`, `module-screen.json`, `incident-screen.json`, `unknown-node-fallback.json`, `action-request.json`). You can now implement `01.09`–`01.12` in parallel (note: 10 v1 nodes — `column`, `row`, `card`, `text`, `badge`, `button`, `divider`, `key_value`, `metric_bar`, `list_row` + `UiNode.Unknown` fallback; `SduiAction` has `navigate`, `invoke` with rich `SduiConfirmation`, `copy`, `refresh`, and `open_url`; `SduiScreen.bottomActions` items are concrete `ButtonNode` objects without `"type"` so no custom list serializer is needed on either platform).
-- **Figma Design System:** Locked on **Graphite Tonal** (Dark + Light 1:1) in Figma file `9VKjm5qP22RuvuXZIGCDHF` (`01 · Design System & SDUI Kit`, `02 · Screens (Final v1)`). Exact HEX tokens and radii are mirrored in `contracts/sdui/v1/SPEC.md` and `docs/DECISIONS.md` (`ADR-007`).
-- **Remote SVG Icons:** Add **Coil 3** (`coil-compose`, `coil-svg`, `coil-network-ktor3`) to `android/gradle/libs.versions.toml` and reuse the Ktor `HttpClient` to render `SduiIcon { url, fallback, tintable }` with local vector fallback when offline.
+- **Figma Design System:** Locked on **Graphite Tonal** (Dark + Light 1:1) in Figma file `9VKjm5qP22RuvuXZIGCDHF` (`01 · Design System & SDUI Kit`, `02 · Screens (Final v1)`). Exact HEX tokens and radii are mirrored in `contracts/sdui/v1/SPEC.md` and `docs/DECISIONS.md` (`ADR-007`). Needed for `01.12`.
+- **Remote SVG Icons:** Add **Coil 3** (`coil-compose`, `coil-svg`, `coil-network-ktor3`) to `android/gradle/libs.versions.toml` and reuse the Ktor `HttpClient` to render `SduiIcon { url, fallback, tintable }` with local vector fallback when offline. Planned for `01.11`–`01.12`.
 - **Dev Control Plane API URL:** `http://localhost:5000` (`http://10.0.2.2:5000` from emulator) with `GET /health` returning `{ status, contractVersion, timestampUtc }`.
-- **Code language policy:** `.NET` enforces English-only code tokens via Roslyn (`tests/DockCore.Tests/CodeLanguageTests.cs`). Please add a matching Kotlin unit test later (allow Cyrillic in comments/KDoc; reject in code strings/identifiers).
 
 ## Deferred Agreements (Do Later)
-- **Kotlin `.editorconfig` rules:** Root `.editorconfig` intentionally covers general + C# rules only for now. Add Kotlin formatting rules later once the user settles on their preferred Kotlin code style.
+- **Post-Phase-1 Polish / Hardening Stage (before Phase 2):** Insert a dedicated polish pass after Phase 1 MVP (`01.14`) to smooth out cross-stack rough edges:
+  - Add a **Strict Contract Gate** (strict `ignoreUnknownKeys = false` + zero-`Unknown` assertion on v1 fixtures in Kotlin, plus full `[SduiNode]`/`[SduiAction]` fixture coverage check in C#).
+  - Introduce **YAML-based single source of truth** (`contracts/sdui/.../*.yaml`) with code generation for both `.NET` (`DockCore.Sdk`) and `Kotlin` (`:core-sdui`) models, plus any other refinements collected during Phase 1.
