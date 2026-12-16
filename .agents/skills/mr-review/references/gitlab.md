@@ -151,6 +151,8 @@ review threads and summaries. Preserve human discussions and ambiguous matches.
    and tip, diff base, pipeline ID and status, scope, verification, limitations
    and next steps. List every finding by ID, link blocker threads, describe
    recommendations and record the outcome of each prior finding on re-review.
+   For [verified decisions](findings.md), cite the owner decision, scope, residual
+   risk, tracking reference and revisit trigger. Link any former blocker thread.
    Link the previous summary on re-review. For a changed verdict or gate result,
    post a separate top-level `create_note(resolvable=false)` with the SHA, pipeline
    ID, outcome and original summary link. A reply can turn a plain note into a
@@ -181,6 +183,18 @@ review threads and summaries. Preserve human discussions and ambiguous matches.
    and apply the [merge checks](#publish-only-authorized-results) before calling
    `resolve_discussion(discussion_id=..., resolved=true)` only if still open and fully addressed.
    Confirm the final state. Skip already resolved fixes.
+5. **Reconcile a former blocker without a code fix** only after verifying the
+   published summary. Require a verified Accepted or Deferred decision or
+   conclusive evidence disproving the blocking impact on this head. Explain
+   the reclassification without claiming a fix. Keep disputed, unverified,
+   partially addressed and mixed unresolved threads open.
+   Only use this account's identifiable blocker thread with no outstanding human
+   concern. Skip already closed threads. Require auto-merge confirmed off. The unknown-state exception above
+   applies only to verified fixes. Reply once with the SHA, status, evidence and
+   summary link. Verify the reply. Refresh the decision and all merge safeguards
+   before resolving, then read back the thread. Reuse an existing verified reply.
+   If a reply is missing or uncertain, stop before resolution. Report any
+   pending closure separately from the finding status.
 
 ### Publish new blockers
 

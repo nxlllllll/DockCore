@@ -134,7 +134,8 @@ For each changed invariant, identify a test that would catch a violation or stat
 On re-review, use GitLab summaries, replies and open and resolved discussions
 as the source of prior findings. Recheck each ID against the current head,
 including advisory findings. Trace triggers through moved or renamed code.
-Record fixed, still present, unverified and new issues with evidence in the MR.
+Apply [finding decisions](references/findings.md) to new and prior issues.
+Recheck accepted and deferred risks even when their threads are closed.
 If the requested prior report is missing or incomplete, publish HOLD unless a
 blocker is proven. Never infer a fix from a resolved thread or missing history.
 
@@ -142,7 +143,7 @@ blocker is proven. Never infer a fix from a resolved thread or missing history.
 
 1. Merge duplicates by root cause and fix across files. Keep separate defects on the same line
    separate. A pre-existing defect qualifies only if the change exposes or worsens it, or it is
-   a still-valid prior blocker on this MR.
+   a prior blocker whose current impact is independently confirmed on this MR.
 2. Check each material candidate against the actual code. Try to disprove it with a caller guard,
    configuration, serializer, transaction or test. For a disputed or single-reviewer serious
    finding, ask a second reviewer to try to refute it or reproduce it directly as lead.
@@ -150,7 +151,9 @@ blocker is proven. Never infer a fix from a resolved thread or missing history.
 3. Keep a proven defect even when only one reviewer found it. Discard refuted claims even if
    unanimous. If a credible severe risk lacks decisive evidence, identify the missing fact and
    how to check it. Exclude unsupported guesses and style preferences.
-4. Rate impact using the table. Give a concrete trigger and consequence for every blocker.
+4. Rate impact using the table. For each blocker name the current supported workflow,
+   contract, rollout or mandatory rule at risk, the trigger and the consequence.
+   Distinguish observed effects from possible effects of a future integration.
    Never inflate severity for the number of votes, a sensitive directory or a checklist heading.
 
 | Severity | Decision |
@@ -162,7 +165,7 @@ blocker is proven. Never infer a fix from a resolved thread or missing history.
 
 Apply the first matching verdict for the **current** head. Continue reviewing code even with red CI.
 
-- **BLOCK** — confirmed blocking defect, still-valid prior blocker, branch violation, conflict
+- **BLOCK** — confirmed blocking defect (including a prior blocker revalidated above), branch violation, conflict
   or failed required check. Include any additional gaps.
 - **HOLD** — no proven blocker yet, but draft, stale snapshot, incomplete coverage, unresolved
   material uncertainty or missing/pending required checks prevent clearance. State what clears it.
@@ -183,7 +186,9 @@ Localize all prose, metric labels and section headings in the template to the us
 including the fix and test labels. Keep verdicts, severity and risk codes, IDs, job names and
 code identifiers unchanged. Lead with the decision and the main reason. Rate residual risk from
 LOW to CRITICAL by impact and remaining exposure. Use UNKNOWN for insufficient evidence.
-For a re-review, show fixed, still present, unverified and new issues by stable ID, even on PASS.
+Report each finding by stable ID and status, even on PASS. Mark new or recurring findings.
+For Accepted and Deferred include owner, reference, residual risk and revisit condition.
+Explain changes in merge impact and disagreements with a recorded decision.
 Distinguish verified fixes from threads actually closed. Count only independent
 subagents that returned usable reviews, excluding the lead, retries and local passes.
 Compress clean reviews to the verdict, coverage and CI/actions. Omit empty sections.
@@ -194,12 +199,12 @@ there are multiple items. A single item may stay on the heading line.
 <PASS | HOLD | BLOCK> · !<iid> <title> · <source> → <target> @ <short SHA> · <main reason>
 Risk <level> · <N> blocking · <M> advisory · <K> independent reviewers · <reviewed>/<total> files
 
-F1 [HIGH] <specific consequence> — <path:line> (<symbol>)
+F1 [HIGH] <status> · <specific consequence> — <path:line> (<symbol>)
 <trigger> → <observed or predicted result>. <expected behavior, evidence and impact>
 Fix — <minimal change>. Test — <input/sequence> → <assertion>.
 
 Other findings
-- <ID, severity, location, impact and action>
+- <ID, severity, status, location, impact and action or decision reference>
 
 Coverage
 - <selected briefs and critical flows checked>

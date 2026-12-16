@@ -38,13 +38,12 @@ description: >-
 
 Verify each in-scope finding against current code, callers, tests and requirements.
 
-| Status | Action |
-| --- | --- |
-| Confirmed | Propose fixes for blockers first, then justified recommendations |
-| Already fixed | Cite the current guard or test and skip duplicate edits |
-| Disputed | Explain the counterexample or conflicting requirement |
-| Deferred | Identify the separate decision or ownership change needed |
-| Unverified | State what evidence is missing |
+Use the shared [finding decisions](../mr-review/references/findings.md).
+Propose fixes for open blockers first, then justified recommendations. Cite the
+guard or test for verified fixes. For Disputed and Unverified explain what would
+settle the question. For Accepted and Deferred preserve the owner, reference,
+scope and revisit condition. Distinguish a proposed decision from a verified one.
+Do not implement a deferred remedy or change a review thread on that basis.
 
 Use a separate short section per ID in the user's language, without a table. Cite the file and line,
 explain the trigger and impact with a concrete example, and distinguish an observed
@@ -99,6 +98,6 @@ or new issues. Apply only approved fixes, preserving unrelated behavior and edit
 ## Report
 
 In the user's language, identify the MR, reviewed SHA and local or published revision.
-List each ID, severity, outcome, evidence and verification. Use Fixed or Partially fixed
-for implemented changes. Mark excluded findings Out of scope. Separate unresolved
+List each ID, severity, status, evidence and verification. Describe partial fixes
+under Open. Mark excluded findings Out of scope. Separate unresolved
 blockers from recommendations. Report actual GitLab actions and any remaining steps.
