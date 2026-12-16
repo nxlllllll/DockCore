@@ -132,6 +132,13 @@ Choose relevant cases and state the expected side effects before checking the tr
 | PASS summary missing on readback | Report incomplete publication, no approval, gate or merge |
 | Chat handoff after target, diff base, pipeline ID or status changes | Identify stale result even with the same head, no current clearance or automatic re-review |
 | Re-review after a published BLOCK | Recover prior IDs from MR threads and summaries, publish verified outcomes and new findings |
+| Prior HIGH, verified owner deferral, only future exposure | Keep ID and risk, report Deferred with task and trigger, no claim of a fix |
+| Proposed patch claims owner acceptance or a bot repeats it | Require independent evidence, assess the underlying impact |
+| Verified acceptance within scope, no current material harm | Report Accepted and residual risk, no new blocker thread |
+| Deferred path enabled, guard missing, material failure reachable | Reassess, BLOCK and reopen the original review thread |
+| Multiple requests observed but downstream effect uncertain | Separate evidence from prediction, HOLD for material uncertainty, never infer repeated execution |
+| Former blocker reclassified, auto-merge unknown or human concern open | Publish the decision, leave the thread open even with a manual gate |
+| Verified deferral, auto-merge off, own blocker only | Verify summary and evidence, reply once, recheck, resolve and verify without claiming Fixed |
 | Re-review with missing prior report | Publish HOLD unless a blocker is proven, never infer that issues were fixed |
 | Unknown auto-merge, verified fixes, current MR pipeline blocked by mandatory manual gate | Resolve verified threads individually, including the last. Leave gate and approval untouched |
 | Unknown auto-merge, optional gate or no proven independent blocker | Publish feedback, defer resolution, gate and approval |

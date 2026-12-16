@@ -3,7 +3,9 @@
 Use the cases that intersect changed behavior and its consumers. For each risky flow compare
 a normal call with a boundary or failure case. Check existing guards and tests before reporting.
 Apply the impact and evidence rules in [SKILL.md](../SKILL.md). Treat planned features in
-`docs/SYNC.md` as context unless the current MR implements them.
+`docs/SYNC.md` as context unless the current MR implements them. Check current
+exposure separately from future harm using [finding decisions](findings.md).
+Planned protection cannot mitigate a currently reachable failure.
 
 ## Behavior and failure handling
 

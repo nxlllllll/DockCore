@@ -44,6 +44,7 @@
 - **MR fixes** — `mr-fix` explains each finding and waits for approval of each proposed fix before editing. Verify agreed fixes locally. Commit, publication and independent re-review need separate authorization.
 - **Review chat** — Each review requires an explicit request. Run directly in a fresh session dedicated to the review. Otherwise delegate once without inherited context or give the user a prompt if unavailable.
 - **Review delivery** — Follow `mr-review/references/handoff.md` for native results or optional file delivery, bounded waits and recovery. Verify the public review ID on summaries and CI updates. Only blockers get resolvable threads.
+- **Finding decisions** — `mr-review` and `mr-fix` share `mr-review/references/findings.md`. Reassess current impact on every revision. Track verified Accepted and Deferred risks separately from fixes.
 - **Git sync** — `git-sync` fast-forwards local `dev` and syncs topics from `origin/dev`. Preserve local edits and other worktrees. Retain recovery stashes by SHA. Every commit, including a merge commit, requires explicit message approval.
 - **Git conflicts** — `git-resolve` handles local conflicts independently of GitLab. By default, edit and verify files, then report what still needs staging or continuation.
 - **Review scope** — `mr-review` uses `skill-review` for agent-only changes (2–3 briefs). Mixed MRs also receive normal code review (2–3 briefs for small, low-risk changes, six for larger or sensitive changes). Run `skill-review` directly for a read-only local audit.
