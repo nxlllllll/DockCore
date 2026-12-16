@@ -1,6 +1,8 @@
 using System.Reflection;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using DockCore.Sdk.Errors;
+using DockCore.Sdk.Modules.Errors;
 using DockCore.Sdk.Modules.Results;
 using DockCore.Sdk.Modules.Routing;
 using DockCore.Sdk.Sdui.Actions;
@@ -72,6 +74,26 @@ public sealed class ArchitectureTests
     public async Task SduiActionSubtypes_ShouldFollowSduiConventions()
         => await AssertValidSduiHierarchyAsync<SduiAction, SduiActionAttribute>();
 
+    /// <summary>Каждый тип ошибки SDK объявляет свой уникальный код.</summary>
+    [Test]
+    public async Task ModuleErrors_ShouldDeclareUniqueCodes()
+    {
+        Type root = typeof(ModuleError);
+        await Assert.That(value: root.IsDefined(attributeType: typeof(JsonDerivedTypeAttribute), inherit: false))
+            .IsFalse();
+
+        HashSet<string> codes = new HashSet<string>(comparer: StringComparer.OrdinalIgnoreCase);
+        foreach (Type type in root.Assembly.GetTypes())
+        {
+            if (type.IsAbstract || !type.IsSubclassOf(c: root))
+                continue;
+
+            ErrorCodeAttribute? attribute = type.GetCustomAttribute<ErrorCodeAttribute>(inherit: false);
+            await Assert.That(value: attribute).IsNotNull().Because(message: type.FullName!);
+            await Assert.That(value: codes.Add(item: attribute!.Code)).IsTrue().Because(message: attribute.Code);
+        }
+    }
+
     [Test]
     public async Task ModuleRouteAndActionResultSubtypes_ShouldBeSealed()
     {
@@ -123,16 +145,11 @@ public sealed class ArchitectureTests
     public async Task ClosedModuleHierarchies_ShouldNotBeExtensibleFromExternalAssembly()
     {
         string source =
-            "using DockCore.Sdk.Modules.Enums;\n" +
             "using DockCore.Sdk.Modules.Results;\n" +
             "using DockCore.Sdk.Modules.Routing;\n" +
             "namespace ExternalPlugin;\n" +
             "public sealed class ExternalActionResult : ModuleActionResult { }\n" +
-            "public sealed class ExternalFailedResult : ModuleActionFailedResult\n" +
-            "{\n" +
-            "    public override ModuleErrorCode ErrorCode => ModuleErrorCode.ExecutionFailed;\n" +
-            "    public override string Message => \"external\";\n" +
-            "}\n" +
+            "public sealed class ExternalFailedResult : ModuleActionFailedResult { }\n" +
             "public sealed class ExternalRoute : ModuleRoute\n" +
             "{\n" +
             "    public ExternalRoute() : base(ModuleRoute.Main.Query) { }\n" +
@@ -147,15 +164,17 @@ public sealed class ArchitectureTests
             options: new CSharpCompilationOptions(outputKind: OutputKind.DynamicallyLinkedLibrary)
         );
 
-        Diagnostic[] inaccessibleCtorErrors = compilation
+        string[] errors = compilation
             .GetDiagnostics()
-            .Where(predicate: d =>
-                d.Severity == DiagnosticSeverity.Error &&
-                String.Equals(a: d.Id, b: "CS0122", comparisonType: StringComparison.Ordinal)
-            )
+            .Where(predicate: diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+            .Select(selector: diagnostic => diagnostic.Id)
             .ToArray();
 
-        await Assert.That(value: inaccessibleCtorErrors).Count().IsEqualTo(expected: 3);
+        int inaccessibleConstructors = errors.Count(
+            predicate: id => String.Equals(a: id, b: "CS0122", comparisonType: StringComparison.Ordinal)
+        );
+        await Assert.That(value: inaccessibleConstructors).IsEqualTo(expected: 2);
+        await Assert.That(value: errors).Contains(expected: "CS0509");
     }
 
     private static MetadataReference[] CreateExternalCompilationReferences()
@@ -194,7 +213,7 @@ public sealed class ArchitectureTests
         );
         await Assert.That(value: baseHasJsonDerivedType).IsFalse();
 
-        IReadOnlyList<JsonDerivedType> derivedTypes = SduiJsonConfigurator.ResolveDerivedTypes<TBase, TAttribute>();
+        IReadOnlyList<JsonDerivedType> derivedTypes = SduiTypeRegistry.ResolveDerivedTypes<TBase, TAttribute>();
         await Assert.That(value: derivedTypes).IsNotEmpty();
     }
 }

@@ -5,7 +5,7 @@
 
 ## Status
 - **Phase:** Phase 1 (Core MVP) — the agent initializes `core.diagnostics` at startup.
-- **Done (`DEFAULT_DONE`):** `00.01`–`00.08`, `01.01`–`01.05`, `01.09`–`01.10`
+- **Done (`DEFAULT_DONE`):** `00.01`–`00.08`, `01.01`–`01.05`, `01.05a`, `01.09`–`01.10`
 - **Next:**
   - **.NET:** Implement `01.06` (SignalR client and shared DTOs), then `01.07`–`01.08` (hub and HTTP SDUI endpoints).
   - **Android:** Next is `01.11` (Koin DI, Ktor Client + `AppResult`, Coil 3 deps, `MockEngine` tests), then `01.12` (Graphite Tonal Theme + `SduiRenderer` + `@Preview`).
@@ -19,6 +19,9 @@
 - **Verification:** From `android/`, run the platform's Gradle wrapper (`gradlew` or `gradlew.bat`) with `:app:assembleDebug :app:testDebugUnitTest :core-sdui:testDebugUnitTest`.
 
 ### .NET / Backend / Agent
+- **Module errors (`01.05a`):** Rebuild SDK consumers. Match `ModuleActionFailedResult.Error` by type. Declare stable codes with `[ErrorCode]`. Codes and required confirmation text cannot be blank. Public messages may be empty.
+- **SDK JSON:** Use `DockCoreJsonConfigurator.CreateOptions()` for SDUI and module errors. SDUI type discovery lives in `SduiTypeRegistry`. Serialize plugin errors as `ModuleError` to keep local fields private. Unknown codes retain only `code` and `message`. SDUI v1 is unchanged.
+- **Transport (`01.06`):** Use `RegisterNodeRequest` with `NodeInfo` and existing `ModuleManifest` items. Keep agent responses flat. For `type=error` and an unknown `code`, keep only `code` and `message`. For an unknown `type`, throw `UnknownResponseTypeException` with the received value. Reject malformed responses separately.
 - **Diagnostics:** `core.diagnostics` is read-only. The screen shows agent and SDK versions separately (ADR-008). Agent uptime starts at module creation. System uptime excludes sleep. In `01.06`, reuse the lowercase hostname from `ModuleInitializer` for registration and validate the node ID before dispatch. In `01.07`–`01.08`, measure SignalR RTT per node on the Control Plane and show it on the node screen.
 - **Solution:** `DockCore.slnx` (repo root)
 - **Projects:** `sdk/DockCore.Sdk`, `shared/DockCore.Shared`, `backend/DockCore.ControlPlane.Api`, `agent/DockCore.Agent`, `tests/DockCore.Tests`
@@ -61,7 +64,8 @@
 
 ## Deferred Agreements (Do Later)
 - **Diagnostics:** Add module versions, origins and load status with PluginLoader (`02.06`). Show the actual execution mode with service hosting (`02.11`).
-- **Module commands (`02.12`):** Keep ADR-008 and `IDockModule` unchanged until the command routing task. Move `ExecuteAsync` to `ICommandModule`, update dispatch and add `MapCommand` together.
+- **Module commands (`02.12`):** Keep `ExecuteAsync` on `IDockModule` until the command routing task. Move `ExecuteAsync` to `ICommandModule`, update dispatch and add `MapCommand` together.
 - **Post-Phase-1 Polish / Hardening Stage (before Phase 2):** Insert a dedicated polish pass after Phase 1 MVP (`01.14`) to smooth out cross-stack rough edges:
+  - Review existing .NET exceptions (`02.00`). Prefer a specific exception when it adds context or enables distinct handling. Preserve cancellation and standard argument guards.
   - Add a **Strict Contract Gate** (strict `ignoreUnknownKeys = false` + zero-`Unknown` assertion on v1 fixtures in Kotlin, plus full `[SduiNode]`/`[SduiAction]` fixture coverage check in C#).
   - Introduce **YAML-based single source of truth** (`contracts/sdui/.../*.yaml`) with code generation for both `.NET` (`DockCore.Sdk`) and `Kotlin` (`:core-sdui`) models, plus any other refinements collected during Phase 1.

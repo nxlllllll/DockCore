@@ -5,15 +5,16 @@ using DockCore.Sdk.Sdui.Attributes;
 using DockCore.Sdk.Sdui.Enums;
 using DockCore.Sdk.Sdui.Nodes;
 using DockCore.Sdk.Sdui.Serialization;
+using DockCore.Sdk.Serialization;
 using DockCore.Tests.Fixtures.Sdui;
 
 namespace DockCore.Tests;
 
 /// <summary>
 /// Проверяет fail-fast валидацию и идемпотентность
-/// <see cref="SduiJsonConfigurator"/>.
+/// <see cref="DockCoreJsonConfigurator"/>.
 /// </summary>
-public sealed class SduiJsonConfiguratorTests
+public sealed class DockCoreJsonConfiguratorTests
 {
     [Test]
     public void ResolveDerivedTypes_ShouldThrow_OnDuplicateDiscriminator()
@@ -21,7 +22,7 @@ public sealed class SduiJsonConfiguratorTests
         Type[] candidates = [typeof(DuplicateFirstNode), typeof(DuplicateSecondNode)];
 
         Assert.Throws<InvalidOperationException>(action: () =>
-            SduiJsonConfigurator.ResolveDerivedTypes<TestBaseNode, SduiNodeAttribute>(candidateTypes: candidates)
+            SduiTypeRegistry.ResolveDerivedTypes<TestBaseNode, SduiNodeAttribute>(candidateTypes: candidates)
         );
     }
 
@@ -31,7 +32,7 @@ public sealed class SduiJsonConfiguratorTests
         Type[] candidates = [typeof(MissingAttributeNode)];
 
         Assert.Throws<InvalidOperationException>(action: () =>
-            SduiJsonConfigurator.ResolveDerivedTypes<TestBaseNode, SduiNodeAttribute>(candidateTypes: candidates)
+            SduiTypeRegistry.ResolveDerivedTypes<TestBaseNode, SduiNodeAttribute>(candidateTypes: candidates)
         );
     }
 
@@ -41,7 +42,7 @@ public sealed class SduiJsonConfiguratorTests
         Type[] candidates = [typeof(UnsealedNode)];
 
         Assert.Throws<InvalidOperationException>(action: () =>
-            SduiJsonConfigurator.ResolveDerivedTypes<TestBaseNode, SduiNodeAttribute>(candidateTypes: candidates)
+            SduiTypeRegistry.ResolveDerivedTypes<TestBaseNode, SduiNodeAttribute>(candidateTypes: candidates)
         );
     }
 
@@ -51,7 +52,7 @@ public sealed class SduiJsonConfiguratorTests
         Type[] candidates = [typeof(ForbiddenChildNode)];
 
         Assert.Throws<InvalidOperationException>(action: () =>
-            SduiJsonConfigurator.ResolveDerivedTypes<ForbiddenBaseWithDerivedAttr, SduiNodeAttribute>(
+            SduiTypeRegistry.ResolveDerivedTypes<ForbiddenBaseWithDerivedAttr, SduiNodeAttribute>(
                 candidateTypes: candidates
             )
         );
@@ -62,8 +63,8 @@ public sealed class SduiJsonConfiguratorTests
     {
         JsonSerializerOptions options = new JsonSerializerOptions();
 
-        SduiJsonConfigurator.Configure(options: options);
-        SduiJsonConfigurator.Configure(options: options);
+        DockCoreJsonConfigurator.Configure(options: options);
+        DockCoreJsonConfigurator.Configure(options: options);
 
         int enumConverterCount = options.Converters.OfType<JsonStringEnumConverter>().Count();
         int versionConverterCount = options.Converters.OfType<SduiContractVersionJsonConverter>().Count();
@@ -79,7 +80,7 @@ public sealed class SduiJsonConfiguratorTests
         JsonSerializerOptions options = new JsonSerializerOptions();
         options.Converters.Add(item: new JsonStringEnumConverter());
 
-        SduiJsonConfigurator.Configure(options: options);
+        DockCoreJsonConfigurator.Configure(options: options);
 
         int enumConverterCount = options.Converters.OfType<JsonStringEnumConverter>().Count();
         await Assert.That(value: enumConverterCount).IsEqualTo(expected: 1);
@@ -104,8 +105,8 @@ public sealed class SduiJsonConfiguratorTests
         options.TypeInfoResolverChain.Add(item: customResolver);
         options.TypeInfoResolverChain.Add(item: fallbackResolver);
 
-        SduiJsonConfigurator.Configure(options: options);
-        SduiJsonConfigurator.Configure(options: options);
+        DockCoreJsonConfigurator.Configure(options: options);
+        DockCoreJsonConfigurator.Configure(options: options);
 
         await Assert.That(value: options.TypeInfoResolverChain.Count).IsEqualTo(expected: 3);
         await Assert.That(value: ReferenceEquals(objA: options.TypeInfoResolverChain[1], objB: customResolver))
