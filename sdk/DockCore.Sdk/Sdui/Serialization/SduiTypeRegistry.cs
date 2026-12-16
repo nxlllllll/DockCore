@@ -1,57 +1,15 @@
 using System.Reflection;
-using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
-using DockCore.Sdk.Sdui.Actions;
 using DockCore.Sdk.Sdui.Attributes;
-using DockCore.Sdk.Sdui.Nodes;
 
 namespace DockCore.Sdk.Sdui.Serialization;
 
-/// <summary>
-/// Настраивает <see cref="JsonSerializerOptions"/> для SDUI-контрактов DockCore:
-/// автоматически регистрирует подтипы <see cref="UiNode"/> и <see cref="SduiAction"/>
-/// с fail-fast валидацией при старте.
-/// </summary>
-public static class SduiJsonConfigurator
+/// <summary>Находит типы SDUI и проверяет уникальность их дискриминаторов.</summary>
+public static class SduiTypeRegistry
 {
     /// <summary>Имя JSON-свойства дискриминатора полиморфных типов SDUI.</summary>
     public const string DiscriminatorPropertyName = "type";
-
-    private static readonly JsonStringEnumConverter EnumConverter = new JsonStringEnumConverter(
-        namingPolicy: JsonNamingPolicy.CamelCase,
-        allowIntegerValues: false
-    );
-
-    private static readonly SduiContractVersionJsonConverter VersionConverter = new SduiContractVersionJsonConverter();
-
-    /// <summary>
-    /// Создаёт новый экземпляр <see cref="JsonSerializerOptions"/>
-    /// с полной конфигурацией SDUI.
-    /// </summary>
-    public static JsonSerializerOptions CreateOptions()
-    {
-        JsonSerializerOptions options = new JsonSerializerOptions();
-        Configure(options: options);
-        return options;
-    }
-
-    /// <summary>
-    /// Применяет настройки SDUI-сериализации к существующему
-    /// <see cref="JsonSerializerOptions"/>. Вызов идемпотентен.
-    /// </summary>
-    public static void Configure(JsonSerializerOptions options)
-    {
-        ArgumentNullException.ThrowIfNull(argument: options);
-
-        options.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
-        options.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
-        options.RespectNullableAnnotations = true;
-
-        EnsureConverter(options: options, converter: EnumConverter);
-        EnsureConverter(options: options, converter: VersionConverter);
-        ConfigureTypeInfoResolver(options: options);
-    }
 
     /// <summary>
     /// Находит и валидирует все конкретные подтипы <typeparamref name="TBase"/>
@@ -66,8 +24,8 @@ public static class SduiJsonConfigurator
     /// из переданного набора типов с fail-fast проверкой атрибутов и дубликатов.
     /// </summary>
     public static IReadOnlyList<JsonDerivedType> ResolveDerivedTypes<TBase, TAttribute>(
-        IEnumerable<Type> candidateTypes)
-        where TAttribute : SduiTypeAttribute
+        IEnumerable<Type> candidateTypes
+    ) where TAttribute : SduiTypeAttribute
     {
         ArgumentNullException.ThrowIfNull(argument: candidateTypes);
         EnsureNoJsonDerivedTypeAttribute<TBase, TAttribute>();
@@ -83,29 +41,6 @@ public static class SduiJsonConfigurator
             .OrderBy(keySelector: d => d.Discriminator, comparer: StringComparer.Ordinal)
             .Select(selector: d => new JsonDerivedType(derivedType: d.Subtype, typeDiscriminator: d.Discriminator))
             .ToArray();
-    }
-
-    private static void EnsureConverter<TConverter>(
-        JsonSerializerOptions options,
-        TConverter converter
-    ) where TConverter : JsonConverter
-    {
-        foreach (TConverter existing in options.Converters.OfType<TConverter>().ToArray())
-            options.Converters.Remove(item: existing);
-
-        options.Converters.Add(item: converter);
-    }
-
-    private static void ConfigureTypeInfoResolver(JsonSerializerOptions options)
-    {
-        IList<IJsonTypeInfoResolver> chain = options.TypeInfoResolverChain;
-        if (chain.Contains(item: SduiTypeInfoResolver.Instance))
-            return;
-
-        if (chain.Count == 0)
-            chain.Add(item: new DefaultJsonTypeInfoResolver());
-
-        chain.Insert(index: 0, item: SduiTypeInfoResolver.Instance);
     }
 
     private static void EnsureNoJsonDerivedTypeAttribute<TBase, TAttribute>()

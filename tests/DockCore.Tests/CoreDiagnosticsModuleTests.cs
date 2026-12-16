@@ -2,11 +2,12 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using DockCore.Agent.Modules;
 using DockCore.Sdk.Modules.Enums;
+using DockCore.Sdk.Modules.Errors;
 using DockCore.Sdk.Modules.Models;
 using DockCore.Sdk.Modules.Results;
 using DockCore.Sdk.Sdui.Models;
 using DockCore.Sdk.Sdui.Nodes;
-using DockCore.Sdk.Sdui.Serialization;
+using DockCore.Sdk.Serialization;
 using DockCore.Tests.Infrastructure;
 using Microsoft.Extensions.Time.Testing;
 
@@ -49,7 +50,7 @@ public sealed class CoreDiagnosticsModuleTests
         );
         SduiScreen expected = JsonSerializer.Deserialize<SduiScreen>(
             json: await File.ReadAllTextAsync(path: path),
-            options: SduiJsonConfigurator.CreateOptions()
+            options: DockCoreJsonConfigurator.CreateOptions()
         )!;
         await Assert.That(value: screen.Title).IsEqualTo(expected: expected.Title);
         await Assert.That(value: expected.Menu).IsNull();
@@ -115,14 +116,23 @@ public sealed class CoreDiagnosticsModuleTests
             context: context,
             cancellationToken: CancellationToken.None
         );
-        await Assert.That(value: result).IsTypeOf<UnknownCommandResult>();
-        await Assert.That(value: ((UnknownCommandResult)result).Command).IsEqualTo(expected: context.Command);
+        await Assert.That(value: result).IsTypeOf<ModuleActionFailedResult>();
+        await Assert.That(value: ((ModuleActionFailedResult)result).Error).IsEqualTo(expected: new UnknownCommandError
+        {
+            Command = context.Command,
+            ModuleId = module.Manifest.Id
+        });
 
         ModuleActionResult invalid = await module.ExecuteAsync(
             context: context with { Command = " " },
             cancellationToken: CancellationToken.None
         );
-        await Assert.That(value: invalid).IsTypeOf<InvalidPayloadResult>();
+        await Assert.That(value: invalid).IsTypeOf<ModuleActionFailedResult>();
+        await Assert.That(value: ((ModuleActionFailedResult)invalid).Error).IsEqualTo(expected: new InvalidPayloadError
+        {
+            FieldName = "command",
+            Reason = "A command is required."
+        });
         await Assert.ThrowsAsync<OperationCanceledException>(action: async () =>
             await module.ExecuteAsync(context: context, cancellationToken: new CancellationToken(canceled: true))
         );

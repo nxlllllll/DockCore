@@ -7,6 +7,7 @@ using DockCore.Sdk.Sdui.Attributes;
 using DockCore.Sdk.Sdui.Models;
 using DockCore.Sdk.Sdui.Nodes;
 using DockCore.Sdk.Sdui.Serialization;
+using DockCore.Sdk.Serialization;
 using DockCore.Tests.Infrastructure;
 
 namespace DockCore.Tests;
@@ -17,7 +18,7 @@ namespace DockCore.Tests;
 /// </summary>
 public sealed class SduiContractTests
 {
-    private static readonly JsonSerializerOptions SerializerOptions = SduiJsonConfigurator.CreateOptions();
+    private static readonly JsonSerializerOptions SerializerOptions = DockCoreJsonConfigurator.CreateOptions();
 
     public static IEnumerable<string> RoundTripScreenFixtures() => [
         "nodes-screen.json",
@@ -46,7 +47,7 @@ public sealed class SduiContractTests
                 .Select(selector: property => property.Name)
                 .ToList();
 
-            int discriminatorIndex = propertyNames.IndexOf(item: SduiJsonConfigurator.DiscriminatorPropertyName);
+            int discriminatorIndex = propertyNames.IndexOf(item: SduiTypeRegistry.DiscriminatorPropertyName);
             if (discriminatorIndex != -1)
                 await Assert.That(value: discriminatorIndex).IsEqualTo(expected: 0);
         }
@@ -93,7 +94,7 @@ public sealed class SduiContractTests
             foreach (JsonElement obj in EnumerateObjects(root: document.RootElement))
             {
                 bool hasDiscriminator = obj.TryGetProperty(
-                    propertyName: SduiJsonConfigurator.DiscriminatorPropertyName,
+                    propertyName: SduiTypeRegistry.DiscriminatorPropertyName,
                     value: out JsonElement typeProperty
                 );
                 if (hasDiscriminator && typeProperty.ValueKind == JsonValueKind.String)
@@ -101,9 +102,9 @@ public sealed class SduiContractTests
             }
         }
 
-        IEnumerable<JsonDerivedType> registeredTypes = SduiJsonConfigurator
+        IEnumerable<JsonDerivedType> registeredTypes = SduiTypeRegistry
             .ResolveDerivedTypes<UiNode, SduiNodeAttribute>()
-            .Concat(second: SduiJsonConfigurator.ResolveDerivedTypes<SduiAction, SduiActionAttribute>());
+            .Concat(second: SduiTypeRegistry.ResolveDerivedTypes<SduiAction, SduiActionAttribute>());
 
         foreach (JsonDerivedType derivedType in registeredTypes)
         {

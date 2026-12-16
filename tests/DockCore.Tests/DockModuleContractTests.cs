@@ -3,12 +3,13 @@ using System.Text.Json;
 using DockCore.Sdk;
 using DockCore.Sdk.Modules;
 using DockCore.Sdk.Modules.Enums;
+using DockCore.Sdk.Modules.Errors;
 using DockCore.Sdk.Modules.Models;
 using DockCore.Sdk.Modules.Results;
 using DockCore.Sdk.Modules.Routing;
 using DockCore.Sdk.Sdui.Models;
 using DockCore.Sdk.Sdui.Nodes;
-using DockCore.Sdk.Sdui.Serialization;
+using DockCore.Sdk.Serialization;
 using DockCore.Tests.Fixtures.Modules;
 
 namespace DockCore.Tests;
@@ -19,7 +20,7 @@ namespace DockCore.Tests;
 /// </summary>
 public sealed class DockModuleContractTests
 {
-    private static readonly JsonSerializerOptions SerializerOptions = SduiJsonConfigurator.CreateOptions();
+    private static readonly JsonSerializerOptions SerializerOptions = DockCoreJsonConfigurator.CreateOptions();
 
     [Test]
     public async Task SduiContract_ShouldDeriveFourPartVersionFromAssemblyMetadata()
@@ -227,8 +228,155 @@ public sealed class DockModuleContractTests
         await Assert.That(value: actionContext.ConfirmedInput).IsNull();
     }
 
+    /// <summary>Код каждой ошибки определяется её типом и попадает в JSON один раз.</summary>
     [Test]
-    public async Task ModuleActionResult_Factories_ShouldCreateDedicatedTypedResults_WithFormattedMessages()
+    public async Task ModuleErrors_ShouldSerializeOneStableCodePerType()
+    {
+        Dictionary<string, ModuleError> errors = new Dictionary<string, ModuleError>(comparer: StringComparer.Ordinal)
+        {
+            ["unknown_command"] = new UnknownCommandError { Command = "restart" },
+            ["invalid_payload"] = new InvalidPayloadError { Reason = "missing name" },
+            ["confirmation_required"] = new ConfirmationRequiredError { RequiredInput = "confirm" },
+            ["execution_failed"] = new ExecutionFailedError { Operation = "restart", Reason = "offline" },
+        };
+
+        foreach (KeyValuePair<string, ModuleError> entry in errors)
+        {
+            ModuleError error = entry.Value;
+            await Assert.That(value: error.Code).IsEqualTo(expected: entry.Key);
+            JsonElement json = JsonSerializer.SerializeToElement(value: error, options: SerializerOptions);
+            JsonProperty code = json.EnumerateObject().Single(predicate: property => property.NameEquals(text: "code"));
+            await Assert.That(value: code.Value.GetString()).IsEqualTo(expected: error.Code);
+            await Assert.That(value: json.GetProperty(propertyName: "message").GetString())
+                .IsEqualTo(expected: error.Message);
+            ModuleError? restored = json.Deserialize<ModuleError>(options: SerializerOptions);
+            await Assert.That(value: restored).IsEqualTo(expected: error);
+        }
+    }
+
+    /// <summary>Наследник стандартной ошибки сохраняет код и поля родителя.</summary>
+    [Test]
+    public async Task ModuleError_ShouldInheritCodeFromBaseType()
+    {
+        ModuleError error = new DerivedExecutionFailedError
+        {
+            Operation = "start",
+            Reason = "offline",
+            LocalDetails = "private-details",
+        };
+        await Assert.That(value: error.Code).IsEqualTo(expected: "execution_failed");
+        JsonElement json = JsonSerializer.SerializeToElement(value: error, options: SerializerOptions);
+        await Assert.That(value: json.EnumerateObject().Select(selector: property => property.Name))
+            .IsEquivalentTo(expected: ["code", "message", "operation", "reason"]);
+        await Assert.That(value: json.GetRawText()).DoesNotContain(expected: "private-details");
+        await Assert.That(value: json.Deserialize<ModuleError>(options: SerializerOptions)).IsEqualTo(
+            expected: new ExecutionFailedError { Operation = "start", Reason = "offline" }
+        );
+    }
+
+    /// <summary>Регистр входного кода не влияет на тип и канонический код ошибки.</summary>
+    [Test]
+    public async Task ModuleError_ShouldResolveUppercaseCode()
+    {
+        const string Json = """{"code":"EXECUTION_FAILED","operation":"start","reason":"offline"}""";
+        ModuleError? restored = JsonSerializer.Deserialize<ModuleError>(json: Json, options: SerializerOptions);
+        await Assert.That(value: restored).IsTypeOf<ExecutionFailedError>();
+        await Assert.That(value: restored!.Code).IsEqualTo(expected: "execution_failed");
+    }
+
+    /// <summary>Стандартные настройки .NET не дублируют сообщение ошибки.</summary>
+    [Test]
+    public async Task ModuleError_ShouldWriteMessageOnceWithDefaultOptions()
+    {
+        ModuleError error = new InvalidPayloadError { Reason = "missing name" };
+        JsonElement json = JsonSerializer.SerializeToElement(value: error);
+        int messages = json.EnumerateObject().Count(predicate: property =>
+            String.Equals(a: property.Name, b: "message", comparisonType: StringComparison.OrdinalIgnoreCase)
+        );
+        await Assert.That(value: messages).IsEqualTo(expected: 1);
+    }
+
+    /// <summary>SDK передаёт только код и публичное сообщение ошибки стороннего модуля.</summary>
+    [Test]
+    public async Task ModuleError_ShouldKeepPluginDetailsLocal()
+    {
+        ContainerNotFoundError error = new ContainerNotFoundError { ContainerId = "private-id" };
+        ModuleActionFailedResult failed = ModuleActionResult.Failure(error: error);
+        await Assert.That(value: failed.Error).IsEqualTo(expected: error);
+        await Assert.That(value: failed.Message).IsEqualTo(expected: "Container not found.");
+        string json = JsonSerializer.Serialize(value: failed, options: SerializerOptions);
+        await Assert.That(value: json).DoesNotContain(expected: "private-id");
+        await Assert.That(value: json).Contains(expected: "docker.container_not_found");
+        await Assert.That(value: json).Contains(expected: "Container not found.");
+
+        JsonElement direct = JsonSerializer.SerializeToElement<ModuleError>(value: error, options: SerializerOptions);
+        await Assert.That(value: direct.EnumerateObject().Select(selector: property => property.Name))
+            .IsEquivalentTo(expected: ["code", "message"]);
+        await Assert.That(value: direct.GetProperty(propertyName: "code").GetString()).IsEqualTo(expected: error.Code);
+        await Assert.That(value: direct.GetProperty(propertyName: "message").GetString())
+            .IsEqualTo(expected: error.Message);
+    }
+
+    /// <summary>Пустое сообщение плагина сохраняется без подстановок.</summary>
+    [Test]
+    [Arguments(values: "")]
+    [Arguments(values: "   ")]
+    public async Task ModuleError_ShouldPreserveBlankPluginMessage(string message)
+    {
+        ModuleError error = new BlankMessageError(message: message);
+        string json = JsonSerializer.Serialize(value: error, options: SerializerOptions);
+        ModuleError? restored = JsonSerializer.Deserialize<ModuleError>(json: json, options: SerializerOptions);
+        await Assert.That(value: restored!.Message).IsEqualTo(expected: message);
+    }
+
+    /// <summary>При неизвестном коде дополнительные поля не сохраняются.</summary>
+    [Test]
+    public async Task ModuleError_ShouldDiscardUnrecognizedFields()
+    {
+        const string Json = """{"details":{"id":42},"message":"Try again.","code":"future.retry"}""";
+        ModuleError? error = JsonSerializer.Deserialize<ModuleError>(json: Json, options: SerializerOptions);
+        await Assert.That(value: error).IsTypeOf<ModuleError>();
+        await Assert.That(value: error!.Code).IsEqualTo(expected: "future.retry");
+        await Assert.That(value: error.Message).IsEqualTo(expected: "Try again.");
+        string serialized = JsonSerializer.Serialize(value: error, options: SerializerOptions);
+        await Assert.That(value: serialized).DoesNotContain(expected: "details");
+    }
+
+    /// <summary>Некорректный JSON не принимается за ошибку с неизвестным кодом.</summary>
+    [Test]
+    [Arguments(values: "[]")]
+    [Arguments(values: """{"message":"Try again."}""")]
+    [Arguments(values: """{"Code":"future.retry","message":"Try again."}""")]
+    [Arguments(values: """{"code":42,"message":"Try again."}""")]
+    [Arguments(values: """{"code":"","message":"Try again."}""")]
+    [Arguments(values: """{"code":"   ","message":"Try again."}""")]
+    [Arguments(values: """{"code":"future.retry"}""")]
+    [Arguments(values: """{"code":"future.retry","message":null}""")]
+    [Arguments(values: """{"code":"future.retry","message":42}""")]
+    [Arguments(values: """{"code":"confirmation_required","requiredInput":null}""")]
+    [Arguments(values: """{"code":"invalid_payload","reason":null}""")]
+    [Arguments(values: """{"code":"execution_failed","message":"Missing fields."}""")]
+    public void ModuleError_ShouldRejectMalformedError(string json)
+    {
+        Assert.Throws<JsonException>(action: () =>
+            _ = JsonSerializer.Deserialize<ModuleError>(json: json, options: SerializerOptions)
+        );
+    }
+
+    /// <summary>При чтении JSON сохраняется исключение из свойства RequiredInput.</summary>
+    [Test]
+    [Arguments(values: """{"code":"confirmation_required","requiredInput":""}""")]
+    [Arguments(values: """{"code":"confirmation_required","requiredInput":"   "}""")]
+    public void ModuleError_ShouldRejectBlankConfirmationInput(string json)
+    {
+        Assert.Throws<ArgumentException>(action: () =>
+            _ = JsonSerializer.Deserialize<ModuleError>(json: json, options: SerializerOptions)
+        );
+    }
+
+    /// <summary>Успех сохраняет исходный экран и сообщение.</summary>
+    [Test]
+    public async Task ModuleActionResult_Success_ShouldReturnScreenAndMessage()
     {
         SduiScreen screen = new SduiScreen
         {
@@ -240,46 +388,80 @@ public sealed class DockModuleContractTests
         ModuleActionSuccessResult success = ModuleActionResult.Success(screen: screen, message: "Done");
         await Assert.That(value: ReferenceEquals(objA: success.Screen, objB: screen)).IsTrue();
         await Assert.That(value: success.Message).IsEqualTo(expected: "Done");
+    }
 
-        UnknownCommandResult unknownNoModule = ModuleActionResult.UnknownCommand(command: "foo.bar");
-        await Assert.That(value: unknownNoModule.ErrorCode).IsEqualTo(expected: ModuleErrorCode.UnknownCommand);
-        await Assert.That(value: unknownNoModule.Command).IsEqualTo(expected: "foo.bar");
+    /// <summary>Ошибка сохраняет команду и идентификатор модуля, если он задан.</summary>
+    [Test]
+    public async Task UnknownCommand_ShouldPreserveCommandAndOptionalModule()
+    {
+        ModuleActionFailedResult unknownNoModule = ModuleActionResult.UnknownCommand(command: "foo.bar");
+        await Assert.That(value: unknownNoModule.Error).IsEqualTo(
+            expected: new UnknownCommandError { Command = "foo.bar" }
+        );
         await Assert.That(value: unknownNoModule.Message)
             .IsEqualTo(expected: "Command 'foo.bar' is not supported by this module.");
 
-        UnknownCommandResult unknownWithModule = ModuleActionResult.UnknownCommand(
+        ModuleActionFailedResult unknownWithModule = ModuleActionResult.UnknownCommand(
             command: "foo.bar",
             moduleId: "docker.compose"
         );
+        await Assert.That(value: unknownWithModule.Error).IsEqualTo(
+            expected: new UnknownCommandError { Command = "foo.bar", ModuleId = "docker.compose" }
+        );
         await Assert.That(value: unknownWithModule.Message)
             .IsEqualTo(expected: "Command 'foo.bar' is not supported by module 'docker.compose'.");
+    }
 
-        InvalidPayloadResult invalidNoField = ModuleActionResult.InvalidPayload(reason: "body is required");
-        await Assert.That(value: invalidNoField.ErrorCode).IsEqualTo(expected: ModuleErrorCode.InvalidPayload);
-        await Assert.That(value: invalidNoField.FieldName).IsNull();
+    /// <summary>Ошибка сохраняет причину отклонения и имя поля.</summary>
+    [Test]
+    public async Task InvalidPayload_ShouldPreserveReasonAndOptionalField()
+    {
+        ModuleActionFailedResult invalidNoField = ModuleActionResult.InvalidPayload(reason: "body is required");
+        await Assert.That(value: invalidNoField.Error).IsEqualTo(
+            expected: new InvalidPayloadError { Reason = "body is required" }
+        );
         await Assert.That(value: invalidNoField.Message).IsEqualTo(expected: "Invalid payload: body is required");
 
-        InvalidPayloadResult invalidField = ModuleActionResult.InvalidPayload(
+        ModuleActionFailedResult invalidField = ModuleActionResult.InvalidPayload(
             reason: "must be positive",
             fieldName: "timeoutSeconds"
         );
-        await Assert.That(value: invalidField.ErrorCode).IsEqualTo(expected: ModuleErrorCode.InvalidPayload);
-        await Assert.That(value: invalidField.FieldName).IsEqualTo(expected: "timeoutSeconds");
+        await Assert.That(value: invalidField.Error).IsEqualTo(
+            expected: new InvalidPayloadError { FieldName = "timeoutSeconds", Reason = "must be positive" }
+        );
         await Assert.That(value: invalidField.Message)
             .IsEqualTo(expected: "Invalid payload field 'timeoutSeconds': must be positive");
+    }
 
-        ConfirmationRequiredResult confirmMissing = ModuleActionResult.ConfirmationRequired(requiredInput: "prod");
-        await Assert.That(value: confirmMissing.ErrorCode).IsEqualTo(expected: ModuleErrorCode.ConfirmationRequired);
+    /// <summary>В JSON попадает только ожидаемое подтверждение.</summary>
+    [Test]
+    public async Task ConfirmationRequired_ShouldKeepProvidedInputLocal()
+    {
+        ModuleActionFailedResult confirmMissing = ModuleActionResult.ConfirmationRequired(requiredInput: "prod");
+        await Assert.That(value: confirmMissing.Error).IsEqualTo(
+            expected: new ConfirmationRequiredError { RequiredInput = "prod" }
+        );
         await Assert.That(value: confirmMissing.Message)
             .IsEqualTo(expected: "Confirmation is required: enter 'prod'.");
 
-        ConfirmationRequiredResult confirmMismatch = ModuleActionResult.ConfirmationRequired(
+        ModuleActionFailedResult confirmMismatch = ModuleActionResult.ConfirmationRequired(
             requiredInput: "prod",
             providedInput: "dev"
         );
+        await Assert.That(value: confirmMismatch.Error).IsEqualTo(expected: confirmMissing.Error);
         await Assert.That(value: confirmMismatch.Message)
             .IsEqualTo(expected: "Confirmation mismatch: expected 'prod', got 'dev'.");
 
+        string json = JsonSerializer.Serialize(value: confirmMismatch, options: SerializerOptions);
+        await Assert.That(value: json).Contains(expected: "\"requiredInput\":\"prod\"");
+        await Assert.That(value: json).DoesNotContain(expected: "dev");
+        await Assert.That(value: json).DoesNotContain(expected: "providedInput");
+    }
+
+    /// <summary>Сведения об операции сериализуются без исходного исключения.</summary>
+    [Test]
+    public async Task ExecutionFailed_ShouldKeepExceptionLocal()
+    {
         Exception caughtCause;
         try
         {
@@ -290,36 +472,69 @@ public sealed class DockModuleContractTests
             caughtCause = ex;
         }
 
-        ExecutionFailedResult failed = ModuleActionResult.ExecutionFailed(
+        ModuleActionFailedResult failed = ModuleActionResult.ExecutionFailed(
             operation: "docker.restart",
             reason: "daemon unreachable",
             exception: caughtCause
         );
-        await Assert.That(value: failed.ErrorCode).IsEqualTo(expected: ModuleErrorCode.ExecutionFailed);
-        await Assert.That(value: failed.Operation).IsEqualTo(expected: "docker.restart");
+        await Assert.That(value: failed.Error).IsEqualTo(
+            expected: new ExecutionFailedError { Operation = "docker.restart", Reason = "daemon unreachable" }
+        );
         await Assert.That(value: ReferenceEquals(objA: failed.Exception, objB: caughtCause)).IsTrue();
         await Assert.That(value: failed.Message)
             .IsEqualTo(expected: "Operation 'docker.restart' failed: daemon unreachable");
 
         string failedJson = JsonSerializer.Serialize(value: failed, options: SerializerOptions);
+        await Assert.That(value: failedJson).Contains(expected: "\"operation\":\"docker.restart\"");
+        await Assert.That(value: failedJson).Contains(expected: "\"reason\":\"daemon unreachable\"");
         await Assert.That(value: failedJson).DoesNotContain(expected: "exception");
         await Assert.That(value: failedJson).DoesNotContain(expected: "Internal socket secret path");
+    }
+
+    /// <summary>Пустой текст нельзя использовать для подтверждения команды.</summary>
+    [Test]
+    [Arguments(values: "")]
+    [Arguments(values: "   ")]
+    public void ConfirmationRequired_ShouldRejectBlankInput(string input)
+    {
+        Assert.Throws<ArgumentException>(action: () => _ = new ConfirmationRequiredError { RequiredInput = input });
+        Assert.Throws<ArgumentException>(action: () =>
+            _ = ModuleActionResult.ConfirmationRequired(requiredInput: input)
+        );
+        Assert.Throws<ArgumentException>(action: () =>
+            _ = ModuleActionResult.Failure(error: new ConfirmationRequiredError { RequiredInput = input })
+        );
+    }
+
+    /// <summary>Фабрики сохраняют пустой текст команды, операции и причины.</summary>
+    [Test]
+    [Arguments(values: "")]
+    [Arguments(values: "   ")]
+    public async Task ModuleActionResult_ShouldPreserveBlankText(string text)
+    {
+        await Assert.That(value: ModuleActionResult.UnknownCommand(command: text).Error)
+            .IsEqualTo(expected: new UnknownCommandError { Command = text });
+        await Assert.That(value: ModuleActionResult.InvalidPayload(reason: text).Error)
+            .IsEqualTo(expected: new InvalidPayloadError { Reason = text });
+        await Assert.That(value: ModuleActionResult.ExecutionFailed(operation: text, reason: text).Error)
+            .IsEqualTo(expected: new ExecutionFailedError { Operation = text, Reason = text });
     }
 
     [Test]
     public void ModuleActionResult_Factories_ShouldGuardAgainstInvalidArguments()
     {
+        Assert.Throws<ArgumentNullException>(action: () => _ = ModuleActionResult.Failure(error: null!));
         Assert.Throws<ArgumentNullException>(action: () => _ = ModuleActionResult.Success(screen: null!));
-        Assert.Throws<ArgumentException>(action: () => _ = ModuleActionResult.UnknownCommand(command: " "));
-        Assert.Throws<ArgumentException>(action: () => _ = ModuleActionResult.InvalidPayload(reason: " "));
-        Assert.Throws<ArgumentException>(action: () =>
-            _ = ModuleActionResult.ConfirmationRequired(requiredInput: " ")
+        Assert.Throws<ArgumentNullException>(action: () => _ = ModuleActionResult.UnknownCommand(command: null!));
+        Assert.Throws<ArgumentNullException>(action: () => _ = ModuleActionResult.InvalidPayload(reason: null!));
+        Assert.Throws<ArgumentNullException>(action: () =>
+            _ = ModuleActionResult.ConfirmationRequired(requiredInput: null!)
         );
-        Assert.Throws<ArgumentException>(action: () =>
-            _ = ModuleActionResult.ExecutionFailed(operation: " ", reason: "failed")
+        Assert.Throws<ArgumentNullException>(action: () =>
+            _ = ModuleActionResult.ExecutionFailed(operation: null!, reason: "failed")
         );
-        Assert.Throws<ArgumentException>(action: () =>
-            _ = ModuleActionResult.ExecutionFailed(operation: "op", reason: " ")
+        Assert.Throws<ArgumentNullException>(action: () =>
+            _ = ModuleActionResult.ExecutionFailed(operation: "op", reason: null!)
         );
     }
 
@@ -360,7 +575,7 @@ public sealed class DockModuleContractTests
             },
             cancellationToken: CancellationToken.None
         );
-        await Assert.That(value: actionResult).IsTypeOf<UnknownCommandResult>();
+        await Assert.That(value: actionResult is ModuleActionFailedResult { Error: UnknownCommandError }).IsTrue();
 
         await module.DisposeAsync();
         await Assert.That(value: concreteModule.IsDisposed).IsTrue();

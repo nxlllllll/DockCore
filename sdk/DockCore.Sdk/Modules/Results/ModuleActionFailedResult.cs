@@ -1,18 +1,29 @@
-using DockCore.Sdk.Modules.Enums;
+using System.Text.Json.Serialization;
+using DockCore.Sdk.Modules.Errors;
 
 namespace DockCore.Sdk.Modules.Results;
 
-/// <summary>
-/// Базовый ошибочный результат выполнения команды модуля с типизированным кодом
-/// и структурированным описанием причины.
-/// </summary>
-public abstract class ModuleActionFailedResult : ModuleActionResult
+/// <summary>Ошибка команды и локальные сведения для диагностики.</summary>
+public sealed class ModuleActionFailedResult : ModuleActionResult
 {
-    private protected ModuleActionFailedResult() { }
+    internal ModuleActionFailedResult(
+        ModuleError error,
+        string? message = null,
+        Exception? exception = null)
+    {
+        Error = error;
+        Message = message ?? error.Message;
+        Exception = exception;
+    }
 
-    /// <summary>Типизированный код причины ошибки.</summary>
-    public abstract ModuleErrorCode ErrorCode { get; }
+    /// <summary>Типизированная причина отказа.</summary>
+    public ModuleError Error { get; }
 
-    /// <summary>Сформированное читаемое описание ошибки.</summary>
-    public abstract string Message { get; }
+    /// <summary>Сообщение для локальной диагностики.</summary>
+    [JsonIgnore]
+    public string Message { get; }
+
+    /// <summary>Исходное исключение, если операция завершилась сбоем.</summary>
+    [JsonIgnore]
+    public Exception? Exception { get; }
 }

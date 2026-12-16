@@ -18,8 +18,8 @@ internal sealed class SduiTypeInfoResolver : IJsonTypeInfoResolver
     private static readonly FrozenDictionary<Type, IReadOnlyList<JsonDerivedType>> Registry =
         new Dictionary<Type, IReadOnlyList<JsonDerivedType>>
         {
-            [typeof(UiNode)] = SduiJsonConfigurator.ResolveDerivedTypes<UiNode, SduiNodeAttribute>(),
-            [typeof(SduiAction)] = SduiJsonConfigurator.ResolveDerivedTypes<SduiAction, SduiActionAttribute>(),
+            [typeof(UiNode)] = SduiTypeRegistry.ResolveDerivedTypes<UiNode, SduiNodeAttribute>(),
+            [typeof(SduiAction)] = SduiTypeRegistry.ResolveDerivedTypes<SduiAction, SduiActionAttribute>(),
         }.ToFrozenDictionary();
 
     private static readonly DefaultJsonTypeInfoResolver BaseResolver = new DefaultJsonTypeInfoResolver
@@ -47,7 +47,7 @@ internal sealed class SduiTypeInfoResolver : IJsonTypeInfoResolver
 
         JsonPolymorphismOptions polymorphismOptions = new JsonPolymorphismOptions
         {
-            TypeDiscriminatorPropertyName = SduiJsonConfigurator.DiscriminatorPropertyName,
+            TypeDiscriminatorPropertyName = SduiTypeRegistry.DiscriminatorPropertyName,
             IgnoreUnrecognizedTypeDiscriminators = false,
             UnknownDerivedTypeHandling = JsonUnknownDerivedTypeHandling.FailSerialization,
         };

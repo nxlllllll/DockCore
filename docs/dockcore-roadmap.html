@@ -558,11 +558,11 @@
           а телефон рисует интерфейс и исполняет команды — от базовой диагностики до контроля <code>docker compose</code> и алертов с починкой в 1 тап.
         </p>
         <p>
-          <strong>Главный принцип старта:</strong> сначала строим тонкий, чистый <strong>Core (22 задачи)</strong> без лишней специфики —
+          <strong>Главный принцип старта:</strong> сначала строим тонкий, чистый <strong>Core (23 задачи)</strong> без лишней специфики —
           чтобы увидеть ПК, модули и отклик кнопки на реальном телефоне, и только потом наращиваем внешние плагины, микросервисы и Docker Watchdog.
         </p>
         <div class="hero-cta">
-          <a class="btn primary" href="#checklist">Открыть чек-лист (57 задач)</a>
+          <a class="btn primary" href="#checklist">Открыть чек-лист (59 задач)</a>
           <a class="btn" href="#sdui-contract">Контракт SDUI v1</a>
           <a class="btn" href="#cicd">GitLab CI &amp; Release на master</a>
         </div>
@@ -587,10 +587,10 @@
   <div class="layout">
     <aside class="sidebar">
       <div class="side-progress">
-        <div class="row"><span>Всего задач</span><strong id="side-all">0 / 57</strong></div>
-        <progress id="side-all-bar" value="0" max="57"></progress>
-        <div class="row" style="margin-top:9px"><span>До Core MVP</span><strong id="side-mvp">0 / 22</strong></div>
-        <progress id="side-mvp-bar" value="0" max="22"></progress>
+        <div class="row"><span>Всего задач</span><strong id="side-all">0 / 59</strong></div>
+        <progress id="side-all-bar" value="0" max="59"></progress>
+        <div class="row" style="margin-top:9px"><span>До Core MVP</span><strong id="side-mvp">0 / 23</strong></div>
+        <progress id="side-mvp-bar" value="0" max="23"></progress>
       </div>
 
       <div class="side-group">Архитектура</div>
@@ -749,7 +749,7 @@
         <h2>4. Контракт SDUI v1: авторегистрация в C# ↔ <code>sealed interface</code> в Kotlin</h2>
         <p>
           Атрибут <code>[SduiNode("...")]</code> вешается прямо на конкретный тип ноды (никакой простыни <code>[JsonDerivedType]</code> на родителе).
-          <code>SduiJsonConfigurator</code> сканирует <strong>ровно одну сборку</strong> — <code>typeof(UiNode).Assembly</code> — и падает на старте, если забыт атрибут или есть дубликат имени.
+          <code>SduiTypeRegistry</code> сканирует <strong>ровно одну сборку</strong> — <code>typeof(UiNode).Assembly</code> — и падает на старте, если забыт атрибут или есть дубликат имени.
         </p>
 
         <div class="grid-2">
@@ -934,17 +934,17 @@ sealed interface UiNode {
       <!-- 8. Interactive Checklist -->
       <section class="section" id="checklist">
         <h2>8. Рабочий чек-лист реализации</h2>
-        <p>Иди сверху вниз. Отметки автоматически сохраняются в браузере. На Фазе 0–1 (22 задачи) ты получаешь полностью живой Core на телефоне.</p>
+        <p>Иди сверху вниз. Отметки автоматически сохраняются в браузере. На Фазе 0–1 (23 задачи) ты получаешь полностью живой Core на телефоне.</p>
 
         <div class="workbar">
           <div class="rollup">
             <div class="rollup-item">
-              <div class="head"><span>Весь проект</span><strong id="all-count">0 / 57</strong></div>
-              <progress id="all-bar" value="0" max="57"></progress>
+              <div class="head"><span>Весь проект</span><strong id="all-count">0 / 59</strong></div>
+              <progress id="all-bar" value="0" max="59"></progress>
             </div>
             <div class="rollup-item">
-              <div class="head"><span>До Core MVP (Фазы 0–1)</span><strong id="mvp-count">0 / 22</strong></div>
-              <progress id="mvp-bar" value="0" max="22"></progress>
+              <div class="head"><span>До Core MVP (Фазы 0–1)</span><strong id="mvp-count">0 / 23</strong></div>
+              <progress id="mvp-bar" value="0" max="23"></progress>
             </div>
           </div>
 
@@ -982,7 +982,7 @@ sealed interface UiNode {
           </div>
 
           <div class="work-meta">
-            <span id="visible-count">Показано задач: 57</span>
+            <span id="visible-count">Показано задач: 59</span>
             <button type="button" class="link-btn" id="clear-filters" hidden>Сбросить фильтры</button>
           </div>
 
@@ -1064,7 +1064,7 @@ sealed interface UiNode {
     document.querySelectorAll("[data-demo]").forEach(b => b.addEventListener("click", () => setDemo(b.dataset.demo)));
     setDemo("nodes");
 
-    // ---------- Roadmap Data (57 tasks across 5 phases) ----------
+    // ---------- Roadmap Data (59 tasks across 5 phases) ----------
     const PHASES = [
       {
         id: "0",
@@ -1086,7 +1086,7 @@ sealed interface UiNode {
       },
       {
         id: "1",
-        kicker: "До Core MVP · 14 задач",
+        kicker: "До Core MVP · 15 задач",
         name: "Core (Walking Skeleton): ПК ↔ Control Plane ↔ Android на SDUI",
         goal: "Открыть на телефоне свой ПК и увидеть в CoreDiagnostics краткую сводку об устройстве и запущенном агенте.",
         mvp: true,
@@ -1094,12 +1094,13 @@ sealed interface UiNode {
         tasks: [
           { id: "01.01", area: "Contract", title: "Зафиксируй дизайн-систему (Figma) и golden-файлы SDUI контракта v1", where: "contracts/sdui/v1/*.json · contracts/sdui/v1/SPEC.md", desc: "Зафиксируй Graphite Tonal дизайн-систему в Figma (Dark/Light токены + SDUI Kit), таблицу SPEC.md и эталонные JSON: nodes-screen.json, diagnostics-screen.json (CoreDiagnostics), module-screen.json (System), incident-screen.json (Docker + confirmation), unknown-node-fallback.json и action-request.json.", proof: "Все JSON валидны, структура полей (camelCase, дискриминатор 'type' первым полем) и 10 v1-нод согласованы." },
           { id: "01.02", area: "Contract", title: "Опиши модели UiNode и [SduiNode] в DockCore.Sdk", where: "sdk/DockCore.Sdk/Sdui/", desc: "Реализуй базовый abstract record UiNode, атрибут [SduiNode(string typeName)], 10 v1-нод (Column, Row, Card, Text, Badge, Button, Divider, KeyValue, MetricBar, ListRow), общие модели (SduiIcon, SduiBadge, SduiMenuItem, SduiConfirmation), SduiScreen и SduiAction (navigate / invoke / copy / refresh / open_url).", proof: "Код чистый, на родительском UiNode нет ни одного [JsonDerivedType]." },
-          { id: "01.03", area: "Contract", title: "Сделай SduiJsonConfigurator + архитектурные и контрактные тесты", where: "sdk/DockCore.Sdk/Sdui/Serialization/SduiJsonConfigurator.cs · tests/DockCore.Tests/", desc: "Реализуй регистрацию всех наследников UiNode из typeof(UiNode).Assembly через DefaultJsonTypeInfoResolver.Modifiers с fail-fast проверкой дубликатов. Напиши NetArchTest-правило и контрактный тест, десериализующий все JSON из contracts/sdui/v1/.", proof: "TUnit-тесты проверяют уникальность [SduiNode] и round-trip сериализацию всех golden-файлов." },
+          { id: "01.03", area: "Contract", title: "Сделай DockCoreJsonConfigurator + архитектурные и контрактные тесты", where: "sdk/DockCore.Sdk/Serialization/DockCoreJsonConfigurator.cs · sdk/DockCore.Sdk/Sdui/Serialization/SduiTypeRegistry.cs · tests/DockCore.Tests/", desc: "Реализуй регистрацию всех наследников UiNode из typeof(UiNode).Assembly через DefaultJsonTypeInfoResolver.Modifiers с fail-fast проверкой дубликатов. Напиши NetArchTest-правило и контрактный тест, десериализующий все JSON из contracts/sdui/v1/.", proof: "TUnit-тесты проверяют уникальность [SduiNode] и round-trip сериализацию всех golden-файлов." },
           { id: "01.04", area: "Agent", title: "Определи контракт плагина IDockModule в DockCore.Sdk", where: "sdk/DockCore.Sdk/Modules/", desc: "Опиши IDockModule (ModuleManifest Manifest, ValueTask InitializeAsync(...), Task<SduiScreen> RenderAsync(...), Task<ModuleActionResult> ExecuteAsync(...)), а также маршрутизацию ModuleRoute и типизированные результаты команд.", proof: "DockCore.Sdk не имеет внешних зависимостей кроме стандартных пакетов .NET." },
           { id: "01.05", area: "Agent", title: "Реализуй встроенный модуль CoreDiagnosticsModule", where: "agent/DockCore.Agent/Modules/CoreDiagnosticsModule.cs", desc: "Покажи три карточки. Device содержит сведения об ОС, доступных процессорах, времени и локали. DockCore Agent показывает версии, сборку, SHA, аптайм и права. Runtime показывает среду .NET, архитектуру процесса и GC.", proof: "Структура соответствует diagnostics-screen.json. На экране нет меню, действий и копируемых полей. Модуль отклоняет команды." },
-          { id: "01.06", area: "Agent", title: "Собери DockCore.Agent с SignalR-клиентом", where: "agent/DockCore.Agent/ · shared/DockCore.Shared/", desc: "Опиши транспортные DTO обмена между агентом и хабом в DockCore.Shared и подключи Microsoft.AspNetCore.SignalR.Client с WithAutomaticReconnect(). При подключении агент отправляет RegisterNode(NodeInfo, modules[]). Зарегистрируй обработчики GetModuleScreen и ExecuteAction с возвратом результата через SignalR Client Results. Перед вызовом модуля агент проверяет NodeId. После переподключения повторно регистрируй узел для обновления статуса соединения.", proof: "Агент подключается к локальному API, переживает перезапуск сервера и автоматически перерегистрируется. Запросы для чужого узла отклоняются до вызова модуля." },
+          { id: "01.05a", area: "Contract", title: "Выдели типизированные ошибки модулей", where: "sdk/DockCore.Sdk/ · tests/DockCore.Tests/", desc: "Оставь два результата команды. В ModuleActionFailedResult передавай стандартную или пользовательскую ошибку ModuleError. Задавай код атрибутом ErrorCode на типе ошибки. Сохрани фабрики и отдели локальную диагностику от данных ошибки.", proof: "Тесты проверяют уникальность кодов, восстановление известных типов, отбрасывание лишних полей неизвестной ошибки и отсутствие исключения и введённого подтверждения в JSON." },
+          { id: "01.06", area: "Agent", title: "Собери DockCore.Agent с SignalR-клиентом", where: "agent/DockCore.Agent/ · shared/DockCore.Shared/", desc: "Опиши транспортные DTO обмена между агентом и хабом в DockCore.Shared и подключи Microsoft.AspNetCore.SignalR.Client с WithAutomaticReconnect(). При подключении агент отправляет RegisterNode(RegisterNodeRequest) с NodeInfo и списком ModuleManifest. Для плоских ответов используй type и code. При неизвестном type выбрасывай UnknownResponseTypeException с полученным значением. Для type=error с неизвестным code возвращай базовую ошибку только с code и message. Зарегистрируй обработчики GetModuleScreen и ExecuteAction с возвратом результата через SignalR Client Results. Перед вызовом модуля агент проверяет NodeId. После переподключения повторно регистрируй узел для обновления статуса соединения.", proof: "Агент подключается к локальному API, переживает перезапуск сервера и автоматически перерегистрируется. Запросы для чужого узла отклоняются до вызова модуля. Тесты различают неизвестный type, неизвестный code и повреждённый ответ." },
           { id: "01.07", area: "Backend", title: "Реализуй AgentHub и in-memory реестр узлов в ControlPlane.Api", where: "backend/DockCore.ControlPlane.Api/Hubs/", desc: "Создай SignalR Hub /hubs/agent и потокобезопасный INodeRegistry (ConcurrentDictionary на Фазу 1). Вызывай агента через Clients.Client(connId).InvokeAsync с таймаутом и обработкой оффлайна. На стороне Control Plane измеряй RTT существующих вызовов SignalR от отправки запроса до ответа агента. Храни последнее успешное измерение для каждого подключения узла.", proof: "В логах API видны подключение узла, список модулей и переход в offline при Ctrl+C. Задержка ответа агента увеличивает время вызова. Таймаут не считается успешным ответом." },
-          { id: "01.08", area: "Backend", title: "Добавь SDUI HTTP-эндпоинты и OpenAPI 3.2 / Scalar", where: "backend/DockCore.ControlPlane.Api/Endpoints/", desc: "Реализуй Minimal API: GET /api/sdui/nodes (список ПК), GET /api/sdui/nodes/{nodeId} (модули ПК), GET /api/sdui/nodes/{nodeId}/modules/{moduleId} (экран от агента) и POST /api/sdui/actions (выполнение команды). На экране узла покажи статус соединения и RTT при наличии измерения для текущего подключения. Экран модуля передавай без изменений. Настрой SduiJsonConfigurator в HttpJsonOptions.", proof: "Через Scalar можно получить список ПК и открыть сводку CoreDiagnostics. RTT виден на экране узла после успешного вызова. POST для неизвестной команды возвращает ошибку." },
+          { id: "01.08", area: "Backend", title: "Добавь SDUI HTTP-эндпоинты и OpenAPI 3.2 / Scalar", where: "backend/DockCore.ControlPlane.Api/Endpoints/", desc: "Реализуй Minimal API: GET /api/sdui/nodes (список ПК), GET /api/sdui/nodes/{nodeId} (модули ПК), GET /api/sdui/nodes/{nodeId}/modules/{moduleId} (экран от агента) и POST /api/sdui/actions (выполнение команды). На экране узла покажи статус соединения и RTT при наличии измерения для текущего подключения. Экран модуля передавай без изменений. Настрой DockCoreJsonConfigurator в HttpJsonOptions.", proof: "Через Scalar можно получить список ПК и открыть сводку CoreDiagnostics. RTT виден на экране узла после успешного вызова. POST для неизвестной команды возвращает ошибку." },
           { id: "01.09", area: "Android", title: "Реализуй UiNode и полиморфный парсер в :core-sdui", where: "android/core-sdui/src/main/java/com/dev/dockcore/sdui/model/", desc: "Опиши sealed interface UiNode (10 v1-нод) с @SerialName, SduiScreen, SduiAction (navigate / invoke / copy / refresh / open_url), SduiIcon, SduiConfirmation и кастомный fallback-десериализатор: если с сервера прилетел неизвестный 'type', парсер возвращает UiNode.Unknown вместо краша.", proof: "Компилируется :core-sdui без предупреждений." },
           { id: "01.10", area: "Android", title: "Напиши Kotlin-контрактные тесты по contracts/sdui/v1/", where: "android/core-sdui/src/test/", desc: "Подключи папку ../contracts/sdui/v1/ в unit-тесты Gradle. Проверь, что все golden-файлы парсятся без ошибок, а unknown-node-fallback.json корректно даёт UiNode.Unknown.", proof: ".\\gradlew.bat :core-sdui:testDebugUnitTest проходит зелёным на тех же JSON, что и C#." },
           { id: "01.11", area: "Android", title: "Настрой Koin DI и сетевой клиент на Ktor Client", where: "android/app/src/main/java/com/dev/dockcore/data/", desc: "Создай Koin-модуль (аналог AddSingleton/AddScoped в C#), настрой Ktor HttpClient с Json + baseUrl (для эмулятора http://10.0.2.2:5000, для реального телефона — настраиваемый URL в Debug). Оберни сетевые ошибки в AppResult.", proof: "Unit-тест с Ktor MockEngine проверяет парсинг экрана и обработку 500/таймаута." },
@@ -1110,12 +1111,13 @@ sealed interface UiNode {
       },
       {
         id: "2",
-        kicker: "После MVP · 13 задач",
+        kicker: "После MVP · 14 задач",
         name: "Аккаунты, QR-привязка ПК, SSE Live-updates и внешние плагины",
         goal: "Превратить Core в реальную многопользовательскую систему с привязкой машин по QR, живыми обновлениями и загрузкой внешних DLL-плагинов без пересборки агента.",
         mvp: false,
         open: false,
         tasks: [
+          { id: "02.00", area: "Contract", title: "Проверь исключения после Core MVP", where: "sdk/ · shared/ · agent/ · backend/ · tests/", desc: "Проверь места выброса и обработки исключений. Введи предметные типы там, где вызывающему коду нужны отдельная обработка или дополнительные данные. Сохрани стандартные проверки аргументов и отмену операций.", proof: "Для каждого изменения тест подтверждает тип, доступный контекст и отсутствие утечек диагностических данных в ответах." },
           { id: "02.01", area: "Backend", title: "Подключи PostgreSQL и DockCore.Migrator на DbUp", where: "backend/DockCore.Migrator/Migrations/V001__init.sql", desc: "Добавь DbUp и первые чистые SQL-миграции: таблицы users, refresh_tokens, nodes, pairing_codes. Включи запуск мигратора в compose.dev.yaml.", proof: "Миграции идемпотентно накатываются на чистый PostgreSQL и проходят интеграционный тест в Testcontainers." },
           { id: "02.02", area: "Backend", title: "Добавь JWT-аутентификацию и изоляцию узлов по UserId", where: "backend/DockCore.ControlPlane.Api/Auth/", desc: "Реализуй регистрацию/логин (access + refresh JWT). Вся выборка узлов и проброс команд проверяют, что nodeId принадлежит текущему пользователю.", proof: "Интеграционный тест подтверждает: пользователь A получает 403/404 при попытке дёрнуть ПК пользователя B." },
           { id: "02.03", area: "Agent", title: "Реализуй Device Pairing (QR-код в консоли агента)", where: "agent/DockCore.Agent/Pairing/ · backend/Endpoints/PairingEndpoints.cs", desc: "Если у агента нет сохранённого nodeToken, он запрашивает у API одноразовый pairingCode (TTL 5 мин) и печатает в консоли короткий код + ASCII QR. После подтверждения с телефона агент получает постоянный nodeToken и подключается к SignalR.", proof: "Новый агент привязывается к аккаунту без ручного копирования длинных секретов." },
@@ -1130,8 +1132,8 @@ sealed interface UiNode {
           {
             id: "02.12", area: "Agent", title: "Выдели ICommandModule и добавь маршрутизацию команд",
             where: "sdk/DockCore.Sdk/Modules/ · agent/DockCore.Agent/ · modules/ · tests/DockCore.Tests/ · docs/DECISIONS.md",
-            desc: "Обнови ADR-008. Перенеси ExecuteAsync с прежней сигнатурой из IDockModule в ICommandModule : IDockModule. Удали заглушку из CoreDiagnosticsModule. При отправке команды агент проверяет, реализует ли найденный модуль ICommandModule. Для модулей без команд возвращай UnknownCommandResult. Разреши прямую реализацию интерфейса и добавь необязательный базовый класс CommandModule : ICommandModule с регистрацией обработчиков через MapCommand. Для многоэкранных модулей предусмотри выбор экрана по ModuleRoute. Обнови модули, тесты и проверку совместимости с прежней версией SDK.",
-            proof: "CoreDiagnostics сохраняет прежний экран без ExecuteAsync. Тесты проверяют оба вида модулей, передачу контекста и CancellationToken, выбор обработчика по точному имени, изоляцию одинаковых имён в разных модулях и UnknownCommandResult для неизвестной команды. Повторная регистрация команды отклоняется при инициализации."
+            desc: "Обнови ADR-008. Перенеси ExecuteAsync с прежней сигнатурой из IDockModule в ICommandModule : IDockModule. Удали заглушку из CoreDiagnosticsModule. При отправке команды агент проверяет, реализует ли найденный модуль ICommandModule. Для модулей без команд возвращай ModuleActionFailedResult с UnknownCommandError. Разреши прямую реализацию интерфейса и добавь необязательный базовый класс CommandModule : ICommandModule с регистрацией обработчиков через MapCommand. Для многоэкранных модулей предусмотри выбор экрана по ModuleRoute. Обнови модули, тесты и проверку совместимости с прежней версией SDK.",
+            proof: "CoreDiagnostics сохраняет прежний экран без ExecuteAsync. Тесты проверяют оба вида модулей, передачу контекста и CancellationToken, выбор обработчика по точному имени, изоляцию одинаковых имён в разных модулях и ModuleActionFailedResult с UnknownCommandError для неизвестной команды. Повторная регистрация команды отклоняется при инициализации."
           },
           {
             id: "02.13", area: "Contract", title: "Проверь декларативные шаблоны SDUI на двух модулях",
@@ -1201,6 +1203,7 @@ sealed interface UiNode {
       "01.03",
       "01.04",
       "01.05",
+      "01.05a",
       "01.09",
       "01.10",
     ];

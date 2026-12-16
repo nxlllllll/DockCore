@@ -1,3 +1,4 @@
+using DockCore.Sdk.Modules.Errors;
 using DockCore.Sdk.Sdui.Models;
 
 namespace DockCore.Sdk.Modules.Results;
@@ -24,57 +25,54 @@ public abstract class ModuleActionResult
     }
 
     /// <summary>Создаёт ошибку неподдерживаемой команды модуля.</summary>
-    public static UnknownCommandResult UnknownCommand(string command, string? moduleId = null)
+    public static ModuleActionFailedResult UnknownCommand(string command, string? moduleId = null)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(argument: command);
+        ArgumentNullException.ThrowIfNull(argument: command);
 
-        return new UnknownCommandResult
-        {
-            Command = command,
-            ModuleId = moduleId,
-        };
+        return Failure(error: new UnknownCommandError { Command = command, ModuleId = moduleId });
     }
 
     /// <summary>Создаёт ошибку некорректного payload команды.</summary>
-    public static InvalidPayloadResult InvalidPayload(string reason, string? fieldName = null)
+    public static ModuleActionFailedResult InvalidPayload(string reason, string? fieldName = null)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(argument: reason);
+        ArgumentNullException.ThrowIfNull(argument: reason);
 
-        return new InvalidPayloadResult
-        {
-            FieldName = fieldName,
-            Reason = reason,
-        };
+        return Failure(error: new InvalidPayloadError { FieldName = fieldName, Reason = reason });
     }
 
     /// <summary>Создаёт ошибку отсутствующего или неверного подтверждения.</summary>
-    public static ConfirmationRequiredResult ConfirmationRequired(
+    public static ModuleActionFailedResult ConfirmationRequired(
         string requiredInput,
         string? providedInput = null)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(argument: requiredInput);
+        ConfirmationRequiredError error = new ConfirmationRequiredError { RequiredInput = requiredInput };
 
-        return new ConfirmationRequiredResult
-        {
-            RequiredInput = requiredInput,
-            ProvidedInput = providedInput,
-        };
+        string? message = null;
+        if (!String.IsNullOrEmpty(value: providedInput))
+            message = $"Confirmation mismatch: expected '{requiredInput}', got '{providedInput}'.";
+
+        return new ModuleActionFailedResult(error: error, message: message);
     }
 
     /// <summary>Создаёт ошибку сбоя выполнения операции модулем.</summary>
-    public static ExecutionFailedResult ExecutionFailed(
+    public static ModuleActionFailedResult ExecutionFailed(
         string operation,
         string reason,
         Exception? exception = null)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(argument: operation);
-        ArgumentException.ThrowIfNullOrWhiteSpace(argument: reason);
+        ArgumentNullException.ThrowIfNull(argument: operation);
+        ArgumentNullException.ThrowIfNull(argument: reason);
 
-        return new ExecutionFailedResult
-        {
-            Operation = operation,
-            Reason = reason,
-            Exception = exception,
-        };
+        return new ModuleActionFailedResult(
+            error: new ExecutionFailedError { Operation = operation, Reason = reason },
+            exception: exception
+        );
+    }
+
+    /// <summary>Возвращает ошибку, определённую модулем.</summary>
+    public static ModuleActionFailedResult Failure(ModuleError error)
+    {
+        ArgumentNullException.ThrowIfNull(argument: error);
+        return new ModuleActionFailedResult(error: error);
     }
 }
