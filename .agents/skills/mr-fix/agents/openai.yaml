@@ -1,4 +1,4 @@
 interface:
   display_name: "DockCore MR Fix"
-  short_description: "Fix review findings and verify local changes"
-  default_prompt: "Use $mr-fix to address review feedback on the current DockCore MR and verify the fixes locally."
+  short_description: "Discuss MR findings and verify approved fixes"
+  default_prompt: "Use $mr-fix to explain each finding on the current DockCore MR. Get my approval before editing, then verify the agreed fixes locally."
