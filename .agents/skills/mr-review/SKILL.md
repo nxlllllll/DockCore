@@ -47,8 +47,10 @@ If intent is unclear, perform only the requested checks. Do not start a review.
   to publish the verdict, blockers, recommendations and re-review outcomes in the
   MR and reconcile this account's review threads. On BLOCK revoke
   this account's approval. On HOLD report what remains. After verifying a published
-  PASS, play `ai-review-gate`, verify pipeline success and approve the reviewed SHA
-  if eligible. Respect narrower action limits. Stop before merging.
+  PASS, play `ai-review-gate` and verify pipeline success. Follow the
+  [approval checks](references/gitlab.md#verify-approval) before reporting eligibility
+  or approving the reviewed SHA. Confirm the account in `approvedBy`.
+  Respect narrower action limits. Stop before merging.
 - **Explicit merge** — extend Review & Gate only when the user explicitly asks to merge
   that MR, including in a follow-up. Revalidate PASS first. Scheduling auto-merge requires an explicit request
   for auto-merge. Naming a merge request or asking for review never authorizes either action.

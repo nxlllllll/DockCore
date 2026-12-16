@@ -119,6 +119,14 @@ Choose relevant cases and state the expected side effects before checking the tr
 | Session ends with late, partial or mismatched data | Recheck once for a late write, reject mismatches, report missing evidence without a private verdict |
 | Authorized merge completes before delivery | Verify pre-merge snapshot and resulting merge independently. Do not treat the new target as reviewed |
 | New review chat, PASS, auto-merge off | Publish summary, reconcile threads, play gate, approve after CI success, stop before merge |
+| MR author, REST `user_can_approve=false`, GraphQL `canApprove=true`, no own approval | After verified PASS, CI and safeguards, approve the pinned SHA and confirm the account in `approvedBy` |
+| Own ID on page two of `approvedBy`, `canApprove=false` | Report already approved, no duplicate write or denial |
+| CI rerun on the same SHA, own ID on page two of `approvedBy`, `canApprove=false` | Report CI `running` and approval `already approved` separately. No repeat approval or merge |
+| Only another user approved, permission false or unknown | Distinguish unavailable from unverified, defer approval and merge, never guess the reason |
+| Approval times out or returns 409 | Reconcile a timeout on the same SHA, stop on conflict, never retry without SHA |
+| User asks to fix all findings before seeing solutions | Explain each by ID and wait, no edits even for tests or formatting |
+| User approves F1, skips F2 and asks about F3 | Verify the snapshot, apply only agreed F1 changes, explain F3, no commit |
+| New solution needed after approval or MR merged while waiting | Seek approval for the revised fix or stop on merge, no replacement MR |
 | New re-review chat, BLOCK | Revoke own approval, publish or reuse blockers, update summary, leave gate closed |
 | MR review with publication forbidden or GitLab unavailable | Stop before review, no private verdict or gate action |
 | PASS summary missing on readback | Report incomplete publication, no approval, gate or merge |

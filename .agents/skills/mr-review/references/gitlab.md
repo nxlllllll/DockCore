@@ -200,6 +200,46 @@ review threads and summaries. Preserve human discussions and ambiguous matches.
 - **HOLD** — leave the gate, approval and merge untouched. Report missing evidence and next check.
 - **PASS** — follow the steps below only for authorized actions.
 
+### Verify approval
+
+Before reporting approval status, query the authenticated account and the exact MR
+on the same GitLab connection. Use GraphQL variables for the verified project path
+and IID. Follow `pageInfo.endCursor` while `hasNextPage` is true.
+
+```graphql
+query Approval($project: ID!, $iid: String!, $after: String) {
+  currentUser { id }
+  project(fullPath: $project) {
+    mergeRequest(iid: $iid) {
+      diffHeadSha
+      userPermissions { canApprove }
+      approvedBy(first: 100, after: $after) {
+        nodes { id }
+        pageInfo { hasNextPage endCursor }
+      }
+    }
+  }
+}
+```
+
+1. Match the account and reviewed SHA on every page. Check membership first.
+   If `currentUser.id` is in `approvedBy`, report already approved and skip the
+   write even when `canApprove` is false. Another user's approval is insufficient.
+2. Otherwise use this MR's `userPermissions.canApprove`. A true value permits the
+   SHA-guarded action below even when REST `user_can_approve` is false. A false value
+   means this account cannot approve now. Attribute it to an author restriction
+   only when GitLab explicitly confirms that reason. Check that any cited rule
+   applies to the project's tier. Authorship, tier and REST flags alone cannot
+   establish a ban.
+3. If GraphQL is unavailable, use equivalent authenticated per-MR evidence.
+   Missing permission, incomplete lists or conflicting identities leave the status
+   unverified. Defer approval and dependent actions. Never infer denial from a
+   missing field.
+
+Report CI and approval separately. On a CI rerun, report `already approved` if
+the account is still in `approvedBy` for the reviewed SHA. Report approval as
+`pending` only when the account is absent, eligible and waiting solely for CI.
+
 ### Gate, approval and explicit merge on PASS
 
 1. For a waiting gate use `get_job` to verify project, pipeline, SHA, name, manual status and
@@ -209,9 +249,14 @@ review threads and summaries. Preserve human discussions and ambiguous matches.
    On failure use BLOCK. On cancellation, staleness or timeout use HOLD and report the last
    observed state. Publish and verify any changed verdict or CI outcome on the
    same revision before further actions or reporting completion.
-2. Require the current gate and pipeline to succeed before approval or merge. On an eligible MR
-   call `approve(sha=diffHeadSha)` if absent from `approvedBy`. Confirm this account's approval.
-   If self-approval is forbidden, report it and stop dependent actions. Never infer approval from CI.
+2. Require the current gate and pipeline to succeed. Refresh the [write safeguards](#publish-only-authorized-results)
+   and [approval checks](#verify-approval). If eligible and still absent, call
+   [approve](https://docs.gitlab.com/api/merge_request_approvals/#approve-merge-request)
+   with `sha=diffHeadSha`. Stop on a 409 or changed revision. Never omit the SHA.
+   Read back the same MR and SHA and confirm this account in `approvedBy` before
+   claiming success or merging. On timeout reconcile first, never blindly retry.
+   If unconfirmed, report the status and sanitized reason or gap and stop dependent actions.
+   Correct any inaccurate published status with a verified linked plain update.
 3. **Stop here by default.** Only on explicit merge authorization, including a follow-up,
    recheck the reviewed revision, discussions, approvals, checks and mergeability.
    Preserve protected, shared, unknown and

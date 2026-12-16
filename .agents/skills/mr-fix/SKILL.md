@@ -1,8 +1,8 @@
 ---
 name: mr-fix
 description: >-
-  Implement fixes for review comments, suggestions and findings on a DockCore
-  GitLab merge request. Verify local or published fixes. Route only explicit
+  Explain and fix review findings on a DockCore GitLab merge request. Agree on
+  each correction before editing. Verify local or published fixes. Route only explicit
   MR review requests to mr-review. Use mr-submit for publication.
 ---
 
@@ -10,7 +10,7 @@ description: >-
 
 ## Scope
 
-- Default to local edits and verification. Respect limits such as specific findings,
+- Start read-only. Respect limits such as specific findings,
   blockers only or analysis only. A request to fix and check does not start Review & Gate.
 - For a request to check published fixes, verify only the specified findings
   against the published SHA and report in chat. Skip edits, publication,
@@ -28,33 +28,48 @@ description: >-
    and stop. Never reopen it, push to it or create a replacement.
 2. Follow the [snapshot steps](../mr-review/references/gitlab.md#pin-one-review-snapshot)
    read-only. Compare the reviewed revision, current remote head and local checkout.
-   Verify the source project and branch. Resolve stale or mismatched checkouts before edits.
+   Verify the source project and branch. Defer edits until the checkout matches the intended revision.
    If offline, use supplied feedback against an identified local revision and report gaps.
 3. Read review summaries, inline threads, replies and relevant CI failures. Include
    advisory findings and recheck resolved threads for regressions. Preserve finding IDs
    and discussion references. Group duplicates by root cause.
 
-## Evaluate and fix
+## Discuss each finding
 
 Verify each in-scope finding against current code, callers, tests and requirements.
 
 | Status | Action |
 | --- | --- |
-| Confirmed | Fix blockers first, then justified recommendations |
+| Confirmed | Propose fixes for blockers first, then justified recommendations |
 | Already fixed | Cite the current guard or test and skip duplicate edits |
 | Disputed | Explain the counterexample or conflicting requirement |
 | Deferred | Identify the separate decision or ownership change needed |
 | Unverified | State what evidence is missing |
 
-- Check proposed patches independently. Make the smallest coherent root-cause fix.
-  Preserve contracts and unrelated behavior. Ask before reversing an ADR or expanding
-  ownership. Continue independent fixes while a decision is pending.
-- Add regression coverage where practical. Reproduce the original failure before the
-  change and verify the same case afterwards. Never weaken checks to obtain a pass.
-- Update affected documentation and shared state according to project rules.
+Use a separate short section per ID in the user's language, without a table. Cite the file and line,
+explain the trigger and impact with a concrete example, and distinguish an observed
+failure from a possible regression. Check suggestions independently. Explain the
+smallest fix, affected files, meaningful alternatives, trade-offs and how to verify it.
+For analysis only, stop here.
+
+## Agree before editing
+
+**Wait for explicit user approval of each proposed correction.** One reply can approve
+several IDs or the whole presented plan. Reuse clear approval of the same approach.
+A reviewer's suggestion, a question or a general request to fix, commit or publish
+does not authorize an undisclosed change. Include tests, formatting, docs and any
+API or ADR changes in the proposal. Ask explicitly before expanding ownership
+or reversing an ADR. Leave skipped and undecided items untouched.
+
+Recheck the open MR, branches, reviewed and current SHAs, discussions, checkout and
+local changes after waiting. Reassess drift. Ask again for changed solutions, scope
+or new issues. Apply only approved fixes, preserving unrelated behavior and edits.
 
 ## Verify locally
 
+- Add agreed regression coverage where practical. Reproduce the original failure before the
+  change and verify the same case afterwards. Never weaken checks to obtain a pass.
+- Apply agreed documentation and shared state updates according to project rules.
 - Inspect the final diff against the starting state, including the index and new files.
   Run `git diff --check`, `git diff --cached --check` and relevant checks from
   `docs/SYNC.md` and CI rules. For agent changes, use [skill-review](../skill-review/SKILL.md)
