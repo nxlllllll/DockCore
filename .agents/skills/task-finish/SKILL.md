@@ -22,6 +22,10 @@ Use one agent for this local self-check. Follow the conversation and the user's 
 - **Message only** — inspect the requested changes and draft the message, then
   stop. Do not edit, build, stage or claim readiness.
 
+When [task-process](../task-process/SKILL.md) uses the self-check and verification
+sections during implementation, return the evidence to that step. Do not enter
+Finish mode, update shared progress or prepare a commit on that basis.
+
 ## Establish scope and evidence
 
 1. Read `AGENTS.md`, `docs/SYNC.md`, applicable ADRs in `docs/DECISIONS.md` and
@@ -37,6 +41,11 @@ Use one agent for this local self-check. Follow the conversation and the user's 
    separate, including hunks in the same file. Resolve scope ambiguity before
    editing or staging. Report unfinished Git operations and unmerged paths.
 
+For **whole-task Finish** only, apply the [finish boundary](../git-sync/SKILL.md#task-boundaries)
+before self-check and verification. Rebuild the scope on the updated checkout.
+Keep incoming dev changes separate from task commits. Skip automatic sync in
+Check only, Message only, an intermediate step and standalone commit preparation.
+
 ## Self-check
 
 - Match each acceptance criterion to evidence. Review normal and failure paths,
@@ -48,26 +57,9 @@ Use one agent for this local self-check. Follow the conversation and the user's 
 
 ## Verify only affected areas
 
-Select the union of checks for the task's changed paths, including both sides
-of renames. Use the current MR path rules and verify jobs in `.gitlab-ci.yml`
-and the local setup in `docs/SYNC.md`. Run each affected platform's **full**
-verification once per relevant revision. Skip unrelated platforms.
-
-| Change | Local checks |
-| --- | --- |
-| .NET projects, tests or shared .NET build inputs | Restore, verify formatting without edits, Release build and all solution tests |
-| Android | Both debug unit test suites and debug app assembly from `android/` |
-| `contracts/**` | Full .NET and Android checks |
-| Deployment or `.env.example` | Both Compose configuration checks |
-| `.gitlab-ci.yml` | Validate CI configuration and all three verify jobs |
-| Agent workflows | Local [skill-review](../skill-review/SKILL.md), metadata, links and affected helper scenarios |
-| Documentation | Accuracy, links and applicable consumers |
-
-Use `git diff --check` and `git diff --cached --check`. Check untracked files
-separately. Confirm test discovery and results. Distinguish failures from missing
-tools or unavailable dependencies. Never weaken tests, suppress errors or bypass
-hooks. If unrelated edits affect the result, verify the intended snapshot in
-isolation when possible or report the gap.
+Apply [local verification](../shared/verification.md) to the requested scope
+and each proposed commit. Determine full coverage before checking prior results.
+Reassess after corrections, tracking edits and changes to the proposed index.
 
 ## Agree on corrections
 
@@ -79,19 +71,53 @@ does not authorize any correction.
 
 Apply only approved items. Preserve rejected and undecided items in the report.
 Use check-only formatters until a specific formatting change is approved.
-Reinspect the diff and rerun affected checks after changes. Seek approval for
-new findings or changed scope. Continue independent checks while awaiting decisions.
+Reinspect the diff and repeat checks whose inputs changed or are uncertain.
+Seek approval for new findings or changed scope. Continue independent checks
+while awaiting decisions.
+
+## Verify commit boundaries
+
+In Finish mode check each proposed revision before recording completion or
+reporting READY. For a single step, report readiness for that step only.
+
+1. Compare the final diff with the agreed steps. Prepare **one commit per
+   independent change**, including review and CI fixes. Keep its regression
+   tests and required docs together. Split shared files by hunk. Combine
+   inseparable edits only when splitting would break an intermediate revision.
+   Explain the dependency.
+2. Verify each revision on top of its predecessors without later or unrelated
+   edits. [Compare tested inputs](../shared/verification.md#match-previous-evidence)
+   before reusing results. If isolation is unavailable, state
+   the gap and report PARTIAL for unverified revisions. A passing final tree
+   alone cannot prove an earlier commit works.
 
 ## Record progress
 
 Only in Finish mode, after acceptance criteria and required checks pass, record
 verified progress as required by `AGENTS.md`. Re-read each shared file before editing it.
+Keep each unfinished step at its actual [checkpoint](../shared/task-state.md#step-states).
 Add only completed roadmap IDs to `DEFAULT_DONE`. Update `docs/SYNC.md` with
 actual status, next steps, changed parameters and actionable handoffs. Preserve
 parallel work. Limit routine tracking to this task's completion and handoff.
 Propose any other documentation corrections individually and wait for approval.
 Record architectural decisions only after explicit agreement. Verify changed
 documentation and repeat the diff checks before reporting readiness.
+
+## Confirm final freshness
+
+For whole-task Finish, after checks and tracking edits, fetch and pin dev
+again using [git-sync](../git-sync/SKILL.md#pin-the-starting-state). Verify
+the tested checkout and inputs still match. Require the current fetched tip
+to be an ancestor of the task HEAD. Report readiness as of that observation.
+
+If HEAD lacks the newly fetched tip, apply the finish boundary with that
+pin. Re-read shared changes, reassess scope and
+[repeat affected checks](../shared/verification.md)
+on the restored checkout, including intended commits and tracking edits.
+Reconfirm freshness afterwards. If another integration is needed, stop
+and report both tips. For missing freshness evidence report PARTIAL unless
+a confirmed blocker applies. Never interrupt a partially staged commit
+sequence with a merge or silently change an approved task commit.
 
 ## Report readiness
 
@@ -100,27 +126,42 @@ Use the first applicable status and report in the user's language:
 - **BLOCKED** — a confirmed blocker, required check exposing a defect or unresolved conflict.
 - **PARTIAL** — work remains, evidence is incomplete or an environment issue
   such as a missing SDK prevented verification, even if the command exited with an error.
-- **READY** — scope complete, acceptance criteria demonstrated and required checks passed.
+- **READY** — scope complete, acceptance criteria demonstrated, required checks
+  passed and final freshness confirmed when applicable.
 
 Lead with outstanding issues. Summarize evidence, checks run, skips and tracking
 changes. Separate optional suggestions from blockers. State what remains before
 completion. In Check only mode stop here.
 
+In Finish mode, [record](../shared/task-state.md#record) `ready` for a step
+only after discussion and a READY result for its intended revision. A check
+result alone never grants commit approval. Explain any approved corrections
+since the walkthrough before proposing a commit.
+
 ## Prepare the commit
 
-1. In Finish mode, recheck the final diff and identify the exact pending files
-   and hunks. If nothing remains, report that. Suggest separate commits for
-   independent changes. For incomplete work disclose gaps before proposing a
-   partial commit, and only propose one when requested.
-2. Show the exact Hybrid message per `AGENTS.md`. Use concise English, a lowercase
+1. In Finish mode, recheck the final diff. If nothing remains, report that.
+   For incomplete work propose a partial commit only when requested.
+2. List the exact files or hunks per verified commit in dependency order.
+3. Show each exact Hybrid message per `AGENTS.md`. Use concise English, a lowercase
    imperative header of at most 72 characters and past-tense `[+]`, `[=]`, `[-]`
-   bullets as applicable. Omit roadmap IDs.
-3. **Wait for explicit approval of the commit message and scope.** Approval of
-   the idea or individual fixes never grants commit permission.
-4. After approval, recheck branch, HEAD, index and content. Reassess drift and
-   renew approval for changed scope or message. Stage only approved changes.
-   Verify the exact commit contents. If unrelated staged work cannot be safely
-   isolated, stop before committing. Never use blanket staging or disable hooks.
-5. Verify the resulting commit and remaining local changes. Never push or
+   bullets as applicable. Omit roadmap IDs. Apply the [CI skip checks](../shared/gitlab.md#ci-skip-checks)
+   before proposing each message and again before committing.
+4. **Wait for explicit approval of each message and scope.** One reply can
+   approve several listed commits. Approval of fixes alone grants no commit
+   permission. Leave unapproved changes pending. If a prerequisite is missing,
+   hold dependent commits and explain why. If an independent commit is skipped,
+   verify the remaining revisions against their actual parents.
+5. Before each commit, recheck the branch, expected parent, index and content.
+   Reassess drift and renew approval for a changed scope or message. Stage only
+   that commit's approved changes and verify the exact diff. Stop if unrelated
+   staged work cannot be isolated safely. Never use blanket staging or disable hooks.
+6. Verify each resulting commit and remaining changes before continuing.
+   Check the stored `%B` against the approved text and repeat the CI skip
+   check. On unexpected hook edits stop further commits and publication.
+   If hooks changed tested inputs, report the drift and reverify before
+   relying on the result or proceeding with dependent commits.
+   Record `committed` with its verified SHA. Report each SHA and pending work.
+   Return to the agreed plan only within the user's authorization. Never push or
    open an MR without a separate request. For requested publication use
    [mr-submit](../mr-submit/SKILL.md).

@@ -1,0 +1,4 @@
+interface:
+  display_name: "DockCore MR Merge"
+  short_description: "Check merge readiness or merge a reviewed MR"
+  default_prompt: "Используй $mr-merge, чтобы проверить готовность текущего MR к слиянию без изменений в GitLab."

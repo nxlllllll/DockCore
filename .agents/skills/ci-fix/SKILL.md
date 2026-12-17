@@ -18,7 +18,7 @@ read-only requests by skipping commands that write build artifacts.
 1. Read `AGENTS.md`, `docs/SYNC.md`, applicable ADRs and area rules, including
    `android/AGENTS.md` before Android work. Respect ownership across clients.
 2. Follow an explicit pipeline or job link first. Use the available
-   [GitLab interface](../mr-review/references/gitlab.md#select-gitlab-access) read-only.
+   [GitLab interface](../shared/gitlab.md#select-gitlab-access) read-only.
    For an MR, page
    `get_merge_request(include=["pipelines"])` using `pipelines_after` and
    `pageInfo.endCursor`. Select the newest `merge_request_event` for this
@@ -41,7 +41,7 @@ read-only requests by skipping commands that write build artifacts.
 - Check the revision's `.gitlab-ci.yml`, pipeline source, workflow, job rules
   and dependencies. For MRs compare the target configuration and the full
   diff, including both sides of moves. Use the job selection guidance in
-  [GitLab checks](../mr-review/references/gitlab.md#check-the-pipeline-against-expected-work).
+  [GitLab checks](../shared/gitlab.md#check-the-pipeline-against-expected-work).
 - For missing or skipped work check eligibility and upstream failures. For
   pending work check runner availability. Report cancellation separately.
   A skills-only MR may have just a manual `ai-review-gate` awaiting review.
@@ -66,7 +66,8 @@ results. Never reset, stash or overwrite work to reproduce a failure. Report
 any mismatch. Compare SDK, JDK, OS, path case, permissions, environment, cache,
 parallelism and time zone as relevant. Start with the smallest failing case.
 
-Follow the pinned job commands. Use these local checks for the current jobs.
+Follow the pinned job commands and [local scheduling rules](../shared/verification.md#run-and-report).
+Use these local checks for the current jobs.
 
 - `dotnet-verify` — restore, check formatting with `--verify-no-changes --no-restore`,
   build `DockCore.slnx` in Release and run all solution tests in Release.
@@ -122,19 +123,27 @@ waiting. Reassess drift before acting. Apply only confirmed, approved fixes.
 Preserve unrelated work. Never change live runner settings or secrets, weaken
 tests, suppress diagnostics, skip checks or inflate timeouts to obtain a pass.
 
+Use [task-process](../task-process/SKILL.md) for each approved correction.
+Keep the job and correction IDs with the step. Include step 1 below before
+the walkthrough. Preserve the approval and retry limits of this workflow.
+
 ## Verify and publish
 
-1. Recheck the original failure, inspect the final diff and run full checks
-   for affected areas per [task-finish](../task-finish/SKILL.md#verify-only-affected-areas).
-   Changes in `contracts/**` require both platforms. Report results by ID,
+1. Apply [local verification](../shared/verification.md) after the correction.
+   Recheck the original failing case under the relevant job conditions. Count
+   a post-fix run that covers it once. Otherwise reproduce it separately or
+   report the remaining gap. A generic pass cannot establish recovery from
+   an intermittent failure. Report results by ID,
    including rejected, deferred and unverified findings. Leave edits local by default.
 2. For a requested commit, follow [task-finish](../task-finish/SKILL.md).
    Get separate approval of the exact Hybrid message and scope before committing.
-3. Use [mr-submit](../mr-submit/SKILL.md) only for explicitly requested publication.
-   Recheck project, refs, SHA and MR state before writes. Do not replace a closed
-   or merged MR. Keep CI read-only throughout the handoff. **Skip the missing
-   pipeline creation step in mr-submit**, even after an authorized push.
-4. Observe only the automatically triggered run for the new published SHA.
+3. Use [Push only](../mr-submit/SKILL.md#push-only) for a requested push and
+   [Submit](../mr-submit/SKILL.md#submit) only for explicit MR submission.
+   Recheck project, refs, SHA and any bound MR before writes. Do not replace
+   a closed or merged MR. **Keep CI read-only in both modes**, even if the
+   pipeline is missing. Return here with the verified published SHA.
+4. Respect a request to stop after the push. Otherwise observe only the
+   automatically triggered run for that SHA.
    Follow it to completion or the manual review gate. Report missing runs,
    stalled jobs or lost access. Stop on revision drift or a new failure and
    report the new evidence before further changes. Separate local results

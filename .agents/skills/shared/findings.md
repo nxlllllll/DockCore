@@ -3,6 +3,14 @@
 Keep the finding ID across revisions. Record **status**, **severity** and **current
 merge impact** separately. New and recurring describe history.
 
+Track the user's choice and discussion state separately from technical status.
+For a definitive decline, follow the
+[recommendation decision rules](../mr-fix/SKILL.md#handle-recommendation-decisions).
+A temporary deferral or unresolved objection keeps the discussion open.
+An advisory may remain technically Open after its discussion is closed.
+Keep its outcome in the next summary. Reuse a deliberately closed thread
+without reopening it for unchanged evidence. Reassess regressions and new risks.
+
 | Status | Evidence |
 | --- | --- |
 | Open | The issue is present. Assess its impact on this revision. |
