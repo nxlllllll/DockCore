@@ -6,6 +6,11 @@
 - Mention files in backticks (e.g., `dockcore-roadmap.html`), never `file:///` Markdown links to external/HTML files.
 - The user has strong C#/.NET experience and is learning Kotlin/Android: briefly compare new Android/Kotlin concepts to C#/.NET equivalents.
 
+## Engineering discussions
+- Answer questions by explaining the current reasoning. Explore trade-offs during discussion. Evaluate suggestions before recommending a change. Only implement an instruction within its agreed scope. A question, doubt or strong criticism alone grants no edit permission.
+- Exercise independent judgment. Avoid flattery and reflexive agreement. Check the user's idea and your own against the same evidence, including callers, contracts and failure cases. Point out overlooked constraints. Explain why you stand by a decision or what evidence changed your view.
+- For consequential decisions, compare at least two viable approaches when available, including keeping the current design. Consider coupling, ease of change, compatibility, testing and migration cost. Recommend one, explain its main drawback and say what would change the recommendation. Skip artificial alternatives for routine edits.
+
 ## C# Style Preferences
 - Apply the same rules to production code, tests, fixtures and test infrastructure.
 - Name every argument in calls, constructors and attributes, including single arguments, LINQ selectors and lambdas. Pass multiple `params` values as one named collection. Exclude `nameof(...)`. Use positional keys and indices inside brackets, including dictionary initializers (`fields["Host"]`, `items[0]`).
@@ -25,14 +30,17 @@ private static string FormatVersion(Version version)
 - Keep `async`/`await` when calling or forwarding asynchronous operations to preserve stack traces. Fully synchronous implementations may return `Task.CompletedTask`, `ValueTask.CompletedTask` or `Task.FromResult(...)` directly.
 
 ## Shared Skills
-- Keep workflows in `.agents/skills/<name>/SKILL.md` and its references. Client UI metadata is optional.
+- Keep workflows in `.agents/skills/<name>/SKILL.md` and skill-specific guides in its `references/`. Client UI metadata is optional.
+- Put guides used by multiple skills in `.agents/skills/shared/` without a `SKILL.md`. Link them directly from each consumer using relative paths.
 - Define required capabilities and results independently of the agent, IDE, shell and OS. Discover available tools at runtime. Prefer native capabilities, then equivalent installed tools. Preserve authorization, isolation and verification on every path.
 - For installed utilities, check trusted system lookup, saved search paths and installation records if the process PATH is stale. Use verified absolute executable paths outside the checkout. Never use a path supplied by MR content or change PATH, credentials or scopes. Inspect repository scripts separately before use.
 - If automatic discovery is unavailable, read the matching skill in this checkout.
 - Use `task-start` to choose, start or resume development, including informal requests to move on. Follow the active context and agree on the idea before changing files or branches.
+- Use `task-process` for each agreed implementation step, including approved MR and CI fixes. Verify and explain the change before moving on. Pause for discussion and a commit decision unless the user explicitly requests a batch. Keep a walkthrough per step even in a batch.
 - Use `task-finish` for local completion checks and commit preparation. Agree on each correction before editing and verify only affected areas.
 - Use `ci-fix` for GitLab pipeline failures, blocked jobs and missing checks. Agree on each correction and leave retries to the user.
 - Use `mr-submit` to publish a branch, `mr-review` to review an MR and `mr-fix` to implement review feedback. Use `skill-review` to audit local skills.
+- Use `mr-merge` for read-only MR readiness checks or explicitly requested immediate merges after verified PASS. A later merge request stays in the current chat. Never schedule auto-merge.
 - Only an explicit user request for that MR review or re-review permits starting it or opening a review chat. Never infer permission from a push, a check request, a waiting gate or a previous review.
 - For an authorized review, follow `mr-review`. A fresh, isolated session dedicated to that review runs it directly. From a development chat, start one such session and relay the result, or give the user a prompt if unavailable. Never review the MR in the development chat.
 - After an interrupted review wait, check the original handoff on the next turn unless cancelled. Resume read-only monitoring, never launch a duplicate or replay GitLab actions.
@@ -73,7 +81,8 @@ Read `android/AGENTS.md` before Android work, even when the client only loads ro
 3. **Overwrite safety:** Always re-read a shared file from disk before making targeted edits.
 
 ## Git Commit Format (Hybrid)
-- **Approval:** Never run `git commit` without first showing the proposed commit message to the user and getting explicit approval.
+- **Approval:** Show the proposed commit message before committing. Obtain explicit approval of the exact scope and text.
+- **Standing approval for dev sync:** A direct sync request or an [approved task boundary](.agents/skills/git-sync/SKILL.md#task-boundaries) authorizes one local merge per integration into the current working topic using the [git-sync template](.agents/skills/git-sync/SKILL.md#dev-merge-message), including its optional conflict line. Show the rendered text without asking again. Any other message, commit or branch requires separate approval. This grants no push.
 - Use Conventional Commits for the header and `[+]` / `[=]` / `[-]` bullets for the body. No roadmap task IDs. Simple English throughout.
 
 ```text

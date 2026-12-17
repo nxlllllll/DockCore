@@ -36,7 +36,8 @@ description: >-
    discrepancies. Do not treat numeric order as a dependency.
 4. Inspect the current branch, HEAD, worktrees, known refs, active operations,
    staged, unstaged and untracked changes. Identify likely task branches and
-   unrelated work. State when remote freshness is unknown.
+   unrelated work. Check [local task state](../shared/task-state.md#resume)
+   when resuming. State when remote freshness is unknown.
 5. Check affected projects, public APIs, consumers and ownership. For SDUI inspect
    `contracts/sdui/v1/SPEC.md`, golden fixtures and both platforms. Surface ADR
    conflicts or cross-team decisions before proposing implementation.
@@ -51,9 +52,11 @@ For a request to begin work, present a short proposal in the user's language,
 even for simple tasks:
 
 - Goal and user-visible result, with task ID and title when applicable.
-- Recommended approach, scope boundaries and material trade-offs.
+- Compare viable approaches for material choices per `AGENTS.md`. Recommend
+  one and distinguish project constraints from proposed defaults.
 - Affected components, proposed branch or existing work to resume.
-- Brief implementation steps, acceptance criteria and planned verification.
+- For each independently useful change, name the outcome, dependencies, tests
+  and intended commit. Keep a small, cohesive change as one step. Order prerequisites first.
 
 Ask whether to implement this approach and **wait for explicit approval**.
 Until approval, do not fetch, switch branches, stash, edit files or run builds.
@@ -63,7 +66,12 @@ update the proposal and wait for agreement on the revision.
 Reuse clear prior approval for the same task and approach. Reconfirm material
 changes to scope or design.
 
-## Prepare and implement after approval
+## Prepare the checkout after approval
+
+When resuming implementation on the verified task checkout, skip branch
+creation and switching but still check dev. For an ongoing discussion,
+return to [the walkthrough](../task-process/SKILL.md#discuss-the-result)
+without syncing or preparing a new plan. Respect read-only requests.
 
 1. Recheck the checkout and active operations. Preserve local changes. Never
    transfer unrelated work to the task branch or disturb another worktree.
@@ -74,8 +82,9 @@ changes to scope or design.
    `git switch --no-overwrite-ignore --track -c <branch> origin/<branch>`
    for a remote-only topic. On collision, stop and report the path. Preserve
    the local file and original HEAD. Never force, reset or retry without protection.
-3. For new work, use [git-sync](../git-sync/SKILL.md) in update-dev-only mode.
-   Pin the fetched `origin/dev` SHA. Recheck the task, prerequisites and earlier
+3. Use the [start boundary](../git-sync/SKILL.md#task-boundaries). For a new
+   topic update dev only. For an existing topic sync it after verifying the
+   checkout. Pin the fetched `origin/dev` SHA. Recheck prerequisites and earlier
    assumptions on that revision. Pause for renewed approval if the idea changes.
    Stop on a failed fetch or unsafe checkout.
 4. Create a new topic branch only when needed. Use a concise English kebab-case
@@ -83,6 +92,9 @@ changes to scope or design.
    or `chore/ai-skills`. Omit task IDs by default. Create from the pinned SHA
    with `git switch --no-overwrite-ignore --no-track -c <branch> <sha>`.
    Verify branch and HEAD after creating or resuming a topic.
-5. Report the branch and base briefly, then implement the agreed scope and
-   verify it. Respect role boundaries. Never mark a task complete during setup.
-   Idea approval does not authorize commits, pushes or MR actions.
+5. Report the branch and base briefly. [Record the plan](../shared/task-state.md#record)
+   and pass the verified dev SHA, resulting HEAD, agreed scope, dependencies
+   and first unfinished action to
+   [task-process](../task-process/SKILL.md).
+   Use [task-finish](../task-finish/SKILL.md) for requested completion checks
+   or commit preparation. Never infer commit or publication permission.

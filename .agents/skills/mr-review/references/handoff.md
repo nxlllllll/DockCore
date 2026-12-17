@@ -9,7 +9,8 @@ review task from a workflow event or offer a chat-only MR review.
 For an interrupted request, [recover it first](#monitor-and-recover), even if
 the lead has since merged the MR. For a new request:
 
-1. Identify the MR by canonical URL or project and IID. Resolve ambiguity first.
+1. [Verify the target project by ID](../../shared/gitlab.md#identify-dockcore) and identify
+   the MR by canonical URL or project and IID. Resolve ambiguity first.
    Confirm the open MR and full published head SHA using read-only metadata.
    If unavailable, report the access gap and stop.
    Keep the user's language, review or re-review intent, [mode](../SKILL.md#operating-modes)
@@ -27,23 +28,29 @@ the lead has since merged the MR. For a new request:
    A completed session or a green pipeline alone cannot establish a verdict.
 6. Match the response to this request, session, project, MR and requested head.
    Read the linked GitLab summary, corrections and findings back independently.
+   Match each open blocker and pending recommendation to its own verified discussion
+   by ID. A summary alone cannot confirm publication of those threads.
    Match the returned `reviewId` and the raw marker on each new summary and
    update to the original public ID. Older findings keep their own IDs.
    Missing or inconsistent publication means incomplete review. Report the gap
    and verified links without presenting a chat-only verdict, then stop.
-7. Before relaying the verdict, refresh [snapshot metadata](gitlab.md#pin-one-review-snapshot)
-   read-only. Compare both branch names and full tips, diff base and the newest
-   matching MR pipeline ID and status with the lead's final snapshot. Distinguish
-   confirmed pipeline absence from failed reads. A changed target, base, pipeline
-   or status makes the result historical even if the source SHA is unchanged.
-   For a mismatch or unknown value, identify the drift or gap and withhold current
-   clearance. Never start another review without a new explicit request.
-   For an authorized completed merge, verify the reviewed head, base and MR pipeline
-   against the pre-merge snapshot and the merge commit against GitLab. Report the
-   merged revision separately from later target changes. Do not clear a new tip.
-8. Report verified results in the original chat with the verdict, findings, CI,
-   actual actions, remaining steps and MR links. Never replay the lead's actions
-   or infer approval from PASS.
+7. Refresh [snapshot metadata](../../shared/gitlab.md#pin-one-review-snapshot)
+   read-only. For an authorized completed merge, verify the pre-merge snapshot
+   and resulting merge commit against GitLab. Report later target changes separately.
+   Otherwise compare both project IDs, branch names, full tips and diff base,
+   then the latest MR pipeline ID, status and job attempts with the lead's
+   verified summary and updates. On revision drift or uncertainty withhold
+   clearance. If only CI changed, [follow the latest run](../../shared/gitlab.md#follow-the-latest-mr-pipeline)
+   read-only. Keep the published verdict separate from live CI and gate status.
+   Never infer clearance from a replacement run alone, repeat the lead's writes
+   or initiate a new review. Report any new gate awaiting action.
+8. Use the [same chat report](../SKILL.md#report) in the original chat.
+   Render every verified finding, including recommendations, with source links
+   valid for the recipient. Keep thread links in the verification data. Report
+   the verdict, CI, actual actions, remaining steps and verified summary link.
+   List IDs awaiting a decision and explain if open threads prevent merging.
+   After delivery, route user choices to [mr-fix](../../mr-fix/SKILL.md#handle-recommendation-decisions).
+   Never replay the lead's actions or infer approval from PASS.
 
 ## Request template
 
@@ -56,19 +63,19 @@ The user explicitly requested a <kind> of GitLab project <project> MR <iid> at h
 Use public reviewId <reviewId> for this review and return it with the result.
 <actions>. Report in <language>.
 Verify the revision independently. Publish and verify the summary and findings in the MR.
-Return the MR URL, both branch names and full SHAs, diff base SHA, latest MR pipeline ID
-and status, verdict, findings, verified summary, update and thread links, CI, gate, actions and next steps.
+Return the MR URL, both project IDs, branch names and full SHAs, diff base SHA, latest MR pipeline ID
+and status, job attempts, verdict, findings, verified summary, update and thread links, CI, gate, actions and next steps.
 If merged, include the pre-merge target SHA and merge commit SHA.
 List evidence gaps. If publication cannot be verified, report an incomplete review.
 ```
 
-- Use `review` or `re-review`, the verified GitLab target project path (e.g. `nxlllllll/dockcore`),
+- Use `review` or `re-review`, the pinned `path_with_namespace` for `<project>`,
   numeric IID, full 40-digit hexadecimal head SHA and language name (e.g. `Russian`).
 - Generate a public UUID v4 once per authorized request, including manual handoffs.
   Keep it distinct from the private delivery ID. Reuse it only for the same review.
 - Default actions are `Use Review and Gate. Do not merge or schedule auto-merge`.
-  Preserve every user limit, including narrower permissions. Change merge or
-  auto-merge permissions only for the corresponding explicit request.
+  Preserve every user limit. Only for explicit immediate merge authorization
+  use `Use Review, Gate and Merge. Never schedule auto-merge`.
 - Check the entire message including optional fields before sending. Use plain ASCII
   punctuation, no typographic quotes or dashes. Pass it as one data argument or
   native message. Never interpolate it into shell code. If a client cannot carry

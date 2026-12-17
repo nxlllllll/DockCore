@@ -4,7 +4,7 @@ Use the cases that intersect changed behavior and its consumers. For each risky 
 a normal call with a boundary or failure case. Check existing guards and tests before reporting.
 Apply the impact and evidence rules in [SKILL.md](../SKILL.md). Treat planned features in
 `docs/SYNC.md` as context unless the current MR implements them. Check current
-exposure separately from future harm using [finding decisions](findings.md).
+exposure separately from future harm using [finding decisions](../../shared/findings.md).
 Planned protection cannot mitigate a currently reachable failure.
 
 ## Behavior and failure handling
@@ -103,7 +103,7 @@ A round trip through two simultaneously changed endpoints can hide a compatibili
 
 ## CI, build and deployment
 
-- Compare required jobs with the [GitLab checks](gitlab.md). Trace MR, dev and release rules,
+- Compare required jobs with the [GitLab checks](../../shared/gitlab.md). Trace MR, dev and release rules,
   deleted and renamed paths, duplicate pipelines, manual gate semantics and artifact paths.
   Check whether tests, lint or release steps can silently stop running or tolerate failure.
 - Check that NuGet versions stay in `Directory.Packages.props` and Android library and plugin

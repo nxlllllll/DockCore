@@ -15,6 +15,9 @@ description: >-
 - Check `git status`, `git status --short --branch` and `git ls-files -u` from the
   repository root. Record HEAD, unmerged paths, pre-existing edits, staged work and
   any partial resolutions. Inspect untracked files before writing to a new path.
+- For a [dev sync](../git-sync/SKILL.md#dev-merge-message), preserve the original
+  unmerged path list before staging. A staged diff alone cannot identify
+  which paths conflicted. Keep stash restoration separate from the merge.
 - Identify the operation via status and `git rev-parse --git-path` for `MERGE_HEAD`,
   `rebase-merge`, `rebase-apply` or `CHERRY_PICK_HEAD`. Use the actual worktree's state.
   If unmerged entries have no clear origin, establish context before choosing sides.
@@ -22,8 +25,9 @@ description: >-
 - For a GitLab conflict without a local operation, verify both projects and branch
   tips against the MR. Compare each pinned tip with the merge base. Overlapping
   paths alone do not prove a conflict. Report stale or missing evidence.
-- Start a merge, rebase or cherry-pick only when explicitly requested with a clear
-  direction and revision. Never overlap operations or risk overwriting local work.
+- Start an operation only with a clear direction, revision and explicit request
+  or a [task boundary](../git-sync/SKILL.md#task-boundaries) authorizing that dev merge.
+  Never overlap operations or risk overwriting local work.
   For a preview, avoid changing HEAD even by fast-forward. Check commit approval
   requirements before starting any operation that creates commits.
 
@@ -51,7 +55,13 @@ description: >-
 - Inspect the resolved files against both sides. Check for remaining markers, including
   diff3 base markers, and run `git diff --check` and `git diff --cached --check`.
   Check new files separately. Run affected tests from `docs/SYNC.md` as feasible.
-- Default to working-tree edits. A request to stage or to resolve and continue
+- A [standing dev sync approval](../git-sync/SKILL.md#plan-before-moving-local-work)
+  counts as a request to resolve and continue that exact merge. Verify the
+  request or approved boundary, worktree, branch and both pinned parents. Stage only
+  verified compatible resolutions. Pause for unresolved decisions. Return to
+  `git-sync` for the final message and single commit. Never infer approval
+  from `MERGE_HEAD` alone or extend it to stash restoration.
+- Otherwise default to working-tree edits. A request to stage or to resolve and continue
   permits staging only verified resolutions. If a path contains unrelated edits,
   stop before staging that path. Never use a blanket add, reset, stash, abort or skip
   as a shortcut.
@@ -59,7 +69,8 @@ description: >-
   index until staged. Report edited, staged and unresolved paths separately, tests
   run, remaining decisions and the next operation. Do not claim completion while
   the index has unmerged entries.
-- Continue only on explicit request. Confirm the operation and HEAD are unchanged,
+- Continue only on explicit request or that verified sync authorization.
+  Confirm the operation and HEAD are unchanged,
   no unmerged entries remain and the index contains only intended changes.
   Apply `AGENTS.md` commit approval rules before any step that creates a commit.
   Stop at the next conflict and reassess. Never infer permission to publish.

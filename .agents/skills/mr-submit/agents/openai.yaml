@@ -1,4 +1,4 @@
 interface:
   display_name: "DockCore MR Submit"
-  short_description: "Publish a DockCore merge request and check its CI"
+  short_description: "Push a branch, preview, edit or submit a DockCore MR"
   default_prompt: "Use $mr-submit to send the current DockCore branch for review and verify the MR pipeline."

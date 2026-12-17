@@ -1,0 +1,4 @@
+interface:
+  display_name: "DockCore Task Process"
+  short_description: "Implement, verify and explain one agreed step"
+  default_prompt: "Используй $task-process, чтобы реализовать согласованный блок, проверить его и разобрать со мной изменения."
