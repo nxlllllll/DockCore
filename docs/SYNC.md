@@ -4,19 +4,26 @@
 > Keep this file short: update facts in place and remove resolved handoff items.
 
 ## Status
-- **Phase:** Phase 1 (Core MVP) — the agent initializes `core.diagnostics` at startup.
-- **Done (`DEFAULT_DONE`):** `00.01`–`00.08`, `01.01`–`01.05`, `01.05a`, `01.09`–`01.10`
+- **Phase:** Phase 1 (Core MVP) — the agent initializes `core.diagnostics` at startup. Android networking verified locally on `feat/android-networking`.
+- **Done (`DEFAULT_DONE`):** `00.01`–`00.08`, `01.01`–`01.05`, `01.05a`, `01.09`–`01.11`
 - **Next:**
   - **.NET:** Implement `01.06` (SignalR client and shared DTOs), then `01.07`–`01.08` (hub and HTTP SDUI endpoints).
-  - **Android:** Next is `01.11` (Koin DI, Ktor Client + `AppResult`, Coil 3 deps, `MockEngine` tests), then `01.12` (Graphite Tonal Theme + `SduiRenderer` + `@Preview`).
+  - **Android:** After `feat/android-networking` merges into `dev`, remind the user to revisit the pending `android/AGENTS.md` change in the `chore/android-agent-rules` worktree for a separate commit. Then continue with `01.12` (Graphite Tonal theme and renderer) and `01.13` (navigation and screen state).
 
 ## Project Parameters
 ### Android (`android/`)
 - **Package / Namespace:** `com.dev.dockcore` (debug suffix `.debug` -> `com.dev.dockcore.debug`)
-- **Modules:** `:app` (depends on `:core-sdui`), `:core-sdui` (`namespace = "com.dev.dockcore.sdui"`)
-- **Stack (`gradle/libs.versions.toml`):** Kotlin `2.5.0`, AGP `9.5.3`, Compose BOM `2026.02.01`, `minSdk = 26`, `compileSdk/targetSdk = 37`, Koin `4.2.2`, Ktor Client `3.6.2` (OkHttp, ContentNegotiation, kotlinx.json, Logging, Mock), `kotlinx-serialization-json 1.13.0`, Navigation Compose `2.10.2`, `kotlinx-coroutines-test 1.11.0`. *(Next: add Coil 3 `coil-compose` + `coil-svg` + `coil-network-ktor3` for dynamic remote SVG icons.)*
+- **Modules:** `:app` depends on `:core-sdui` (`namespace = "com.dev.dockcore.sdui"`). Both depend on `:core-common` (Kotlin/JVM, target 11).
+- **Stack (`gradle/libs.versions.toml`):** Kotlin `2.5.0`, AGP `9.5.3`, Compose BOM `2026.02.01`, `minSdk = 26`, `compileSdk/targetSdk = 37`, Koin `4.2.2`, Ktor Client `3.6.2`, Coil `3.6.3` (Compose, SVG, Ktor 3), `kotlinx-serialization-json 1.13.0`, Navigation Compose `2.10.2`, `kotlinx-coroutines-test 1.11.0`.
+- **API:** `SduiApi` uses `IApiClient` with `ApiType<T>` for typed GET/POST requests. Only `ControlPlaneApi` disables Ktor's default transformers so JSON decoding handles primitives, including strings. Keep future JWT on this client. Coil's `RemoteAssets` keeps default transformers. Verified with `MockEngine` pending backend `01.08`.
+- **Android data:** `SduiRoutes` checks screen routes. `Failure` carries a sealed `AppError`. Request, connect and socket timeouts map to `TimeoutError`. Cancellation propagates to the caller.
+- **JSON responses:** `ControlPlaneApi` rejects JSON bodies over 1 MiB with `InvalidResponseError` during decoding. This limit excludes request bodies, streamed files and `RemoteAssets`.
+- **Error UI (`01.13`):** Use `error.localizedMessage` in Compose. A null or blank `AppError.message` falls back to the localized string resource with format arguments such as the HTTP status code.
+- **API base URL:** `dockcore.debugUrl` defaults to `http://10.0.2.2:5000`. Use a LAN URL for devices. Set `dockcore.releaseUrl` to an HTTPS URL or leave it empty for `NotConfiguredError`. For both builds, Gradle requires a host in nonempty URLs, allows path prefixes and rejects queries and fragments. Only Debug allows HTTP.
+- **Contract tests:** `:app` and `:core-sdui` load `contracts/sdui/v1` as JVM test resources. Only the Kotlin source scan needs `dockcore.repoRoot`.
+- **Android 17+:** Debug declares `ACCESS_LOCAL_NETWORK`. Request it before LAN access in `01.13`. For local testing use `adb shell pm grant com.dev.dockcore.debug android.permission.ACCESS_LOCAL_NETWORK`.
 - **Design System (Figma):** Graphite Tonal (`Dark` + `Light` 1:1) in Figma file `9VKjm5qP22RuvuXZIGCDHF` (`01 · Design System & SDUI Kit`, `02 · Screens (Final v1)`, Variable Collections `DockCore / Dark`, `DockCore / Light`, `DockCore / Foundations`).
-- **Verification:** From `android/`, run the platform's Gradle wrapper (`gradlew` or `gradlew.bat`) with `:app:assembleDebug :app:testDebugUnitTest :core-sdui:testDebugUnitTest`.
+- **Verification:** From `android/`, run the platform's Gradle wrapper (`gradlew` or `gradlew.bat`) with `:core-common:test :core-sdui:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug`.
 
 ### .NET / Backend / Agent
 - **Module errors (`01.05a`):** Rebuild SDK consumers. Match `ModuleActionFailedResult.Error` by type. Declare stable codes with `[ErrorCode]`. Codes and required confirmation text cannot be blank. Public messages may be empty.
@@ -59,19 +66,20 @@
 - **Line endings:** `.gitattributes` enforces `LF` globally (`CRLF` for `.bat`/`.cmd`/`.ps1`).
 
 ## Handoff: Android -> .NET
-- Android `01.09`–`01.10` done on `feat/android-sdui-core`: `:core-sdui` mirrors `DockCore.Sdk` (1 type per file under `enums/`, `models/`, `actions/`, `nodes/`, `serialization/`), uses automatic `@SerialName` sealed polymorphism + `polymorphicDefaultDeserializer` (`UnknownNode` / `UnknownAction` fallbacks, zero manual `when` dispatch tables), includes `SduiContractTests` (round-trip, `"type"`-first, coverage of all sealed subtypes via `kotlin-reflect`) and `CodeLanguageTests` using official `KotlinLexer` (`kotlin-compiler-embeddable`, `testImplementation` only).
+- **Command idempotency (`01.08`, MR !12 F1):** The Control Plane API owns duplicate prevention for `POST /api/sdui/actions`. Keep Android retries enabled. OkHttp can replay a POST after a lost response or a 503 with `Retry-After: 0`. Before enabling side effects, agree with Android on a stable ID per user operation, reused across retries. The API must atomically register the operation and return its status or stored result on replay without dispatching it twice.
 - **Contract question (`SduiScreen.bottomActions`):** User noted `bottomActions` may hold non-button nodes in the future and likely should carry `"type"` (i.e. `IReadOnlyList<UiNode>?` instead of `IReadOnlyList<ButtonNode>?`). Currently Android matches the committed v1 golden fixtures (`List<ButtonNode>?` without `"type"`). The SDK owner should decide whether to migrate `BottomActions` to `UiNode[]` (and update `contracts/sdui/v1/*.json` + `SPEC.md`) now or during the Post-Phase-1 polish pass.
 - Final Android namespace is `com.dev.dockcore` (not `dev.dockcore`).
 
 ## Handoff: .NET -> Android
 - **Diagnostics:** Add `diagnostics-screen.json` to Kotlin round-trip tests and previews. Verify the Device, DockCore Agent and Runtime cards with no menus, actions or copyable rows.
 - **Figma Design System:** Locked on **Graphite Tonal** (Dark + Light 1:1) in Figma file `9VKjm5qP22RuvuXZIGCDHF` (`01 · Design System & SDUI Kit`, `02 · Screens (Final v1)`). Exact HEX tokens and radii are mirrored in `contracts/sdui/v1/SPEC.md` and `docs/DECISIONS.md` (`ADR-007`). Needed for `01.12`.
-- **Remote SVG Icons:** Add **Coil 3** (`coil-compose`, `coil-svg`, `coil-network-ktor3`) to `android/gradle/libs.versions.toml` and reuse the Ktor `HttpClient` to render `SduiIcon { url, fallback, tintable }` with local vector fallback when offline. Planned for `01.11`–`01.12`.
+- **Remote SVG Icons:** Coil is configured in `:app`. Render `SduiIcon { url, fallback, tintable }` with a local vector fallback in `01.12`.
 - **Dev Control Plane API URL:** `http://localhost:5000` (`http://10.0.2.2:5000` from emulator) with `GET /health` returning `{ status, contractVersion, timestampUtc }`.
 
 ## Deferred Agreements (Do Later)
 - **Diagnostics:** Add module versions, origins and load status with PluginLoader (`02.06`). Show the actual execution mode with service hosting (`02.11`).
 - **Module commands (`02.12`):** Keep `ExecuteAsync` on `IDockModule` until the command routing task. Move `ExecuteAsync` to `ICommandModule`, update dispatch and add `MapCommand` together.
+- **Android `02.14`:** Switch API servers in Debug without rebuilding or restarting. Consider a debug menu for emulator, USB and LAN testing. Apply the same Debug URL rules before saving on the device. Keep Release unchanged.
 - **Post-Phase-1 Polish / Hardening Stage (before Phase 2):** Insert a dedicated polish pass after Phase 1 MVP (`01.14`) to smooth out cross-stack rough edges:
   - Review existing .NET exceptions (`02.00`). Prefer a specific exception when it adds context or enables distinct handling. Preserve cancellation and standard argument guards.
   - Add a **Strict Contract Gate** (strict `ignoreUnknownKeys = false` + zero-`Unknown` assertion on v1 fixtures in Kotlin, plus full `[SduiNode]`/`[SduiAction]` fixture coverage check in C#).

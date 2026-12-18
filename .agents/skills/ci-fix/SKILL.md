@@ -72,7 +72,7 @@ Use these local checks for the current jobs.
 - `dotnet-verify` — restore, check formatting with `--verify-no-changes --no-restore`,
   build `DockCore.slnx` in Release and run all solution tests in Release.
 - `android-verify` — from `android/` use the Gradle wrapper with `--no-daemon`,
-  `:core-sdui:testDebugUnitTest`, `:app:testDebugUnitTest` and `:app:assembleDebug`.
+  `:core-common:test`, `:core-sdui:testDebugUnitTest`, `:app:testDebugUnitTest` and `:app:assembleDebug`.
 - `infra-verify` — validate `deploy/compose.dev.yaml` with `config --quiet`
   for the default configuration and `--profile all`.
 - `release-dotnet` and `release-android` — check local Release publish outputs

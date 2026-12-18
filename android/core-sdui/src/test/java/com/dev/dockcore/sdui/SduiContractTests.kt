@@ -2,7 +2,6 @@ package com.dev.dockcore.sdui
 
 import com.dev.dockcore.sdui.actions.SduiAction
 import com.dev.dockcore.sdui.actions.UnknownAction
-import com.dev.dockcore.sdui.infrastructure.RepositoryPaths
 import com.dev.dockcore.sdui.models.SduiActionRequest
 import com.dev.dockcore.sdui.models.SduiScreen
 import com.dev.dockcore.sdui.nodes.BadgeNode
@@ -12,7 +11,6 @@ import com.dev.dockcore.sdui.nodes.TextNode
 import com.dev.dockcore.sdui.nodes.UiNode
 import com.dev.dockcore.sdui.nodes.UnknownNode
 import com.dev.dockcore.sdui.serialization.SduiJson
-import java.io.File
 import kotlin.reflect.KClass
 import kotlin.reflect.full.findAnnotation
 import kotlinx.serialization.SerialName
@@ -174,11 +172,10 @@ class SduiContractTests {
         assertTrue("Expected SerializationException when encoding UnknownAction.", thrown != null)
     }
 
-    private fun readContractFile(fileName: String): String {
-        val file: File = File(RepositoryPaths.contractsV1Directory, fileName)
-        assertTrue("Missing golden fixture: ${file.absolutePath}", file.isFile)
-        return file.readText(charset = Charsets.UTF_8)
-    }
+    private fun readContractFile(fileName: String): String =
+        checkNotNull(javaClass.getResourceAsStream("/$fileName")) {
+            "Missing golden fixture: $fileName"
+        }.bufferedReader().use { it.readText() }
 
     private fun assertJsonEqual(expectedJson: String, actualJson: String, context: String) {
         assertNoDuplicateKeys(rawJson = actualJson, context = context)

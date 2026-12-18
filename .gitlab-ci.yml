@@ -103,7 +103,7 @@ android-verify:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
       changes: *android_changes
   script:
-    - ./gradlew --no-daemon :core-sdui:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug
+    - ./gradlew --no-daemon :core-common:test :core-sdui:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug
 
 infra-verify:
   image: docker:cli

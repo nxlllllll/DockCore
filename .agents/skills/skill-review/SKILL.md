@@ -122,7 +122,7 @@ with synthetic text. Trace the HTTP decisions separately with mocked responses.
 | Multiple IDs describe one defect | Keep all IDs and one fix with its regression test |
 | Second change hides a failure in the first | Verify the first revision in isolation before READY. Report the failure even if the combined tree passes |
 | Unchanged tested inputs and environment after staging | Recheck the index and diff. Reuse confirmed coverage and explain why |
-| Same HEAD and status, Kotlin content changed or a new source appeared | Repeat full Android verification, including both test suites |
+| Same HEAD and status, Kotlin content changed or a new source appeared | Repeat full Android verification, including all module test suites |
 | Partial staging leaves a tested fix outside the intended commit | Verify the actual candidate in isolation or report the gap |
 | Only a handoff note changed and no build consumes it | Verify the note. Retain proven build results for matching inputs |
 | Contract changed with both platforms installed | Verify .NET and Android sequentially. Preserve tool scheduling |

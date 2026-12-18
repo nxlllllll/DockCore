@@ -20,7 +20,7 @@
 - **Why:** Koin mirrors .NET's `IServiceCollection` without KSP annotation-processing boilerplate; Ktor natively supports coroutines, SSE, and `MockEngine` unit tests.
 
 ## ADR-005: Android Module Split & Package Naming
-- **Decision:** Keep package/namespace `com.dev.dockcore` with `applicationIdSuffix = ".debug"` for debug builds, and separate `:core-sdui` (`com.dev.dockcore.sdui`) from `:app`.
+- **Decision:** Keep package/namespace `com.dev.dockcore` with `applicationIdSuffix = ".debug"` for debug builds, and separate `:core-sdui` (`com.dev.dockcore.sdui`) from `:app`. Both depend directly on `:core-common` for Kotlin/JVM utilities that can run and be tested without Android or SDUI dependencies.
 - **Why:** Allows Debug and Release APKs side-by-side on one phone and keeps the SDUI parser/renderer cleanly isolated for JVM contract and Roborazzi screenshot tests.
 
 ## ADR-006: PostgreSQL + DbUp (Plain SQL Migrations)
@@ -31,7 +31,8 @@
 - **Decision:** Adopt the **Graphite Tonal** visual system (Dark-first `#0D1016` / `#141922` with 1:1 Light parity `#F1F4F9` / `#FFFFFF`, whisper `1px` borders, `Inter` + `JetBrains Mono`, M3 active nav pill, documented in Figma file `9VKjm5qP22RuvuXZIGCDHF` and `contracts/sdui/v1/SPEC.md`).
 - **SDUI v1 Core Nodes (10):** `column`, `row`, `card` (tap-navigable with optional circular avatar + status dot + `⋮` overflow `menu` + module `chips`), `text`, `badge`, `button`, `divider`, `key_value` (with optional `copyable`), `metric_bar`, and `list_row`. Planned Phase 2–3 extensions: `sparkline_group`, `line_chart`, `log_block`, `section`.
 - **Actions & Confirmations:** `SduiAction` supports `navigate`, `invoke` (with `risk: safe | confirm | biometric` and rich `SduiConfirmation` supporting `summary` rows and optional `requireInput`), `copy`, `refresh`, and `open_url`.
-- **Dynamic Remote Icons:** Host plugin/node SVG icons on **Yandex Object Storage** (with fallback vector key in `SduiIcon { url, fallback, tintable }`) and render/cache them on Android via **Coil 3** (`coil-compose` + `coil-svg` + `coil-network-ktor3`) reusing the Ktor `HttpClient`.
+- **Dynamic Remote Icons:** Host plugin/node SVG icons on **Yandex Object Storage**. Render and cache them via **Coil 3** (`coil-compose`, `coil-svg`, `coil-network-ktor3`) with a local vector fallback from `SduiIcon { url, fallback, tintable }`.
+- **HTTP isolation:** Koin owns two singleton Ktor/OkHttp clients with type qualifiers. Use `ControlPlaneApi` for SDUI JSON and future API authentication. Coil uses `RemoteAssets` so external icon requests never inherit Control Plane credentials. Share only timeout settings, redirect policy and `Retry-After` overflow protection for HTTP 408 and 503.
 - **Why:** External plugins can ship custom icons without rebuilding the Android APK, cards stay clean and thumb-friendly (tap to open, `⋮` for secondary actions), and risky operations have explicit, configurable safety gates.
 
 ## ADR-008: Plugin Contract (`IDockModule`) & Isolated Per-Plugin DI Loader

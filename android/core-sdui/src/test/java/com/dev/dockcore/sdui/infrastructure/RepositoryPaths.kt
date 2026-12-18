@@ -15,8 +15,4 @@ internal object RepositoryPaths {
     val androidDirectory: File by lazy {
         File(root, "android")
     }
-
-    val contractsV1Directory: File by lazy {
-        File(root, "contracts/sdui/v1")
-    }
 }
