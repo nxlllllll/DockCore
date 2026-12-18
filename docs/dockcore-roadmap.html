@@ -562,7 +562,7 @@
           чтобы увидеть ПК, модули и отклик кнопки на реальном телефоне, и только потом наращиваем внешние плагины, микросервисы и Docker Watchdog.
         </p>
         <div class="hero-cta">
-          <a class="btn primary" href="#checklist">Открыть чек-лист (59 задач)</a>
+          <a class="btn primary" href="#checklist">Открыть чек-лист (60 задач)</a>
           <a class="btn" href="#sdui-contract">Контракт SDUI v1</a>
           <a class="btn" href="#cicd">GitLab CI &amp; Release на master</a>
         </div>
@@ -587,8 +587,8 @@
   <div class="layout">
     <aside class="sidebar">
       <div class="side-progress">
-        <div class="row"><span>Всего задач</span><strong id="side-all">0 / 59</strong></div>
-        <progress id="side-all-bar" value="0" max="59"></progress>
+        <div class="row"><span>Всего задач</span><strong id="side-all">0 / 60</strong></div>
+        <progress id="side-all-bar" value="0" max="60"></progress>
         <div class="row" style="margin-top:9px"><span>До Core MVP</span><strong id="side-mvp">0 / 23</strong></div>
         <progress id="side-mvp-bar" value="0" max="23"></progress>
       </div>
@@ -939,8 +939,8 @@ sealed interface UiNode {
         <div class="workbar">
           <div class="rollup">
             <div class="rollup-item">
-              <div class="head"><span>Весь проект</span><strong id="all-count">0 / 59</strong></div>
-              <progress id="all-bar" value="0" max="59"></progress>
+              <div class="head"><span>Весь проект</span><strong id="all-count">0 / 60</strong></div>
+              <progress id="all-bar" value="0" max="60"></progress>
             </div>
             <div class="rollup-item">
               <div class="head"><span>До Core MVP (Фазы 0–1)</span><strong id="mvp-count">0 / 23</strong></div>
@@ -982,7 +982,7 @@ sealed interface UiNode {
           </div>
 
           <div class="work-meta">
-            <span id="visible-count">Показано задач: 59</span>
+            <span id="visible-count">Показано задач: 60</span>
             <button type="button" class="link-btn" id="clear-filters" hidden>Сбросить фильтры</button>
           </div>
 
@@ -1064,7 +1064,7 @@ sealed interface UiNode {
     document.querySelectorAll("[data-demo]").forEach(b => b.addEventListener("click", () => setDemo(b.dataset.demo)));
     setDemo("nodes");
 
-    // ---------- Roadmap Data (59 tasks across 5 phases) ----------
+    // ---------- Roadmap Data (60 tasks across 5 phases) ----------
     const PHASES = [
       {
         id: "0",
@@ -1111,7 +1111,7 @@ sealed interface UiNode {
       },
       {
         id: "2",
-        kicker: "После MVP · 14 задач",
+        kicker: "После MVP · 15 задач",
         name: "Аккаунты, QR-привязка ПК, SSE Live-updates и внешние плагины",
         goal: "Превратить Core в реальную многопользовательскую систему с привязкой машин по QR, живыми обновлениями и загрузкой внешних DLL-плагинов без пересборки агента.",
         mvp: false,
@@ -1140,7 +1140,8 @@ sealed interface UiNode {
             where: "sdk/DockCore.Sdk/Sdui/ · agent/DockCore.Agent/Modules/ · modules/DockCore.Module.System/",
             desc: "Вынеси разметку CoreDiagnostics и System из обработчиков в отдельные представления. Сравни типизированные компоненты C# и шаблон с синтаксисом в стиле Razor. На входе модель данных, на выходе SduiScreen для существующего рендерера Compose. Оцени проверку привязок при сборке и стоимость поддержки шаблонов.",
             proof: "Оба прототипа сохраняют структуру SDUI, идентификаторы команд и уровни риска. Тесты покрывают условные строки, списки и специальные символы в данных. Android отображает экраны без WebView и изменений формата JSON. Выбор подхода согласован."
-          }
+          },
+          { id: "02.14", area: "Android", title: "Меняй адрес API в Debug без пересборки", where: "android/app/src/debug/", desc: "Рассмотри меню разработчика. Дай возможность ввести URL, проверить GET /health, сохранить адрес и сбросить его на http://10.0.2.2:5000. Для телефона проверь Wi-Fi и USB через adb reverse tcp:5000 tcp:5000 с http://localhost:5000.", proof: "Следующий запрос идёт на выбранный сервер без перезапуска приложения. Адрес сохраняется после перезапуска. В Release настройка отсутствует." }
         ]
       },
       {
@@ -1206,6 +1207,7 @@ sealed interface UiNode {
       "01.05a",
       "01.09",
       "01.10",
+      "01.11",
     ];
     let doneMap = Object.fromEntries(DEFAULT_DONE.map(id => [id, true]));
     try {

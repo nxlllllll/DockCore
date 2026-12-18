@@ -1,3 +1,9 @@
 <resources>
     <string name="app_name">DockCore</string>
+    <string name="error_http">The server returned HTTP %1$d.</string>
+    <string name="error_invalid_response">Could not read the server response.</string>
+    <string name="error_invalid_route">This screen cannot be opened.</string>
+    <string name="error_network">Could not reach the server. Check your connection.</string>
+    <string name="error_not_configured">No server address is configured.</string>
+    <string name="error_timeout">The request timed out. Try again.</string>
 </resources>

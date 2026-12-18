@@ -58,7 +58,7 @@ Follow the role for the requested area regardless of where the session runs.
    - Do not modify `android/` unless explicitly requested by the user.
 
 2. **Android (Kotlin / Jetpack Compose):**
-   - Owns: `android/` (`:app`, `:core-sdui`, Gradle Version Catalog, Compose UI, Android tests).
+   - Owns: `android/` (`:app`, `:core-sdui`, `:core-common`, Gradle Version Catalog, Compose UI, Android tests).
    - Consumes `contracts/sdui/v1/` for Kotlin contract tests. If a contract change or edge-case JSON is needed, confirm with the user and document it in `docs/SYNC.md`.
    - Do not modify `.NET` projects (`sdk/`, `shared/`, `backend/`, `agent/`, `modules/`, `tests/`) unless explicitly requested by the user.
 

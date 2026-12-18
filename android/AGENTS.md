@@ -6,6 +6,7 @@
 - **Modules:**
   - `:app` (`com.dev.dockcore`, debug `applicationIdSuffix = ".debug"`) — DI wiring, networking, ViewModels, Navigation, Material 3 theme, Android system integrations (CameraX, BiometricPrompt, Notifications).
   - `:core-sdui` (`com.dev.dockcore.sdui`) — pure SDUI models (`UiNode`, `SduiScreen`, `SduiAction`), polymorphic JSON parser with `UnknownNode`/`UnknownAction` fallback, and reusable Compose `SduiRenderer`. Keep `:core-sdui` decoupled from `:app` networking/DI.
+  - `:core-common` (`com.dev.dockcore.common`) — Kotlin/JVM utilities shared by `:app` and `:core-sdui`. Keep Android APIs, application models, DI and networking out of this module.
 - **Dependencies:** Always manage library/plugin versions via `gradle/libs.versions.toml` (never hardcode versions in module `build.gradle.kts`). Run Gradle Sync after dependency edits.
 
 ## Compose, State & Architecture
@@ -28,4 +29,4 @@
 
 ## Verification
 - After changes in `android/`, run:
-  `.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :core-sdui:testDebugUnitTest`
+  `.\gradlew.bat :core-common:test :core-sdui:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug`

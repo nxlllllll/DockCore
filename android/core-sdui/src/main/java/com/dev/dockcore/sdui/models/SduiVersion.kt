@@ -1,5 +1,6 @@
 package com.dev.dockcore.sdui.models
 
+import com.dev.dockcore.common.extensions.isAsciiDigitsOnly
 import com.dev.dockcore.sdui.serialization.SduiVersionSerializer
 import kotlinx.serialization.Serializable
 
@@ -49,7 +50,7 @@ data class SduiVersion(
                 )
             }
             val parsed: List<Int> = parts.map { part: String ->
-                if (part.isEmpty() || part.any { ch: Char -> ch !in '0'..'9' }) {
+                if (!part.isAsciiDigitsOnly()) {
                     throw IllegalArgumentException("Invalid contract version '$raw'.")
                 }
                 part.toIntOrNull()

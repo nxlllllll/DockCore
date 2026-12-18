@@ -27,9 +27,12 @@ android {
         compose = true
     }
 
+    sourceSets.getByName("test").resources.directories.add(
+        rootProject.file("../contracts/sdui/v1").absolutePath
+    )
+
     val androidRootDir: File = rootProject.projectDir
     val repoRootDir: File = androidRootDir.parentFile
-    val contractsV1Dir: File = repoRootDir.resolve("contracts/sdui/v1")
     val androidKotlinSources = project.fileTree(androidRootDir) {
         include("**/*.kt")
         exclude("**/build/**", "**/.gradle/**", "**/.idea/**", "**/.kotlin/**")
@@ -38,9 +41,6 @@ android {
     testOptions {
         unitTests.all { test ->
             test.systemProperty("dockcore.repoRoot", repoRootDir.absolutePath)
-            test.inputs.dir(contractsV1Dir)
-                .withPropertyName("sduiContractsV1")
-                .withPathSensitivity(PathSensitivity.RELATIVE)
             test.inputs.files(androidKotlinSources)
                 .withPropertyName("androidKotlinSources")
                 .withPathSensitivity(PathSensitivity.RELATIVE)
@@ -49,12 +49,14 @@ android {
 }
 
 dependencies {
+    implementation(project(":core-common"))
+
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
-    implementation(libs.kotlinx.serialization.json)
+    api(libs.kotlinx.serialization.json)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
 

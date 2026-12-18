@@ -24,5 +24,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "DockCore"
 include(":app")
+include(":core-common")
 include(":core-sdui")
- 

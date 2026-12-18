@@ -10,7 +10,7 @@ area instructions and `docs/SYNC.md`. Combine all applicable rows.
 | Change | Required coverage |
 | --- | --- |
 | .NET sources, tests or shared build inputs | Restore, check formatting without edits, Release build and all solution tests in Release |
-| Android | Both debug unit test suites and debug app assembly |
+| Android | `:core-common:test`, both Android debug unit test suites and debug app assembly |
 | `contracts/**` | Full .NET and Android checks |
 | Deployment or `.env.example` | Compose configuration with default and all profiles |
 | `.gitlab-ci.yml` | Validate CI configuration and all three verify jobs |
@@ -20,7 +20,7 @@ area instructions and `docs/SYNC.md`. Combine all applicable rows.
 Trace consumers beyond path rules, including build scripts, generators,
 fixtures, directory scans and shared configuration. Add full checks for each
 additional affected platform. For example, `:core-sdui` tests scan Kotlin
-sources in `:app` too. If impact is unclear, include the plausible consumers.
+sources in `:app` and `:core-common` too. If impact is unclear, include the plausible consumers.
 Keep specific regression, reproduction and acceptance checks from the calling
 workflow. A focused test cannot replace full platform coverage.
 
