@@ -13,6 +13,7 @@ function dotnet {
     if ($args[0] -ne 'tool' -or $args[1] -ne 'install' -or $args[2] -ne 'mutato' -or $args[-1] -ne '0.9.8') {
         throw 'Unexpected dotnet invocation.'
     }
+    Assert-Result ($args -ccontains '--allow-roll-forward') 'Mutato must start with only the CI runtime installed.'
     $tools = $args[4]
     New-Item -ItemType Directory -Path $tools | Out-Null
     $tool = if ($IsWindows) { "$tools/mutato.ps1" } else { "$tools/mutato" }
