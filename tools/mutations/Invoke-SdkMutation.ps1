@@ -145,7 +145,8 @@ try {
         $manifest = Get-Content -Raw -LiteralPath "$workspace/head/.config/dotnet-tools.json" | ConvertFrom-Json
         $expected = $manifest.tools.mutato.version
         if ($expected -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected a pinned Mutato version.' }
-        dotnet tool install mutato --tool-path "$workspace/tools" --version $expected
+        # Mutato targets .NET 10. The CI image only includes the .NET 11 runtime.
+        dotnet tool install mutato --tool-path "$workspace/tools" --allow-roll-forward --version $expected
         $engine = Join-Path $workspace 'tools/mutato'
         $version = & $engine --version
         if (($version -split '\+')[0] -cne $expected) { throw 'Mutato version mismatch.' }

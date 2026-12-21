@@ -67,6 +67,7 @@
 - **Line endings:** `.gitattributes` enforces `LF` globally (`CRLF` for `.bat`/`.cmd`/`.ps1`).
 
 ## Handoff: Android -> .NET
+- **Mutato (MR !17)** — CI allows the pinned tool to run on .NET 11. After syncing !17 with the fix in `dev`, verify that `mutation-sdk` starts Mutato and produces reports for both revisions.
 - **Command idempotency (`01.08`, MR !12 F1):** The Control Plane API owns duplicate prevention for `POST /api/sdui/actions`. Keep Android retries enabled. OkHttp can replay a POST after a lost response or a 503 with `Retry-After: 0`. Before enabling side effects, agree with Android on a stable ID per user operation, reused across retries. The API must atomically register the operation and return its status or stored result on replay without dispatching it twice.
 - **Contract question (`SduiScreen.bottomActions`):** User noted `bottomActions` may hold non-button nodes in the future and likely should carry `"type"` (i.e. `IReadOnlyList<UiNode>?` instead of `IReadOnlyList<ButtonNode>?`). Currently Android matches the committed v1 golden fixtures (`List<ButtonNode>?` without `"type"`). The SDK owner should decide whether to migrate `BottomActions` to `UiNode[]` (and update `contracts/sdui/v1/*.json` + `SPEC.md`) now or during the Post-Phase-1 polish pass.
 - Final Android namespace is `com.dev.dockcore` (not `dev.dockcore`).
