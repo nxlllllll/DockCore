@@ -1,10 +1,25 @@
 import java.io.File
 import org.gradle.api.tasks.PathSensitivity
+import pl.droidsonroids.gradle.pitest.PitestTask
 
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.pitest.android)
+}
+
+val androidRootDir: File = rootProject.projectDir
+val repoRootDir: File = androidRootDir.parentFile
+private val androidKotlinSources = project.fileTree(androidRootDir) {
+    include("**/*.kt")
+    exclude("**/build/**", "**/.gradle/**", "**/.idea/**", "**/.kotlin/**")
+}
+
+fun Task.trackAndroidKotlinSources() {
+    inputs.files(androidKotlinSources)
+        .withPropertyName("androidKotlinSources")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 android {
@@ -31,21 +46,25 @@ android {
         rootProject.file("../contracts/sdui/v1").absolutePath
     )
 
-    val androidRootDir: File = rootProject.projectDir
-    val repoRootDir: File = androidRootDir.parentFile
-    val androidKotlinSources = project.fileTree(androidRootDir) {
-        include("**/*.kt")
-        exclude("**/build/**", "**/.gradle/**", "**/.idea/**", "**/.kotlin/**")
-    }
-
     testOptions {
         unitTests.all { test ->
             test.systemProperty("dockcore.repoRoot", repoRootDir.absolutePath)
-            test.inputs.files(androidKotlinSources)
-                .withPropertyName("androidKotlinSources")
-                .withPathSensitivity(PathSensitivity.RELATIVE)
+            test.trackAndroidKotlinSources()
         }
     }
+}
+
+pitest {
+    pitestVersion.set(libs.versions.pitest)
+    targetClasses.set(setOf("com.dev.dockcore.sdui.*"))
+    jvmArgs.set(listOf("-Ddockcore.repoRoot=${repoRootDir.absolutePath}"))
+    threads.set(1)
+    outputFormats.set(setOf("XML", "HTML"))
+    timestampedReports.set(false)
+}
+
+tasks.withType<PitestTask>().configureEach {
+    trackAndroidKotlinSources()
 }
 
 dependencies {

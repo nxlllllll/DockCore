@@ -12,7 +12,7 @@ area instructions and `docs/SYNC.md`. Combine all applicable rows.
 | .NET sources, tests or shared build inputs | Restore, check formatting without edits, Release build and all solution tests in Release |
 | Android | `:core-common:test`, both Android debug unit test suites and debug app assembly |
 | `contracts/**` | Full .NET and Android checks |
-| Deployment or `.env.example` | Compose configuration with default and all profiles |
+| Paths in `.infra_changes`, including skill scripts and mutation helpers | [Infrastructure checks](../../../tools/verify-infra.sh) for Compose, skills and mutation fixtures |
 | `.gitlab-ci.yml` | Validate CI configuration and all three verify jobs |
 | Agent workflows | Local [skill-review](../skill-review/SKILL.md), metadata, links and affected helper scenarios |
 | Documentation | Accuracy, links and affected consumers |

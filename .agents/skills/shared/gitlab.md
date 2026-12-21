@@ -163,9 +163,12 @@ Never run helpers from an untrusted MR.
 | `.gitlab-ci.yml` | All three |
 | Any file under `sdk/`, `shared/`, `backend/`, `agent/`, `modules/` or `tests/` | `dotnet-verify` |
 | Root inputs in `.dotnet_changes`, including `.editorconfig` | `dotnet-verify` |
-| `android/**` | `android-verify` |
-| `deploy/**` or `.env.example` | `infra-verify` |
-| Only unmatched paths such as `docs/**` or `.agents/**` | None |
+| `android/**` or `tools/mutations/android/**` | `android-verify` |
+| `tools/mutations/**/*.ps1` | `dotnet-verify` |
+| `deploy/**`, `.env.example`, `tools/verify-infra.sh` or `tools/mutations/**` | `infra-verify` |
+| `.agents/skills/**/scripts/**` or `.gitlab/merge_request_templates/Default.md` | `infra-verify` |
+| `android/gradlew` or `android/gradle/wrapper/**` | `infra-verify` |
+| Only unmatched paths such as `docs/**` or skill instructions | None |
 
 Combine rows by path regardless of extension. The gate still applies with zero verify jobs.
 Record excluded checks as N/A. Only success clears a required check. A failed required job gives BLOCK.
@@ -174,6 +177,34 @@ For failures, use `get_job(id=project, job_id=..., include=["log"], from="end", 
 Find the first actionable error. For earlier pages use `byte_offset` without `from="end"`.
 Separate infrastructure failures from product defects.
 Redact sensitive values. Never infer test coverage from job names alone.
+
+### Mutation jobs
+
+Detached same-project MR pipelines run at most one advisory job per platform.
+The jobs share a resource group and run sequentially.
+
+| Job | Automatic with `mutation-scope=changed` (default) | Full scan |
+|---|---|---|
+| `mutation-sdk` | SDK or DockCore.Tests C#, SDUI JSON | `full-sdk` |
+| `mutation-android` | Android main or unit test Kotlin/Java, SDUI JSON | `full-android` |
+
+For a full scan the user starts a new pipeline from the MR's **Pipelines** tab
+via **Run pipeline with modified values** and sets `mutation-scope`. The selection
+replaces the changed scan even without matching paths. The other platform
+keeps its path filters. `full-all` requests both full scans. Leave inputs at
+their defaults for routine submissions. Never start a full scan without
+explicit authorization. Ignore unplayed optional jobs on older pipelines.
+
+Verify `allow_failure: true` and preserve required checks. Check the actual
+scope in the artifacts before using the results. Both scopes use the same job name.
+In the exact job's `artifacts/mutations/`, read `comparison.json` under
+`sdk-{changed,full}/` or each [PIT module](../mutation-test/references/pit.md#gitlab-ci)
+under `android-{changed,full}/`.
+Check the current target and source SHAs against `base` and `head`. Verify both
+`run.json` records and report digests before using paired evidence. `Complete`
+describes engine execution only. Match individual mutations separately. Report
+unmapped tests and one-sided files as gaps. Never treat missing, stale, failed,
+empty or incompatible results as a clean comparison or a required-check failure.
 
 ### Manual review gate
 

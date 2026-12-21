@@ -272,7 +272,8 @@ runs and report absence without creating or retrying anything.
   Page jobs with `after` and `page_info.end_cursor`. Compare the latest attempts with
   the target and proposed `.gitlab-ci.yml` and all changed paths. See the CI table in
   [GitLab checks](../shared/gitlab.md) for the current rules. Contracts
-  require both app checks. Docs and skill changes alone normally select only the gate.
+  require both app checks. Skill scripts and the MR template require `infra-verify`.
+  Changes limited to docs or skill instructions normally select only the gate.
   Allow jobs to populate before reporting omissions. A manual gate awaits review.
 - Return MR and pipeline links, branch pair, short SHA, created/reused/updated actions,
   job states and any gaps in the user's language. By default verify startup. If asked

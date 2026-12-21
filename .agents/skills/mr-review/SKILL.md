@@ -133,6 +133,9 @@ Repair | smallest safe change | regression input and expected assertion
 Return scope and gaps even with zero candidates. Recover missing coverage if a reviewer fails.
 The lead separately traces the highest-risk flow from entry point to observable result.
 For each changed invariant, identify a test that would catch a violation or state the concrete gap.
+When the change affects testable behavior or its coverage, the tests reviewer or lead
+traces one [realistic mutation](references/risk-checklist.md#mutation-checks) for the
+highest-risk case. Keep the trace internal unless it reveals a material gap. Execution is optional.
 
 On re-review, use GitLab summaries, replies and open and resolved discussions
 as the source of prior findings. Recheck each ID against the current head,

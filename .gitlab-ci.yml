@@ -1,5 +1,10 @@
 spec:
   inputs:
+    mutation-scope:
+      type: string
+      options: [changed, full-android, full-sdk, full-all]
+      default: changed
+      description: "For same-project MR pipelines, scan changed code by default. Full scans replace the selected platform's changed scan."
     skip-ai-review:
       type: boolean
       default: false
@@ -18,6 +23,7 @@ workflow:
 
 stages:
   - verify
+  - mutation
   - review
   - release
 
@@ -30,6 +36,8 @@ variables:
 
 .dotnet_changes: &dotnet_changes
   - ".gitlab-ci.yml"
+  - ".config/dotnet-tools.json"
+  - "tools/mutations/**/*.ps1"
   - ".editorconfig"
   - "global.json"
   - "Directory.Build.props"
@@ -47,12 +55,19 @@ variables:
 .android_changes: &android_changes
   - ".gitlab-ci.yml"
   - "android/**/*"
+  - "tools/mutations/android/**/*"
   - "contracts/**/*"
 
 .infra_changes: &infra_changes
   - ".gitlab-ci.yml"
   - ".env.example"
   - "deploy/**/*"
+  - "tools/verify-infra.sh"
+  - "tools/mutations/**/*"
+  - ".agents/skills/**/scripts/**/*"
+  - ".gitlab/merge_request_templates/Default.md"
+  - "android/gradlew"
+  - "android/gradle/wrapper/**/*"
 
 .dotnet_base:
   image: mcr.microsoft.com/dotnet/sdk:11.0
@@ -106,22 +121,113 @@ android-verify:
     - ./gradlew --no-daemon :core-common:test :core-sdui:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug
 
 infra-verify:
-  image: docker:cli
+  image: mcr.microsoft.com/dotnet/sdk:11.0-resolute
   stage: verify
   interruptible: true
+  cache:
+    key:
+      prefix: infra-wrapper
+      files:
+        - android/gradle/wrapper/gradle-wrapper.properties
+    paths:
+      - android/.gradle/wrapper
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH || $CI_COMMIT_BRANCH == "dev" || $CI_COMMIT_TAG || $CI_PIPELINE_SOURCE == "web"'
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
       changes: *infra_changes
+  before_script:
+    - apt-get update -qq
+    - >-
+      DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends
+      docker.io docker-compose-v2 git nodejs openjdk-25-jdk-headless
   script:
-    - docker compose -f deploy/compose.dev.yaml config --quiet
-    - docker compose -f deploy/compose.dev.yaml --profile all config --quiet
+    - sh tools/verify-infra.sh
+
+# --- Mutation evidence (advisory, never a score gate) ---
+
+mutation-sdk:
+  extends: .dotnet_base
+  stage: mutation
+  variables:
+    GIT_DEPTH: "0"
+  resource_group: mutation
+  interruptible: true
+  allow_failure: true
+  dependencies: []
+  timeout: 15 minutes
+  artifacts:
+    when: always
+    name: "$CI_JOB_NAME-$CI_COMMIT_SHORT_SHA-$CI_JOB_ID"
+    expire_in: 7 days
+    paths:
+      - artifacts/mutations/sdk-*/comparison.json
+      - artifacts/mutations/sdk-*/*/mutation.json
+      - artifacts/mutations/sdk-*/*/run.json
+  rules:
+    # Apply the same eligibility check before either scope, even on an explicit full run.
+    - &exclude_mutation
+      if: >-
+        $CI_PIPELINE_SOURCE != "merge_request_event" ||
+        $CI_MERGE_REQUEST_EVENT_TYPE != "detached" ||
+        $CI_MERGE_REQUEST_SOURCE_PROJECT_ID != $CI_PROJECT_ID ||
+        $CI_MERGE_REQUEST_PROJECT_ID != $CI_PROJECT_ID
+      when: never
+    - if: '"$[[ inputs.mutation-scope ]]" == "full-sdk" || "$[[ inputs.mutation-scope ]]" == "full-all"'
+      variables: &full_scan
+        DOCKCORE_MUTATION_SCOPE: Full
+    - changes:
+        - "sdk/DockCore.Sdk/**/*.cs"
+        - "tests/DockCore.Tests/**/*.cs"
+        - "contracts/sdui/**/*.json"
+      variables: &changed_scan
+        DOCKCORE_MUTATION_SCOPE: Changed
+  script:
+    - pwsh -NoProfile -File tools/mutations/Invoke-SdkMutation.ps1 -Scope "$DOCKCORE_MUTATION_SCOPE"
+
+mutation-android:
+  extends: .android_base
+  stage: mutation
+  before_script: []
+  cache:
+    policy: pull
+  variables:
+    GIT_DEPTH: "0"
+    # Trust only the runner checkout, which may be owned by a different container user.
+    GIT_CONFIG_COUNT: "1"
+    GIT_CONFIG_KEY_0: "safe.directory"
+    GIT_CONFIG_VALUE_0: "$CI_PROJECT_DIR"
+  resource_group: mutation
+  interruptible: true
+  allow_failure: true
+  dependencies: []
+  timeout: 20 minutes
+  artifacts:
+    name: "$CI_JOB_NAME-$CI_COMMIT_SHORT_SHA-$CI_JOB_ID"
+    expire_in: 7 days
+    paths:
+      - artifacts/mutations/android-*/*/comparison.json
+      - artifacts/mutations/android-*/*/*/run.json
+      - artifacts/mutations/android-*/*/*/mutations.xml
+  rules:
+    - *exclude_mutation
+    - if: '"$[[ inputs.mutation-scope ]]" == "full-android" || "$[[ inputs.mutation-scope ]]" == "full-all"'
+      variables: *full_scan
+    - changes:
+        - "android/*/src/main/**/*.kt"
+        - "android/*/src/main/**/*.java"
+        - "android/*/src/test/**/*.kt"
+        - "android/*/src/test/**/*.java"
+        - "contracts/sdui/**/*.json"
+      variables: *changed_scan
+  script:
+    - sh tools/mutations/android/run.sh "$DOCKCORE_MUTATION_SCOPE"
 
 # --- Review stage (manual unless explicitly skipped for a dev MR) ---
 
 ai-review-gate:
   image: alpine:3.21
   stage: review
+  dependencies: []
   allow_failure: false
   rules:
     - if: >-

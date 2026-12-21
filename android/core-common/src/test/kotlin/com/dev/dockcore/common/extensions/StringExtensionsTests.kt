@@ -14,7 +14,7 @@ class StringExtensionsTests {
 
     @Test
     fun rejectsEmptyStringsSignsWhitespaceAndNonAsciiDigits() {
-        for (value: String in listOf("", "+1", "-1", " 1", "1 ", "1.0", "1a", "1\u0662")) {
+        for (value: String in listOf("", "+1", "-1", " 1", "1 ", "1.0", ":", "1a", "1\u0662")) {
             assertFalse("Expected '$value' to be rejected", value.isAsciiDigitsOnly())
         }
     }

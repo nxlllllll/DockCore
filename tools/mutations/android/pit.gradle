@@ -1,0 +1,339 @@
+// Init script for the two private Android exports created by run.sh. Requires JDK 25.
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+import java.lang.classfile.Attributes
+import java.lang.classfile.ClassFile
+import java.lang.classfile.instruction.FieldInstruction
+import java.lang.classfile.instruction.InvokeDynamicInstruction
+import java.lang.classfile.instruction.InvokeInstruction
+import java.lang.constant.DirectMethodHandleDesc
+import java.security.MessageDigest
+import java.util.zip.ZipFile
+import javax.xml.parsers.DocumentBuilderFactory
+
+class PitEvidence {
+    static final List jvmArgs = ['-Xms16m', '-Xmx512m', '-XX:+UseSerialGC']
+    static final Map packages = [
+        'core-common': 'com.dev.dockcore.common',
+        'core-sdui': 'com.dev.dockcore.sdui',
+        app: 'com.dev.dockcore'
+    ]
+
+    static void require(boolean valid, String reason) {
+        if (!valid) throw new IllegalStateException(reason)
+    }
+
+    static List sources(File root, String module, String sourceSet = 'main') {
+        def folder = new File(root, "android/$module/src/$sourceSet")
+        def paths = []
+        if (folder.isDirectory()) folder.eachFileRecurse { f ->
+            if (f.isFile() && f.name ==~ /.+\.(kt|java)/) {
+                paths << root.toPath().relativize(f.toPath()).toString().replace('\\', '/')
+            }
+        }
+        paths.sort()
+    }
+
+    static String stem(String path) {
+        new File(path).name.replaceFirst(/\.(kt|java)$/, '')
+    }
+
+    // Resolve both sides together so deleted tests and renamed sources leave visible gaps.
+    static Map plan(File work, String module, String scope) {
+        def sides = ['base', 'head']
+        def inventory = sides.collectEntries { [(it): sources(new File(work, it), module)] }
+        def all = (inventory.base + inventory.head).unique()
+        if (scope == 'Full') return inventory + [unmapped: []]
+        require(scope == 'Changed', 'Unknown PIT scope')
+        def selected = [] as Set
+        def gaps = [] as Set
+        def indexes = sides.collectEntries { side ->
+            def file = new File(work, "index/$side/${module}.json")
+            [(side): file.isFile() ? new JsonSlurper().parse(file) : [:]]
+        }
+        new File(work, 'changes').readLines('UTF-8').each { path ->
+            def candidates = []
+            if (path.startsWith("android/$module/src/main/") && path ==~ /.*\.(kt|java)/) {
+                candidates = all.findAll { it == path }
+            } else if (path.startsWith("android/$module/src/test/") && path ==~ /.*\.(kt|java)/) {
+                // Retain name hints for inlined references, but never let them hide a missing trace.
+                def names = [stem(path).replaceFirst(/Tests?$/, '')] as Set
+                def traced = [] as Set
+                sides.each { side ->
+                    def test = new File(new File(work, side), path)
+                    if (!test.isFile()) return
+                    names.addAll(test.getText('UTF-8').findAll(/[A-Za-z_][A-Za-z_0-9]*/))
+                    def paths = indexes[side][path]
+                    if (!paths) gaps << path
+                    else traced.addAll(paths)
+                }
+                candidates = all.findAll { it in traced || names.contains(stem(it)) }
+            } else if (path ==~ /contracts\/sdui\/.*\.json/ && module != 'core-common') {
+                def names = module == 'app' ? ['SduiApi', 'SduiRoutes'] : ['SduiJson', 'SduiVersion', 'UiNode', 'SduiAction']
+                candidates = all.findAll { stem(it) in names }
+            } else {
+                return
+            }
+            if (!candidates) gaps << path
+            selected.addAll(candidates)
+        }
+        [base: inventory.base.findAll { it in selected }, head: inventory.head.findAll { it in selected },
+         unmapped: gaps.sort()]
+    }
+
+    static Map sourceKeys(File root, List paths) {
+        def files = [:]
+        paths.each { path ->
+            def f = new File(root, path)
+            def match = f.getText('UTF-8') =~ /(?m)^\s*package\s+([\w.]+)/
+            require(match.find(), "Missing package in $path")
+            def key = match.group(1) + '/' + f.name
+            require(!files.containsKey(key), "Ambiguous source $key")
+            files[key] = path
+        }
+        files
+    }
+
+    // SourceFile also identifies Kotlin file facades, nested classes and suspend continuations.
+    static void visitClasses(File build, Collection classpath, String prefix, Closure visitor) {
+        def visit = { File entry, byte[] bytes ->
+            def cls = ClassFile.of().parse(bytes)
+            String name = cls.thisClass().asInternalName().replace('/', '.')
+            if (!name.startsWith(prefix + '.')) return
+            def source = cls.findAttribute(Attributes.sourceFile())
+            if (!source.present) return
+            def key = name.substring(0, name.lastIndexOf('.')) + '/' + source.get().sourceFile().stringValue()
+            visitor(entry, cls, key)
+        }
+        classpath.findAll { it.toPath().startsWith(build.toPath()) }.each { entry ->
+            if (entry.isDirectory()) {
+                entry.eachFileRecurse { f ->
+                    if (f.name.endsWith('.class')) visit(entry, f.bytes)
+                }
+            } else if (entry.name.endsWith('.jar')) {
+                new ZipFile(entry).withCloseable { jar ->
+                    jar.entries().each { e ->
+                        if (e.name.endsWith('.class')) visit(entry, jar.getInputStream(e).bytes)
+                    }
+                }
+            }
+        }
+    }
+
+    static Map resolve(File root, List paths, File build, Collection classpath, String prefix) {
+        def files = sourceKeys(root, paths)
+        def targets = [:]
+        def code = [] as Set
+        visitClasses(build, classpath, prefix) { entry, cls, key ->
+            if (!files[key]) return
+            String name = cls.thisClass().asInternalName().replace('/', '.')
+            require(name ==~ /[A-Za-z0-9_$.]+/, "Unsupported PIT class name $name")
+            targets[name] = files[key]
+            code << entry.absolutePath
+        }
+        [classes: targets.keySet().sort(), code: code.toList(), missing: paths - targets.values().toList()]
+    }
+
+    // Index local methods by exact descriptor. Following a whole file facade would pull in unrelated DI bindings.
+    static Map dependencies(File root, String module, List changed, Collection classpath, String prefix) {
+        def production = sourceKeys(root, sources(root, module))
+        def tests = sourceKeys(root, sources(root, module, 'test'))
+        def owners = [:]
+        def methods = [:]
+        def roots = changed.collectEntries { [(it): []] }
+        visitClasses(new File(root, "android/$module/build"), classpath, prefix) { entry, cls, key ->
+            if (!production[key] && !tests[key]) return
+            String owner = cls.thisClass().asInternalName()
+            if (production[key]) owners[owner] = production[key]
+            cls.methods().each { method ->
+                def id = [owner, method.methodName().stringValue(), method.methodType().stringValue()]
+                methods[id] = method
+                roots[tests[key]]?.add(id)
+            }
+        }
+        roots.collectEntries { path, starts ->
+            def paths = [] as Set
+            def pending = new ArrayDeque(starts)
+            def seen = [] as Set
+            while (!pending.empty) {
+                def id = pending.removeFirst()
+                if (!seen.add(id)) continue
+                if (owners[id[0]]) paths << owners[id[0]]
+                def code = methods[id]?.code()?.orElse(null)
+                if (!code) continue
+                code.each { instruction ->
+                    if (instruction instanceof InvokeInstruction) {
+                        pending.add([instruction.owner().asInternalName(), instruction.name().stringValue(),
+                            instruction.type().stringValue()])
+                    } else if (instruction instanceof FieldInstruction) {
+                        pending.add([instruction.owner().asInternalName(), '<clinit>', '()V'])
+                    } else if (instruction instanceof InvokeDynamicInstruction) {
+                        // Lambda bodies are method handles passed to the JVM bootstrap method.
+                        instruction.bootstrapArgs().each { arg ->
+                            if (arg instanceof DirectMethodHandleDesc) {
+                                def owner = arg.owner().descriptorString()[1..-2]
+                                pending.add([owner, arg.methodName(), arg.lookupDescriptor()])
+                            }
+                        }
+                    }
+                }
+            }
+            [(path): paths.sort()]
+        }
+    }
+
+    static xml(File file) {
+        def factory = DocumentBuilderFactory.newInstance()
+        factory.setFeature('http://apache.org/xml/features/disallow-doctype-decl', true)
+        factory.newDocumentBuilder().parse(file).documentElement
+    }
+
+    static int baseline(File directory) {
+        int count = 0
+        directory.eachFileMatch(~/TEST-.*\.xml/) { file ->
+            def suite = xml(file)
+            require(suite.nodeName == 'testsuite' && ['failures', 'errors', 'skipped'].every {
+                suite.getAttribute(it) == '0'
+            }, "Invalid baseline: $file")
+            count += suite.getElementsByTagName('testcase').length
+        }
+        require(count > 0, 'No baseline tests')
+        count
+    }
+
+    static Map inspect(File report, List targets) {
+        def doc = xml(report)
+        require(doc.nodeName == 'mutations', 'Invalid PIT XML')
+        def mutations = doc.getElementsByTagName('mutation')
+        for (int i = 0; i < mutations.length; i++) {
+            def name = mutations.item(i).getElementsByTagName('mutatedClass').item(0)?.textContent
+            require(targets.contains(name), "PIT mutated a class outside the selection: $name")
+        }
+        [status: mutations.length ? 'Complete' : 'Empty', count: mutations.length,
+         sha256: MessageDigest.getInstance('SHA-256').digest(report.bytes).encodeHex().toString()]
+    }
+
+    static void save(File path, Map value) {
+        path.parentFile.mkdirs()
+        path.setText(JsonOutput.prettyPrint(JsonOutput.toJson(value)) + '\n', 'UTF-8')
+    }
+
+    static Map compareRuns(Map a, Map b, Map selection) {
+        def status
+        if (a.variant != b.variant || a.runtime != b.runtime || a.version != b.version || a.options != b.options) {
+            status = 'Incompatible'
+        } else if (selection.unmapped || a.files != b.files || a.missing || b.missing || a.status != b.status) {
+            status = 'Partial'
+        } else {
+            status = a.status
+        }
+        [module: a.module, engine: 'PIT', scope: a.scope, base: a.revision, head: b.revision,
+         pipeline: a.pipeline, job: a.job, status: status, selection: selection]
+    }
+
+    static void execute(File root, File work, String side, Map run, Map selection, def test, def engine) {
+        String module = run.module.substring(1)
+        def output = new File(work, "results/$module/$side")
+        require(output.mkdirs(), "Expected a new output directory: $output")
+        long started = System.nanoTime()
+        run.status = 'NoSelection'
+        run.targets = []
+        run.missing = []
+        if (run.files) {
+            run.baselineTests = baseline(test.reports.junitXml.outputLocation.get().asFile)
+            def classpath = test.classpath.files.findAll { it.exists() }
+            def resolved = resolve(root, run.files, new File(root, "android/$module/build"), classpath, packages[module])
+            run.targets = resolved.classes
+            run.missing = resolved.missing
+            if (run.targets) {
+                def inputs = new File(work, 'classpath.txt')
+                inputs.setText(classpath.collect { it.absolutePath }.join('\n') + '\n', 'UTF-8')
+                def java = new File(System.getProperty('java.home'), 'bin/java')
+                def args = [java.absolutePath] + jvmArgs + [
+                    '-cp', engine.asPath, 'org.pitest.mutationtest.commandline.MutationCoverageReport',
+                    '--reportDir', output, '--classPathFile', inputs, '--mutableCodePaths', resolved.code.join(','),
+                    '--targetClasses', run.targets.join(','), '--sourceDirs', new File(root, "android/$module/src/main"),
+                    "--jvmArgs=${jvmArgs.join(',')},-Ddockcore.repoRoot=$root"] + run.options
+                def process = new ProcessBuilder(args.collect { it.toString() })
+                    .directory(new File(root, "android/$module")).redirectErrorStream(true).start()
+                process.inputStream.transferTo(System.out)
+                require(process.waitFor() == 0, "PIT failed for $module ($side)")
+                run.putAll(inspect(new File(output, 'mutations.xml'), run.targets))
+            }
+        }
+        run.elapsedSeconds = (System.nanoTime() - started) / 1e9
+        save(new File(output, 'run.json'), run)
+        if (side == 'head') {
+            def left = new JsonSlurper().parse(new File(output.parentFile, 'base/run.json'))
+            save(new File(output.parentFile, 'comparison.json'), compareRuns(left, run, selection))
+        }
+        println "PIT $side $module: ${run.status}, ${run.count ?: 0} mutations, ${run.missing.size()} unmapped files"
+    }
+}
+
+gradle.projectsEvaluated { build ->
+    def android = build.rootProject
+    if (android.name != 'DockCore') return
+    def env = System.getenv()
+    def side = env.PIT_SIDE
+    def root = android.projectDir.parentFile
+    def work = root.parentFile
+    PitEvidence.require(side in ['base', 'head'] && side == root.name, 'Unexpected PIT export')
+    def unitTest = { module ->
+        android.project(":$module").tasks.getByName(module == 'core-common' ? 'test' : 'testDebugUnitTest')
+    }
+    if (build.startParameter.taskNames.contains(':ciPitIndex')) {
+        def changes = new File(work, 'changes').readLines('UTF-8')
+        def indexes = []
+        PitEvidence.packages.each { module, prefix ->
+            def tests = changes.findAll { path ->
+                path.startsWith("android/$module/src/test/") && path ==~ /.*\.(kt|java)/ &&
+                    new File(root, path).isFile()
+            }
+            if (tests) indexes << [module: module, prefix: prefix, paths: tests, test: unitTest(module)]
+        }
+        android.tasks.register('ciPitIndex') { task ->
+            task.dependsOn(indexes*.test)
+            task.doLast {
+                indexes.each { item ->
+                    def cp = item.test.classpath.files + item.test.testClassesDirs.files
+                    def links = PitEvidence.dependencies(root, item.module, item.paths, cp, item.prefix)
+                    PitEvidence.save(new File(work, "index/$side/${item.module}.json"), links)
+                }
+            }
+        }
+        return
+    }
+    def catalog = new File(work, 'head/android/gradle/libs.versions.toml').getText('UTF-8')
+    def pin = catalog =~ /(?m)^pitest\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"/
+    PitEvidence.require(pin.find(), 'Missing PIT version in MR catalog')
+    String version = pin.group(1)
+    def tool = android.configurations.detachedConfiguration(
+        android.dependencies.create("org.pitest:pitest-command-line:$version"))
+    def kotlin = android.extensions.getByName('versionCatalogs').named('libs').findVersion('kotlin').get().requiredVersion
+    def scans = []
+    PitEvidence.packages.each { module, prefix ->
+        def selection = PitEvidence.plan(work, module, env.PIT_SCOPE)
+        if (!selection.base && !selection.head && !selection.unmapped) return
+        def common = module == 'core-common'
+        def files = selection[side]
+        def test = files ? unitTest(module) : null
+        def run = [module: ":$module".toString(), engine: 'PIT', version: version, scope: env.PIT_SCOPE,
+            runtime: "JDK ${System.getProperty('java.runtime.version')} ${PitEvidence.jvmArgs.join(' ')}, ".toString() +
+                "Kotlin $kotlin, Gradle ${build.gradleVersion}",
+            variant: common ? 'jvm' : 'debug', pipeline: env.CI_PIPELINE_ID, job: env.CI_JOB_ID, files: files,
+            revision: side == 'base' ? env.CI_MERGE_REQUEST_DIFF_BASE_SHA : env.CI_COMMIT_SHA,
+            options: ['--targetTests', prefix + '.*', '--threads', '1', '--mutators', 'DEFAULTS',
+                      '--outputFormats', 'XML', '--timestampedReports=false', '--failWhenNoMutations=false']]
+        scans << [selection: selection, test: test, run: run]
+    }
+    android.tasks.register('ciPit') { task ->
+        task.dependsOn(scans*.test.findAll { it != null })
+        task.doLast {
+            PitEvidence.require(!scans.empty, 'No relevant PIT inputs')
+            scans.each { scan ->
+                PitEvidence.execute(root, work, side, scan.run, scan.selection, scan.test, tool)
+            }
+        }
+    }
+}
