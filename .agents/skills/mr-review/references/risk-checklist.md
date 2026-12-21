@@ -119,9 +119,7 @@ A round trip through two simultaneously changed endpoints can hide a compatibili
   JSON before crediting contract coverage. Inspect TUnit, NetArchTest, JUnit or MockEngine
   assertions as applicable.
 - For fixes, identify a test that fails on base and passes on head or describe the missing
-  regression check. Try one concrete mutation mentally, such as dropping a guard, swapping
-  an ID, shifting a bound or invoking twice. Explain which incorrect result still passes.
-  Distinguish predicted behavior from an executed test.
+  regression check. Use [mutation checks](#mutation-checks) to challenge the assertion.
 - Check loosened assertions, skipped suites, mocked production logic, mirrored formulas, fixtures
   rewritten to match a bug, wall-clock sleeps and order-dependent tests. Prefer assertions
   on observable results, state and side effects. A missing test alone does not prove a defect.
@@ -131,3 +129,26 @@ A round trip through two simultaneously changed endpoints can hide a compatibili
   Check changed ports, routes, packages and contract handoffs against `docs/SYNC.md`.
   Keep ordinary documentation gaps advisory. Skip formatting debates, deferred Kotlin style,
   speculative refactors and unrelated historical gaps.
+
+## Mutation checks
+
+1. Start with the contract or observable effect the change implements or tests. Choose a
+   plausible implementation mistake and an input that distinguishes it from the pinned head. Keep tests,
+   fixtures and expected results fixed. Skip equivalent changes and speculation.
+2. Predict the wrong result. Trace the input to the exact test and assertion that would fail,
+   or explain why the suite would miss it. Check discovery, platform and CI selection.
+   For example, omit a required field during encoding. Decoding the request can restore a
+   default and hide the omission. Comparing the wire JSON to an independent fixture catches it.
+3. Label a static trace as predicted. Only the lead may run a bounded probe when safe and
+   already permitted. Use a disposable isolated copy of the pinned head, trusted tooling
+   and no credentials, external effects or untrusted build steps. Never change a checkout,
+   push a mutant or start CI for this check. Otherwise stay with static evidence.
+4. For a run, record the revision, input, edit, test selection and results. Require a green
+   baseline, then change only the implementation and rerun the same tests. Confirm the
+   changed path ran. Count a detection only for the expected failure that clears on
+   restoration. A survivor needs a passing run that reaches the change. Record missing
+   coverage separately and limit conclusions to the tests and platform checked.
+   A failed build, flaky baseline, timeout or unrelated failure is inconclusive.
+5. Before reporting a gap, check other tests and guards. Name the consequence and the
+   missing assertion. A hypothetical defect, survivor count or score alone never blocks
+   a merge. Apply the [evidence rules](../SKILL.md#decide-from-evidence) to the actual head.

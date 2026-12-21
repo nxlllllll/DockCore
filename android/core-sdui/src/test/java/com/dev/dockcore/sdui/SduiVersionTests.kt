@@ -17,6 +17,7 @@ class SduiVersionTests {
         assertEquals(3, version.build)
         assertEquals(4, version.revision)
         assertEquals("1.2.3.4", version.toString())
+        assertEquals("0.1.0.0", SduiVersion.parse(raw = "0.1.0.0").toString())
     }
 
     @Test

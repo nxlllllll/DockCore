@@ -7,6 +7,9 @@ espressoCore = "3.7.0"
 lifecycle = "2.11.1"
 activityCompose = "1.8.0"
 kotlin = "2.5.0"
+pitest = "1.31.0"
+pitestJvm = "1.19.0"
+pitestAndroid = "0.3.0"
 composeBom = "2026.02.01"
 navigationCompose = "2.10.2"
 koinBom = "4.2.2"
@@ -65,3 +68,5 @@ android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+pitest-jvm = { id = "info.solidsoft.pitest", version.ref = "pitestJvm" }
+pitest-android = { id = "pl.droidsonroids.pitest", version.ref = "pitestAndroid" }

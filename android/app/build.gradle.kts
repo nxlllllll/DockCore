@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.pitest.android)
 }
 
 fun apiBaseUrl(property: String, defaultValue: String, allowHttp: Boolean): String {
@@ -80,6 +81,14 @@ android {
     sourceSets.getByName("test").resources.directories.add(
         rootProject.file("../contracts/sdui/v1").absolutePath
     )
+}
+
+pitest {
+    pitestVersion.set(libs.versions.pitest)
+    targetClasses.set(setOf("com.dev.dockcore.*"))
+    threads.set(1)
+    outputFormats.set(setOf("XML", "HTML"))
+    timestampedReports.set(false)
 }
 
 dependencies {

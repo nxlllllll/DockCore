@@ -73,8 +73,10 @@ Use these local checks for the current jobs.
   build `DockCore.slnx` in Release and run all solution tests in Release.
 - `android-verify` — from `android/` use the Gradle wrapper with `--no-daemon`,
   `:core-common:test`, `:core-sdui:testDebugUnitTest`, `:app:testDebugUnitTest` and `:app:assembleDebug`.
-- `infra-verify` — validate `deploy/compose.dev.yaml` with `config --quiet`
-  for the default configuration and `--profile all`.
+- `infra-verify` — run [the infrastructure checks](../../../tools/verify-infra.sh)
+  from the checkout root. Check both Compose profiles, skill scripts and the SDK
+  and Android mutation fixtures. Use Git, Docker Compose, Node.js, PowerShell
+  7.5+ and JDK 25. The wrapper supplies Groovy. No live mutation scan is needed.
 - `release-dotnet` and `release-android` — check local Release publish outputs
   for the API and agent or the APK from `:app:assembleRelease`. Check artifact
   paths without deploying, uploading or using production credentials.
