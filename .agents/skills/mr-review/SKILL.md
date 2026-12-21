@@ -95,18 +95,21 @@ trusted [skill-review](../skill-review/SKILL.md) scope rules and check the actua
 
 For **standard and mixed** reviews, select the code briefs below by impact.
 
-- Use **2–3 relevant briefs** for small, low-risk changes (usually behavior and tests).
-- Use **all six** for medium or large MRs, uncertain scope, or changes affecting trust boundaries,
-  contracts, transport, databases, CI or other critical paths. Expand to six if new risks emerge.
-- For routine docs, select relevant briefs. Always check the full diff and CI requirements.
+- Use **all seven briefs** for medium or large MRs, uncertain scope, or changes affecting trust
+  boundaries, contracts, transport, databases, CI or other critical paths.
+- For small, low-risk changes including routine docs, select **2–3** of briefs 1–6.
+  Always check the full diff and CI requirements. If a material design decision or other
+  significant risk emerges, expand to full review and cover every missing brief.
 
 Only the lead in the fresh review chat assigns independent read-only reviewers when permitted.
 Without delegation the lead runs the selected briefs there and reports zero independent reviewers.
 Assigned reviewers return evidence to the lead without starting another review or chat.
-Assign one reviewer per selected brief when possible. With three
-concurrent slots, run a full review in two waves (**1–3**, then **4–6**) in fresh contexts with
-the same inputs and no earlier findings. If fresh reviewers are unavailable, combine briefs
-(e.g. **1+6, 2+4, 3+5**) or complete remaining passes locally.
+Use fresh contexts with the same pinned inputs and no earlier findings. Assign one reviewer
+per brief when possible. For full review, start a dedicated Architecture reviewer in the
+first wave or immediately on escalation. With three slots, start **7, 1, 2** and dispatch
+**3–6** as slots free up. If fresh sessions are limited, combine other briefs first.
+If a dedicated reviewer is unavailable or fails, the lead must cover that brief separately,
+disclose the fallback and record any gaps. Never count a local pass as independent.
 
 | Brief | Require the reviewer to answer |
 | --- | --- |
@@ -116,6 +119,7 @@ the same inputs and no earlier findings. If fresh reviewers are unavailable, com
 | 4. Reliability | What happens on cancellation, reconnect, interleaving, retry, partial success or shutdown? Show a sequence of events. |
 | 5. Tests | Which realistic broken implementation would still pass? Check discovery, fixtures, assertions and regression coverage. |
 | 6. Operations | Can this build, deploy, migrate, run under load and roll back? Inspect CI selection, configuration and resource bounds. |
+| 7. Architecture | Which [design assumptions](references/risk-checklist.md#architecture) hold across components? What would invalidate them, and what would an alternative cost? |
 
 Each reviewer reads the applicable skill briefs or [risk checklist](references/risk-checklist.md),
 scans the whole change for serious failures and goes deep on their brief. Check high-impact paths
@@ -150,11 +154,11 @@ blocker is proven. Never infer a fix from a resolved thread or missing history.
 1. Merge duplicates by root cause and fix across files. Keep separate defects on the same line
    separate. A pre-existing defect qualifies only if the change exposes or worsens it, or it is
    a prior blocker whose current impact is independently confirmed on this MR.
-2. Check each material candidate against the actual code. Try to disprove it with a caller guard,
+2. Check each candidate against the actual code. Try to disprove it with a caller guard,
    configuration, serializer, transaction or test. For a disputed or single-reviewer serious
    finding, ask a second reviewer to try to refute it or reproduce it directly as lead.
    A precise static trace can suffice. Label tests run, CI observations and proposed tests distinctly.
-3. Keep a proven defect even when only one reviewer found it. Discard refuted claims even if
+3. Assess a proven defect even when only one reviewer found it. Discard refuted claims even if
    unanimous. If a credible severe risk lacks decisive evidence, identify the missing fact and
    how to check it. Exclude unsupported guesses and style preferences.
 4. Rate impact using the table. For each blocker name the current supported workflow,
@@ -166,8 +170,32 @@ blocker is proven. Never infer a fix from a resolved thread or missing history.
 | --- | --- |
 | CRITICAL | Block confirmed unauthorized control, serious private data exposure, irreversible loss or widespread outage. |
 | HIGH | Block a broken supported workflow, incompatible contract, unsafe rollout or other material regression. |
-| MEDIUM | Report a limited, recoverable defect or specific test gap. Block only for a demonstrated breach of a required acceptance criterion or mandatory project rule. Cite it. |
-| LOW | Keep only concrete, useful follow-ups. Never block. |
+| MEDIUM | A limited, recoverable defect or specific test gap. Block only for a demonstrated breach of a required acceptance criterion or mandatory project rule. Cite it. |
+| LOW | A minor issue with a concrete consequence. Never block. |
+
+### Select new recommendations
+
+After assessing impact and before assigning a new ID, the lead applies these checks
+to new advisory candidates in every review mode, including skills-only MRs.
+Never filter out blockers, material uncertainty or gaps in review coverage.
+Always reassess prior IDs and preserve [recorded decisions](../shared/findings.md).
+
+Publish a recommendation only when the evidence answers all three questions.
+
+1. **Reachability.** How could a supported caller, developer or CI job encounter the
+   trigger? Trace the path through actual inputs and guards. For a test gap, show a
+   plausible regression the current assertions would miss.
+2. **Consequence.** What observable outcome or guarantee would change? Separate
+   reproduced behavior from predicted harm. A precise static trace is sufficient.
+3. **Value for this MR.** What does this change introduce, expose or make worse?
+   Explain what a fix or regression check would prevent and why it matters now.
+
+Keep useful LOWs and rare failures with a credible path. A synthetic reproduction,
+an easy fix or a reviewer vote alone cannot establish value. Use no score or quota.
+If a new candidate fails these checks, assign no ID and exclude it from counts, threads and reports.
+Each retained recommendation still gets its own verified discussion.
+
+### Determine the verdict
 
 Review code while CI runs. Apply the [CI skip checks](../shared/gitlab.md#ci-skip-checks)
 before PASS, approval or gate actions. [Follow the latest MR pipeline](../shared/gitlab.md#follow-the-latest-mr-pipeline)
