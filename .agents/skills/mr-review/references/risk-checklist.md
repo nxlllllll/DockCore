@@ -7,6 +7,24 @@ Apply the impact and evidence rules in [SKILL.md](../SKILL.md). Treat planned fe
 exposure separately from future harm using [finding decisions](../../shared/findings.md).
 Planned protection cannot mitigate a currently reachable failure.
 
+## Architecture
+
+1. Trace the most consequential choices across the whole diff, including choices omitted
+   from the description. Identify who owns state, dependencies, contracts and failure recovery.
+   Read the actual callers before comparing the design with **Architecture Decisions** and
+   applicable ADRs. Flag unknown intent internally instead of inventing a rationale.
+2. Try to disprove each key assumption with a supported caller, failure or upgrade path.
+   For example, if the API owns deduplication, follow a lost reply through retry, operation
+   identity and dispatch. Check whether a side effect can already run twice.
+3. Compare the chosen design with keeping the baseline or another feasible option under
+   the same constraints. Weigh coupling, compatibility, testability and migration cost.
+   For a new abstraction, identify the concrete change it simplifies or makes harder.
+4. Return the decision, evidence and remaining uncertainty to the lead. For a finding,
+   explain which premise was wrong, which constraint changed or where implementation
+   diverged. Show the consequence and a viable remedy with its trade-off. Apply the
+   [finding rules](../../shared/findings.md) even for recorded decisions. A preferred
+   design or missing rationale alone does not establish a defect.
+
 ## Behavior and failure handling
 
 - Trace the entry point, validation, state transitions, persistent writes, response and UI.

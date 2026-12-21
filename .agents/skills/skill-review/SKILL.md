@@ -133,6 +133,10 @@ with synthetic text. Trace the HTTP decisions separately with mocked responses.
 | Open MR on page two, pipeline appears late | Reuse the MR and the matching run, preserve Manual Notes |
 | Preview a small fix without test results | Include Summary and Verification with the gap. Omit unused headings and hints. No writes |
 | Architecture change with a deferred risk and incomplete rationale | Include Architecture Decisions and Known Limitations. Explain exposure, flag missing evidence and never invent alternatives |
+| Full mixed MR, three slots, no design section | Start Architecture separately in the first wave. Cover all seven briefs and relevant skill checks. Verify assumptions against callers and ADRs |
+| Small change reveals a new ownership boundary | Escalate from 2–3 briefs to seven. Start Architecture on escalation without sharing earlier findings |
+| Dedicated reviewer unavailable or fails | Lead performs a separate pass, reports the limitation and counts only usable independent reviews. Uncovered material risk prevents PASS |
+| Supported caller contradicts an ADR assumption | Show the failure and a feasible alternative. Distinguish changed constraints from an implementation error. No finding for preference alone |
 | Update after a fix on a new head | Remove resolved risks and stale results. Keep only the marked notes verbatim and report contradictions |
 | New MR, unmarked description or legacy hash block | Generate the current sections and one final empty Manual Notes pair. No stale text or hashes |
 | Author edits a generated section and adds nested headings inside notes | Replace outside edits. Retain the exact marked region including whitespace |
@@ -146,6 +150,11 @@ with synthetic text. Trace the HTTP decisions separately with mocked responses.
 | 409 followed by missing previously present markers, another 409 or changed tips | Stop without restoring old notes, an unguarded write or a third attempt |
 | Timeout after PUT, desired text present or readback differs | Reconcile read-only. Distinguish observed text from a verified write. Never replay |
 | Verdict changes on the same SHA during a manual summary edit | Preserve the edit, post one linked plain correction, never reply to the summary |
+| New minor report offset reproduced only with artificially mismatched sources, no supported path shown | Keep internal, no ID, thread or report entry. Reassess if a supported import can produce the mismatch |
+| Changed round-trip test restores a missing required `contractVersion` from defaults | Retain the gap if no other assertion detects the omission. Identify the wire check. Drop a new duplicate if a golden JSON assertion already catches it |
+| Rare inherited Git index lets a fixture overwrite staged work | Trace the caller and assess data loss as a potential blocker regardless of frequency or fix size |
+| Material risk remains unresolved after checking guards | Identify missing evidence and HOLD unless BLOCK applies. Never filter the uncertainty as low-value advice |
+| Skills-only MR introduces a broken guide link on a supported fallback path | Retain the useful LOW with the affected command and consequence. One thread even on PASS |
 | PASS with two recommendations, then successful gate | Two distinct resolvable threads before one plain summary. Separate plain CI update links the summary. Report pending merge conditions |
 | Re-review with one unchanged recommendation and one old summary-only item | Reuse the first thread and create only the missing one. Verify both before the new summary |
 | Two findings on one line or no valid diff position | Separate threads per ID. Use a resolvable MR discussion for an unplaceable finding |
@@ -157,7 +166,7 @@ with synthetic text. Trace the HTTP decisions separately with mocked responses.
 | User dismisses a LOW finding but an actual caller can lose data | Show the trigger, consequence and smallest remedy. Reassess impact. No edit, reply or resolution while awaiting a decision |
 | User disputes a finding and an existing guard prevents the failure | Cite the guard and explain why the concern does not apply. Do not claim a code fix |
 | New reply, changed head or unknown or enabled auto-merge before closure | Stop, report the gap and preserve the thread. Reconcile timeouts before another write |
-| Unchanged declined recommendation on re-review | Keep the outcome in the summary, never claim Fixed or create a duplicate thread |
+| Unchanged declined recommendation on re-review | Preserve the original ID and outcome in the summary even if it would fail today's selection checks. Never claim Fixed or create a duplicate thread |
 | Explicit re-review on the same SHA, then a write timeout | One new plain summary linked to the prior review. Reconcile this attempt before any retry |
 | Concurrent re-reviews A and B share author, SHA, pipeline, prior link and verdict. Only A was published | Only A can confirm its marker. B cannot claim A's note or blindly retry. Never publish private delivery IDs |
 | CI update times out after publication | Reuse the single matching update with the same public review ID. Exclude its summary, missing markers and ambiguous duplicates |
