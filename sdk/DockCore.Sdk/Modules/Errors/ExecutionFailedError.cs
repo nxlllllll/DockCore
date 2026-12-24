@@ -1,9 +1,11 @@
 using DockCore.Sdk.Errors;
+using DockCore.Sdk.Serialization;
 
 namespace DockCore.Sdk.Modules.Errors;
 
 /// <summary>Модуль не смог выполнить операцию.</summary>
-[ErrorCode(code: "execution_failed")]
+[ErrorCode(code: ModuleErrorCodes.ExecutionFailed)]
+[JsonMappedBy<ExecutionFailedErrorContract>]
 public record ExecutionFailedError : ModuleError
 {
     /// <summary>Название операции.</summary>

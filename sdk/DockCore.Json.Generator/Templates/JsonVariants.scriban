@@ -1,0 +1,194 @@
+{{~ common = "DescribeCommonFields" ~}}
+{{~ if !property ~}}
+{{~ common = "DescribeCommon" + id ~}}
+{{~ end ~}}
+        {{ access }} static void {{ common }}(global::DockCore.Sdk.Serialization.JsonContractNames names)
+        {
+            var options = names.Options;
+            names.Add<{{ target }}>(property: {{ key }}, name: {{ name }});
+{{~ for field in fields ~}}
+            names.Add<{{ target }}>(property: {{ field.key }}, name: {{ field.name }});
+{{~ end ~}}
+        }
+
+{{~ if fallback ~}}
+        {{ access }} static void Describe{{ id }}(global::DockCore.Sdk.Serialization.JsonContractNames names)
+            => names.IncludeVariants(variants: [DescribeKnown{{ id }}, DescribeUnknown{{ id }}]);
+
+        private static void DescribeUnknown{{ id }}(global::DockCore.Sdk.Serialization.JsonContractNames names)
+        {
+            var options = names.Options;
+            names.Add<{{ target }}>(property: {{ key }}, name: {{ name }});
+            Describe{{ fallback }}(names: names);
+        }
+
+        private static void DescribeKnown{{ id }}(global::DockCore.Sdk.Serialization.JsonContractNames names)
+{{~ else ~}}
+        {{ access }} static void Describe{{ id }}(global::DockCore.Sdk.Serialization.JsonContractNames names)
+{{~ end ~}}
+        {
+            {{ common }}(names: names);
+            names.IncludeVariants(variants: [
+{{~ for variant in cases ~}}
+                {{ variant.methods.describe }},
+{{~ end ~}}
+{{~ if open ~}}
+                DescribeExtensions,
+{{~ end ~}}
+            ]);
+        }
+
+        {{ access }} static {{ target }} Read{{ id }}(
+            ref global::System.Text.Json.Utf8JsonReader reader, global::System.Text.Json.JsonSerializerOptions options)
+        {
+            string name = {{ name }};
+            string key = ReadDiscriminator(reader: reader, name: name, options: options, position: out long position);
+{{~ for variant in cases ~}}
+            if (key.Equals(
+                value: {{ variant.value }}, comparisonType: global::System.StringComparison.{{ comparison }}))
+                return {{ variant.methods.read }}(
+                    reader: ref reader, options: options);
+{{~ end ~}}
+{{~ if open ~}}
+            if (FindExtension(options: options, key: key) is { } extension)
+                return extension.ReadVariant(reader: ref reader, options: options);
+{{~ end ~}}
+{{~ if fallback != null ~}}
+            var context = new global::DockCore.Sdk.Serialization.UnknownDiscriminatorContext
+            {
+                TargetType = typeof({{ target }}),
+                PropertyName = name,
+                Value = key,
+                Options = options,
+                BytePosition = position,
+            };
+            return Read{{ fallback }}(reader: ref reader, options: options, context: context);
+{{~ else ~}}
+            throw new global::System.Text.Json.JsonException(message: $"Unknown '{name}' value '{key}'.");
+{{~ end ~}}
+        }
+{{~ if !read_only ~}}
+
+{{~ if open ~}}
+{{~ parent = "global::DockCore.Sdk.Serialization.IJsonContractParent<" + target + ">" ~}}
+        void global::DockCore.Sdk.Serialization.IJsonExtensionHost.ValidateExtension(
+            global::System.Text.Json.Serialization.JsonConverter converter)
+            => ValidateExtension(converter: converter, isLocal: IsLocalVariant);
+
+        global::System.Text.Json.Serialization.JsonConverter
+            global::DockCore.Sdk.Serialization.IJsonExtensionHost.BindExtensions(
+                global::System.Collections.Generic.IReadOnlyList<global::System.Text.Json.Serialization.JsonConverter>
+                    converters)
+            => BindExtensions(
+                converters: converters,
+                comparer: global::System.StringComparer.{{ comparison }},
+                isLocal: IsLocalVariant,
+                create: static () => new Converter());
+
+        private static bool IsLocalVariant(string key, global::System.Type type)
+        {
+{{~ for variant in cases ~}}
+            if (type == typeof({{ variant.type }}) ||
+                key.Equals(value: {{ variant.value }},
+                    comparisonType: global::System.StringComparison.{{ comparison }}))
+                return true;
+
+{{~ end ~}}
+            return false;
+        }
+
+        void {{ parent }}.ValidateVariant(
+            global::System.Text.Json.Utf8JsonReader reader,
+            global::System.Text.Json.JsonSerializerOptions options,
+            string expected)
+        {
+{{~ if has_parents ~}}
+            ValidateParents(reader: reader, options: options);
+{{~ end ~}}
+            EnsureDiscriminatorMatches(
+                value: ReadDiscriminator(reader: reader, name: {{ name }}, options: options, position: out _),
+                expected: expected,
+                comparison: global::System.StringComparison.{{ comparison }});
+        }
+
+        void {{ parent }}.WriteParentFields(
+            global::System.Text.Json.Utf8JsonWriter writer,
+            {{ target }} value,
+            global::System.Text.Json.JsonSerializerOptions options,
+            string expected)
+        {
+{{~ if has_parents ~}}
+            WriteParents(writer: writer, value: value, options: options);
+{{~ end ~}}
+            EnsureDiscriminatorMatches(
+                value: WriteCommonFields(writer: writer, value: value, options: options),
+                expected: expected,
+                comparison: global::System.StringComparison.{{ comparison }});
+        }
+
+{{~ end ~}}
+{{~ if property ~}}
+        internal static string WriteCommonFields(
+            global::System.Text.Json.Utf8JsonWriter writer,
+            {{ target }} value,
+            global::System.Text.Json.JsonSerializerOptions options)
+        {
+            string name = {{ name }};
+            string key = value.{{ property }};
+            if (global::System.String.IsNullOrWhiteSpace(value: key))
+                throw CreateMissingValueException(name: name);
+
+            writer.WriteString(propertyName: name, value: key);
+{{~ for field in fields ~}}
+            WriteValue<{{ field.write_type }}>(
+                writer: writer, name: {{ field.name }}, value: value.{{ field.property }}, options: options);
+{{~ end ~}}
+            return key;
+        }
+
+{{~ end ~}}
+        {{ access }} static void Write{{ id }}(
+            global::System.Text.Json.Utf8JsonWriter writer,
+            {{ target }} value,
+            global::System.Text.Json.JsonSerializerOptions options)
+        {
+{{~ if property ~}}
+            string key = WriteCommonFields(writer: writer, value: value, options: options);
+{{~ else ~}}
+            string name = {{ name }};
+{{~ for field in fields ~}}
+            WriteValue<{{ field.write_type }}>(
+                writer: writer, name: {{ field.name }}, value: value.{{ field.property }}, options: options);
+{{~ end ~}}
+{{~ end ~}}
+{{~ for variant in write_cases ~}}
+{{~ if property ~}}
+            if (key.Equals(
+                value: {{ variant.value }}, comparisonType: global::System.StringComparison.{{ comparison }}))
+            {
+                if (value is not {{ variant.type }} item)
+                    throw new global::System.Text.Json.JsonException(message: $"Invalid type for '{key}'.");
+{{~ else ~}}
+            if (value is {{ variant.type }} item{{ for.index }})
+            {
+                writer.WriteString(propertyName: name, value: {{ variant.value }});
+{{~ end ~}}
+                {{ variant.methods.write }}(
+                    writer: writer, value: item{{ if !property }}{{ for.index }}{{ end }}, options: options);
+                return;
+            }
+{{~ end ~}}
+{{~ if open ~}}
+            if (FindExtension(options: options, key: key) is { } extension)
+            {
+                extension.WriteVariant(writer: writer, value: value, options: options);
+                return;
+            }
+{{~ end ~}}
+{{~ if property && fallback == null ~}}
+            throw new global::System.Text.Json.JsonException(message: $"Unmapped discriminator '{key}'.");
+{{~ else if !property ~}}
+            throw new global::System.Text.Json.JsonException(message: $"Unmapped variant for '{name}'.");
+{{~ end ~}}
+        }
+{{~ end ~}}

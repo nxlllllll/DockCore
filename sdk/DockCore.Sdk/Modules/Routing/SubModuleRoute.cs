@@ -18,7 +18,7 @@ public sealed class SubModuleRoute : ModuleRoute
     public ImmutableArray<string> Segments { get; }
 
     /// <summary>Относительный путь вложенного экрана, объединённый через <c>/</c>.</summary>
-    public string Path => String.Join(separator: '/', values: Segments);
+    public string SubPath => String.Join(separator: '/', values: Segments);
 
     /// <inheritdoc />
     public override bool Equals(ModuleRoute? other)

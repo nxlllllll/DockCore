@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using DockCore.Sdk.Identifiers;
 
 namespace DockCore.Sdk.Modules.Models;
 
@@ -6,7 +7,7 @@ namespace DockCore.Sdk.Modules.Models;
 public sealed record ModuleActionContext
 {
     /// <summary>Идентификатор узла, на котором выполняется команда.</summary>
-    public required string NodeId { get; init; }
+    public required NodeId NodeId { get; init; }
 
     /// <summary>Имя команды внутри модуля (например, <c>stack.stop</c>).</summary>
     public required string Command { get; init; }

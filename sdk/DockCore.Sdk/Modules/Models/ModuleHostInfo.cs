@@ -1,10 +1,12 @@
+using DockCore.Sdk.Identifiers;
+
 namespace DockCore.Sdk.Modules.Models;
 
 /// <summary>Информация об узле, ОС и агенте, передаваемая модулю при инициализации.</summary>
 public sealed record ModuleHostInfo
 {
     /// <summary>Уникальный идентификатор узла в системе DockCore.</summary>
-    public required string NodeId { get; init; }
+    public required NodeId NodeId { get; init; }
 
     /// <summary>Сетевое имя машины (hostname).</summary>
     public required string HostName { get; init; }

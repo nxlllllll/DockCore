@@ -39,6 +39,18 @@ function Export-Revision([string] $Revision, [string] $Destination) {
     [IO.Compression.ZipFile]::ExtractToDirectory($zip, $Destination)
 }
 
+function Invoke-Mutato {
+    # The .NET 10 apphost must also start on runners with only .NET 11.
+    $previousRollForward = $env:DOTNET_ROLL_FORWARD
+    try {
+        $env:DOTNET_ROLL_FORWARD = 'Major'
+        & $engine @args
+    }
+    finally {
+        $env:DOTNET_ROLL_FORWARD = $previousRollForward
+    }
+}
+
 function Invoke-Scan([string] $Side, [string] $Revision, [string[]] $Files) {
     $output = Join-Path $directory $Side
     New-Item -ItemType Directory -Path $output | Out-Null
@@ -82,7 +94,7 @@ function Invoke-Scan([string] $Side, [string] $Revision, [string[]] $Files) {
         }
         $run.options = $options
         $report = Join-Path $output 'mutation.json'
-        & $engine @options --json $report --no-html | Out-Host
+        Invoke-Mutato @options --json $report --no-html | Out-Host
         $data = Get-Content -Raw -LiteralPath $report | ConvertFrom-Json -AsHashtable
         if ($data.files -isnot [Collections.IDictionary]) { throw 'Invalid Mutato report.' }
 
@@ -145,10 +157,9 @@ try {
         $manifest = Get-Content -Raw -LiteralPath "$workspace/head/.config/dotnet-tools.json" | ConvertFrom-Json
         $expected = $manifest.tools.mutato.version
         if ($expected -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected a pinned Mutato version.' }
-        # Mutato targets .NET 10. The CI image only includes the .NET 11 runtime.
         dotnet tool install mutato --tool-path "$workspace/tools" --allow-roll-forward --version $expected
         $engine = Join-Path $workspace 'tools/mutato'
-        $version = & $engine --version
+        $version = Invoke-Mutato --version
         if (($version -split '\+')[0] -cne $expected) { throw 'Mutato version mismatch.' }
     }
 

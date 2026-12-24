@@ -1,6 +1,7 @@
 using System.Collections.Frozen;
 using System.Collections.Immutable;
 using System.Runtime.InteropServices;
+using DockCore.Sdk.Serialization;
 
 namespace DockCore.Sdk.Modules.Routing;
 
@@ -8,6 +9,7 @@ namespace DockCore.Sdk.Modules.Routing;
 /// Базовый маршрут экрана внутри модуля DockCore: главный экран
 /// (<see cref="MainModuleRoute"/>) или вложенный (<see cref="SubModuleRoute"/>).
 /// </summary>
+[JsonMappedBy<ModuleRouteContract>]
 public abstract class ModuleRoute : IEquatable<ModuleRoute>
 {
     private static readonly FrozenDictionary<string, string> EmptyQuery = [];
@@ -24,7 +26,9 @@ public abstract class ModuleRoute : IEquatable<ModuleRoute>
     /// Разбирает относительный путь внутри модуля и параметры запроса
     /// в <see cref="MainModuleRoute"/> или <see cref="SubModuleRoute"/>.
     /// </summary>
-    public static ModuleRoute Parse(string? subPath, IReadOnlyDictionary<string, string>? query = null)
+    public static ModuleRoute Parse(
+        string? subPath,
+        IReadOnlyDictionary<string, string>? query = null)
     {
         FrozenDictionary<string, string> normalizedQuery = NormalizeQuery(query: query);
         ImmutableArray<string> segments = ExtractSegments(subPath: subPath);
@@ -84,7 +88,11 @@ public abstract class ModuleRoute : IEquatable<ModuleRoute>
         if (query is null || query.Count == 0)
             return EmptyQuery;
 
-        return query.ToFrozenDictionary(comparer: StringComparer.Ordinal);
+        FrozenDictionary<string, string> normalized = query.ToFrozenDictionary(comparer: StringComparer.Ordinal);
+        if (normalized.Values.Contains(value: null, comparer: StringComparer.Ordinal))
+            throw new ArgumentException(message: "Route parameter values cannot be null.", paramName: nameof(query));
+
+        return normalized;
     }
 
     private static bool QueryEquals(

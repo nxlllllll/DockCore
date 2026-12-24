@@ -1,22 +1,21 @@
 using System.Runtime.InteropServices;
-using DockCore.Sdk.Modules;
+using DockCore.Sdk.Identifiers;
 using DockCore.Sdk.Modules.Enums;
 using DockCore.Sdk.Modules.Models;
 
 namespace DockCore.Agent.Modules;
 
-/// <summary>Передаёт встроенным модулям сведения об узле при запуске агента.</summary>
-internal sealed class ModuleInitializer(IEnumerable<IDockModule> modules) : IHostedService
+internal static class ModuleHostInfoFactory
 {
-    /// <inheritdoc />
-    public async Task StartAsync(CancellationToken cancellationToken)
+    /// <summary>Собирает общие для всех модулей сведения об узле и агенте.</summary>
+    public static ModuleHostInfo Create()
     {
         string hostName = Environment.MachineName;
-        ModuleHostInfo host = new ModuleHostInfo
+        return new ModuleHostInfo
         {
-            NodeId = hostName.ToLowerInvariant(),
+            NodeId = new NodeId(Value: hostName.ToLowerInvariant()),
             HostName = hostName,
-            AgentVersion = typeof(ModuleInitializer).Assembly.GetName().Version!,
+            AgentVersion = typeof(ModuleHostInfoFactory).Assembly.GetName().Version!,
             OperatingSystem = new OperatingSystemInfo
             {
                 Platform = GetPlatform(),
@@ -26,14 +25,7 @@ internal sealed class ModuleInitializer(IEnumerable<IDockModule> modules) : IHos
                 IsElevated = Environment.IsPrivilegedProcess,
             },
         };
-
-        foreach (IDockModule module in modules)
-            await module.InitializeAsync(host: host, cancellationToken: cancellationToken);
     }
-
-    /// <inheritdoc />
-    public Task StopAsync(CancellationToken cancellationToken)
-        => Task.CompletedTask;
 
     private static ModulePlatforms GetPlatform()
     {

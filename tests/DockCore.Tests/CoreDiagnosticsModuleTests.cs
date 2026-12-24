@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using DockCore.Agent.Modules;
+using DockCore.Sdk.Identifiers;
 using DockCore.Sdk.Modules.Enums;
 using DockCore.Sdk.Modules.Errors;
 using DockCore.Sdk.Modules.Models;
@@ -18,7 +19,7 @@ public sealed class CoreDiagnosticsModuleTests
 {
     private static readonly ModuleHostInfo Host = new ModuleHostInfo
     {
-        NodeId = "home-pc",
+        NodeId = new NodeId(Value: "home-pc"),
         HostName = "HOME-PC",
         AgentVersion = new Version(major: 1, minor: 2, build: 3, revision: 0),
         OperatingSystem = new OperatingSystemInfo

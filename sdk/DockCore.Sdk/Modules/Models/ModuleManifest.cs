@@ -1,3 +1,4 @@
+using DockCore.Sdk.Identifiers;
 using DockCore.Sdk.Modules.Enums;
 using DockCore.Sdk.Sdui.Models;
 
@@ -12,7 +13,7 @@ public sealed record ModuleManifest
     /// <summary>
     /// Уникальный идентификатор модуля в маршрутах (например, <c>core.diagnostics</c>).
     /// </summary>
-    public required string Id { get; init; }
+    public required ModuleId Id { get; init; }
 
     /// <summary>Отображаемое название модуля в интерфейсе.</summary>
     public required string DisplayName { get; init; }

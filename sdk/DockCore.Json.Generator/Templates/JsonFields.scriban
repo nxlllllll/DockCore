@@ -1,0 +1,7 @@
+    /// <summary>Прочитанные свойства для фабрики контракта.</summary>
+    internal sealed class {{ name }}
+    {
+{{~ for field in fields ~}}
+        internal {{ if field.required }}required {{ end }}{{ field.type }} {{ field.property }} { get; init; }
+{{~ end ~}}
+    }

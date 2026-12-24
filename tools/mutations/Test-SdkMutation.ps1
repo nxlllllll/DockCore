@@ -6,6 +6,7 @@ function Assert-Result([bool] $Condition, [string] $Message) {
 }
 
 function dotnet {
+    Assert-Result ($env:DOTNET_ROLL_FORWARD -ceq $expectedRollForward) 'Mutato policy leaked into dotnet.'
     if ($args[0] -eq '--version') {
         if (Test-Path 'different-sdk') { return '11.0.101' }
         return '11.0.100'
@@ -20,6 +21,7 @@ function dotnet {
     $stub = @'
 #!/usr/bin/env pwsh
 $ErrorActionPreference = 'Stop'
+if ($env:DOTNET_ROLL_FORWARD -cne 'Major') { throw 'Expected Major while running Mutato.' }
 if ($args[0] -eq '--version') { return '0.9.8+fixture' }
 if (Test-Path .git) { throw 'Expected an independent export.' }
 if ($args -notcontains '--guard-removal' -or $args -notcontains '--no-history') { throw 'Wrong profile.' }
@@ -99,15 +101,20 @@ function Test-Pair([string] $Scope, [string] $Expected, [string] $ErrorMatch = '
     $id = [guid]::NewGuid().ToString('N')
     $case = New-Item -ItemType Directory -Path "$sandbox/$id"
     $previousOrigin = $env:DOCKCORE_TEST_ADVANCE_ORIGIN
+    $previousRollForward = $env:DOTNET_ROLL_FORWARD
     Push-Location $case.FullName
     try {
         # The Mutato stub runs in a separate process on Linux. Only pass this fixture's local origin.
         $env:DOCKCORE_TEST_ADVANCE_ORIGIN = if ($AdvanceTarget) { Join-Path $sandbox 'repo' }
         git clone --template= --quiet --local "$sandbox/repo" .
         Assert-FixtureRepository
+        $env:DOTNET_ROLL_FORWARD = $null
+        if ($Scope -eq 'Full' -or $ErrorMatch) { $env:DOTNET_ROLL_FORWARD = 'Minor' }
+        $expectedRollForward = $env:DOTNET_ROLL_FORWARD
         $message = ''
         try { & "$PSScriptRoot/Invoke-SdkMutation.ps1" -Scope $Scope }
         catch { $message = $_.Exception.Message + $_.ScriptStackTrace }
+        Assert-Result ($env:DOTNET_ROLL_FORWARD -ceq $expectedRollForward) 'Mutato policy leaked into the caller.'
         if ($ErrorMatch) { Assert-Result ($message -match $ErrorMatch) "Expected $ErrorMatch. Got $message" }
         elseif ($message) { throw $message }
         $dir = "artifacts/mutations/sdk-$($Scope.ToLowerInvariant())"
@@ -133,6 +140,7 @@ function Test-Pair([string] $Scope, [string] $Expected, [string] $ErrorMatch = '
         return $result
     }
     finally {
+        $env:DOTNET_ROLL_FORWARD = $previousRollForward
         $env:DOCKCORE_TEST_ADVANCE_ORIGIN = $previousOrigin
         Pop-Location
     }

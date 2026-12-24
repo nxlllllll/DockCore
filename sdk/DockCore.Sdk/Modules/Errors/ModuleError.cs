@@ -1,5 +1,5 @@
-using System.Text.Json.Serialization;
 using DockCore.Sdk.Errors;
+using DockCore.Sdk.Serialization;
 
 namespace DockCore.Sdk.Modules.Errors;
 
@@ -11,7 +11,7 @@ namespace DockCore.Sdk.Modules.Errors;
 /// string json = JsonSerializer.Serialize&lt;ModuleError&gt;(value: error, options: options);
 /// </code>
 /// </remarks>
-[JsonConverter(converterType: typeof(ModuleErrorJsonConverter))]
+[JsonMappedBy<ModuleErrorContract>]
 public record ModuleError
 {
     /// <summary>Сохраняет только код и сообщение неизвестной ошибки.</summary>

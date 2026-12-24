@@ -105,6 +105,7 @@ dotnet-verify:
       changes: *dotnet_changes
   script:
     - dotnet restore DockCore.slnx
+    - dotnet build sdk/DockCore.Json.Generator -c Debug --no-restore
     - dotnet format DockCore.slnx --verify-no-changes --no-restore
     - dotnet build DockCore.slnx -c Release --no-restore
     - dotnet test --solution DockCore.slnx -c Release --no-build
