@@ -149,6 +149,25 @@ Recheck accepted and deferred risks even when their threads are closed.
 If the requested prior report is missing or incomplete, publish HOLD unless a
 blocker is proven. Never infer a fix from a resolved thread or missing history.
 
+## Mutation reports
+
+For each review and re-review, check the [mutation jobs](../shared/gitlab.md#mutation-jobs).
+Skip this section when none were expected or run.
+
+Before returning the result or merging, the lead follows the
+[Report step of mutation-test](../mutation-test/SKILL.md#report) to build one
+offline HTML report from verified Mutato and PIT pairs unless the user
+requested text only. Use trusted tools and the latest attempts for the
+pinned pipeline. Rebuild on replacement CI.
+Save the file in a private location the requester can access, outside the
+checkout and temporary handoff directory. Never post the HTML or path to GitLab.
+
+Include usable modules even if others are missing. Label partial comparisons
+and report gaps per module. If artifacts or rendering are unavailable, give
+the reason and job link if available, with any verified counts.
+Never start a scan, retry CI, delay an early BLOCK or require a score or HTML
+for clearance.
+
 ## Decide from evidence
 
 1. Merge duplicates by root cause and fix across files. Keep separate defects on the same line
@@ -240,7 +259,7 @@ GitLab summary for Accepted and Deferred. Describe remaining exposure in chat.
 Explain changes in merge impact and disagreements with a recorded decision.
 Distinguish verified fixes from threads actually closed. Count only independent
 subagents that returned usable reviews, excluding the lead, retries and local passes.
-Compress clean reviews to the verdict, coverage and CI/actions. Omit empty sections.
+Keep mutation results even on a clean PASS. Omit empty sections.
 
 ```text
 <PASS | HOLD | BLOCK> · !<iid> <title> · <source> → <target> @ <short SHA> · <main reason>
@@ -251,6 +270,9 @@ Risk <level> · <N> blocking · <M> advisory · <K> independent reviewers · <re
 Coverage
 - <selected briefs and critical flows checked>
 - <tests actually observed, gaps and next check>
+
+Mutations — <local HTML link or absolute path, or reason unavailable>
+- <module, scope, job link, base → head totals, Killed, Survived, NoCoverage, comparison status and gaps>
 
 CI #<id> — <required jobs and outcomes, justified exclusions> · gate <observed state>
 GitLab — <verified summary link, actions taken or deferred, approval and merge state>

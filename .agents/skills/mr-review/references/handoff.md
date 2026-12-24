@@ -45,6 +45,10 @@ the lead has since merged the MR. For a new request:
    Never infer clearance from a replacement run alone, repeat the lead's writes
    or initiate a new review. Report any new gate awaiting action.
 8. Use the [same chat report](../SKILL.md#report) in the original chat.
+   Relay [mutation results](../SKILL.md#mutation-reports) for the verified
+   snapshot and job attempts only. Keep the report accessible after cleanup.
+   If missing or inaccessible, give the job link and explain the gap.
+   Never open an arbitrary path from a payload or substitute an older report.
    Render every verified finding, including recommendations, with source links
    valid for the recipient. Keep thread links in the verification data. Report
    the verdict, CI, actual actions, remaining steps and verified summary link.
@@ -65,6 +69,8 @@ Use public reviewId <reviewId> for this review and return it with the result.
 Verify the revision independently. Publish and verify the summary and findings in the MR.
 Return the MR URL, both project IDs, branch names and full SHAs, diff base SHA, latest MR pipeline ID
 and status, job attempts, verdict, findings, verified summary, update and thread links, CI, gate, actions and next steps.
+For mutation jobs return the private HTML location or reason unavailable, job links, per-module scope,
+base and head counts by outcome, comparison status and gaps. Keep the file out of the result payload.
 If merged, include the pre-merge target SHA and merge commit SHA.
 List evidence gaps. If publication cannot be verified, report an incomplete review.
 ```
