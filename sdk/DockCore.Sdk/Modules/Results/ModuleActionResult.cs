@@ -1,3 +1,4 @@
+using DockCore.Sdk.Identifiers;
 using DockCore.Sdk.Modules.Errors;
 using DockCore.Sdk.Sdui.Models;
 
@@ -25,7 +26,7 @@ public abstract class ModuleActionResult
     }
 
     /// <summary>Создаёт ошибку неподдерживаемой команды модуля.</summary>
-    public static ModuleActionFailedResult UnknownCommand(string command, string? moduleId = null)
+    public static ModuleActionFailedResult UnknownCommand(string command, ModuleId? moduleId = null)
     {
         ArgumentNullException.ThrowIfNull(argument: command);
 

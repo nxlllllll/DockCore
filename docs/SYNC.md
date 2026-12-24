@@ -4,10 +4,10 @@
 > Keep this file short: update facts in place and remove resolved handoff items.
 
 ## Status
-- **Phase:** Phase 1 (Core MVP) — the agent initializes `core.diagnostics` at startup. Android networking verified locally on `feat/android-networking`.
-- **Done (`DEFAULT_DONE`):** `00.01`–`00.08`, `01.01`–`01.05`, `01.05a`, `01.09`–`01.11`
+- **Phase:** Phase 1 (Core MVP) — the SignalR agent client passed integration tests against a local test hub. Android networking verified locally on `feat/android-networking`.
+- **Done (`DEFAULT_DONE`):** `00.01`–`00.08`, `01.01`–`01.05`, `01.05a`, `01.06`, `01.06a`, `01.09`–`01.11`
 - **Next:**
-  - **.NET:** Implement `01.06` (SignalR client and shared DTOs), then `01.07`–`01.08` (hub and HTTP SDUI endpoints).
+  - **.NET:** Implement `01.07` (AgentHub and in-memory node registry), then `01.08` (HTTP SDUI endpoints).
   - **Android:** After `feat/android-networking` merges into `dev`, remind the user to revisit the pending `android/AGENTS.md` change in the `chore/android-agent-rules` worktree for a separate commit. Then continue with `01.12` (Graphite Tonal theme and renderer) and `01.13` (navigation and screen state).
 
 ## Project Parameters
@@ -26,12 +26,18 @@
 - **Verification:** From `android/`, run the platform's Gradle wrapper (`gradlew` or `gradlew.bat`) with `:core-common:test :core-sdui:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug`.
 
 ### .NET / Backend / Agent
+- **Identifiers (`01.06a`):** Use `NodeId` and `ModuleId` from `DockCore.Sdk.Identifiers` for registration, requests and dispatch. Both remain case-sensitive strings in SDUI v1 JSON. DockCore rejects empty or whitespace-only IDs.
 - **Module errors (`01.05a`):** Rebuild SDK consumers. Match `ModuleActionFailedResult.Error` by type. Declare stable codes with `[ErrorCode]`. Codes and required confirmation text cannot be blank. Public messages may be empty.
 - **SDK JSON:** Use `DockCoreJsonConfigurator.CreateOptions()` for SDUI and module errors. SDUI type discovery lives in `SduiTypeRegistry`. Serialize plugin errors as `ModuleError` to keep local fields private. Unknown codes retain only `code` and `message`. SDUI v1 is unchanged.
-- **Transport (`01.06`):** Use `RegisterNodeRequest` with `NodeInfo` and existing `ModuleManifest` items. Keep agent responses flat. For `type=error` and an unknown `code`, keep only `code` and `message`. For an unknown `type`, throw `UnknownResponseTypeException` with the received value. Reject malformed responses separately.
-- **Diagnostics:** `core.diagnostics` is read-only. The screen shows agent and SDK versions separately (ADR-008). Agent uptime starts at module creation. System uptime excludes sleep. In `01.06`, reuse the lowercase hostname from `ModuleInitializer` for registration and validate the node ID before dispatch. In `01.07`–`01.08`, measure SignalR RTT per node on the Control Plane and show it on the node screen.
+- **Enum JSON** — Only `[Flags]` accepts comma-separated names. Read `ModulePlatforms.All` as `"all"` or a list and write `"windows, linux, macOs"`. A module state always has one name.
+- **JSON generator (`01.06`):** Roslyn and Scriban register generated converters per assembly. Use `options.AddDockCoreJsonContracts()` from Shared for the SignalR JSON protocol on both ends. Host defaults configure DI and the API also configures HTTP JSON. Plain serializer defaults lack these contracts. Standalone failures keep `error` nested.
+- **Contract factories** use `Create<Fields>` for typed properties and `Create<UnknownFields>` inside `OnUnknown`. `Creation.Initializer`, `Creation.SelfFactory` and `ICreationParameters<T>` remain available. `Inherit` and `Include` compose local fields in declaration order. Only the final factory runs. `Flatten` writes the most specific registered variant.
+- **SignalR client (`01.06`):** `AgentHub:Url` defaults to `http://localhost:5000/hubs/agent`. The agent calls `RegisterNode` on each connection. `GetModuleScreen` and `ExecuteAction` return `AgentResponse` via Client Results. The agent checks `NodeId` against its lowercase hostname before module lookup.
+- **Transport (`01.06`):** `RegisterNodeRequest.modules` may be empty. Reject null items on read and write. Each item requires a nested `manifest` and a string `state` (`created`, `initializing`, `running`, `stopping`, `stopped`, `faulted`). Initialization failures stay local. Register affected modules as `faulted` and continue startup. Only `running` modules accept calls. Return `module_unavailable` with `moduleId` and `state` for other states and `module_not_found` for unknown IDs. Keep agent responses flat. For `type=error` and an unknown `code`, keep only `code` and `message`. For an unknown `type`, throw `UnknownResponseTypeException` with the received value. Reject malformed responses separately.
+- **Registration (`01.07`):** Validate `NodeInfo.Platform` in `AgentHub` before storing the node. Accept a single platform or `None` for an unknown OS. Reject combinations, `All` and undefined values. Module manifests still support flags.
+- **Diagnostics:** `core.diagnostics` is read-only. The screen shows agent and SDK versions separately (ADR-008). Agent uptime starts at module creation. System uptime excludes sleep. In `01.07`–`01.08`, measure SignalR RTT per node on the Control Plane and show it on the node screen.
 - **Solution:** `DockCore.slnx` (repo root)
-- **Projects:** `sdk/DockCore.Sdk`, `shared/DockCore.Shared`, `backend/DockCore.ControlPlane.Api`, `agent/DockCore.Agent`, `tests/DockCore.Tests`
+- **Projects:** `sdk/DockCore.Sdk`, `sdk/DockCore.Json.Generator` and `sdk/DockCore.Json.CodeFixes` (`netstandard2.0`, tooling only), `shared/DockCore.Shared`, `backend/DockCore.ControlPlane.Api`, `agent/DockCore.Agent`, `tests/DockCore.Tests`
 - **Build Infra:** `.NET SDK 11.0.100` (`global.json` + `Microsoft.Testing.Platform`), `Directory.Build.props` (`net11.0`, `runtime-async=on`, `TreatWarningsAsErrors`, `EnforceCodeStyleInBuild`, `AnalysisLevel=latest-recommended`, `UseArtifactsOutput` -> `artifacts/`, CI `NuGetAudit`), `Directory.Packages.props` (CPM + `BannedApiAnalyzers 5.6.0`, `Meziantou.Analyzer 3.0.350`, `ZLogger 2.6.2`, `TUnit 1.90.6`, `Microsoft.Extensions.TimeProvider.Testing 11.1.0`, `NetArchTest.Rules 1.3.2`, `Microsoft.CodeAnalysis.CSharp 5.12.0`), `BannedSymbols.txt`, Roslyn tests for English-only code tokens (`CodeLanguageTests`), named arguments and method arrow placement (`CodeStyleTests`), `Husky.Net 0.9.1` pre-commit (`dotnet format` on staged `.cs`).
 - **Control Plane API URL (dev):** `http://localhost:5000` (Android emulator: `http://10.0.2.2:5000`, `GET /health` live)
 - **Dev Infra (`deploy/compose.dev.yaml`, `.env.example`):** profiles `postgres` (`postgres:18-alpine`, `:5432`, db/user `dockcore`), `redis` (`redis:8-alpine`, `:6379` + `redis-insight` `:5540`), `rabbitmq` (`rabbitmq:4-management-alpine`, `:5672` / UI `:15672`), `all`.
@@ -67,7 +73,7 @@
 - **Line endings:** `.gitattributes` enforces `LF` globally (`CRLF` for `.bat`/`.cmd`/`.ps1`).
 
 ## Handoff: Android -> .NET
-- **Mutato (MR !17)** — CI allows the pinned tool to run on .NET 11. After syncing !17 with the fix in `dev`, verify that `mutation-sdk` starts Mutato and produces reports for both revisions.
+- **Mutato (MR !17)** — Apply `[ExcludeFromCodeCoverage]` to JSON `Configure` methods only (DCJSON020, IDE fix available). Verify both `mutation-sdk` reports after publication.
 - **Command idempotency (`01.08`, MR !12 F1):** The Control Plane API owns duplicate prevention for `POST /api/sdui/actions`. Keep Android retries enabled. OkHttp can replay a POST after a lost response or a 503 with `Retry-After: 0`. Before enabling side effects, agree with Android on a stable ID per user operation, reused across retries. The API must atomically register the operation and return its status or stored result on replay without dispatching it twice.
 - **Contract question (`SduiScreen.bottomActions`):** User noted `bottomActions` may hold non-button nodes in the future and likely should carry `"type"` (i.e. `IReadOnlyList<UiNode>?` instead of `IReadOnlyList<ButtonNode>?`). Currently Android matches the committed v1 golden fixtures (`List<ButtonNode>?` without `"type"`). The SDK owner should decide whether to migrate `BottomActions` to `UiNode[]` (and update `contracts/sdui/v1/*.json` + `SPEC.md`) now or during the Post-Phase-1 polish pass.
 - Final Android namespace is `com.dev.dockcore` (not `dev.dockcore`).

@@ -1,0 +1,160 @@
+{{~ if named && !shared_factory ~}}
+        private sealed class Parameters{{ id }} : global::DockCore.Sdk.Creation.CreationParameters<{{ target }}>
+        {
+{{~ for field in fields ~}}
+{{~ if field.type ~}}
+            internal {{ field.type }} Arg{{ field.index }} { get; init; } = default!;
+{{~ end ~}}
+{{~ end ~}}
+
+            public override TValue Get<TValue>(string name)
+                => name switch
+                {
+{{~ for field in fields ~}}
+{{~ if field.type ~}}
+                    {{ field.key }} => GetValue<{{ field.type }}, TValue>(name: name, value: Arg{{ field.index }}),
+{{~ end ~}}
+{{~ end ~}}
+                    _ => throw CreateUnknownParameterException(name: name),
+                };
+        }
+
+{{~ end ~}}
+{{~ if has_factory && !shared_factory ~}}
+        private static readonly {{ delegate_type }} Factory{{ id }} =
+            {{ expression }};
+
+{{~ end ~}}
+        {{ access }} static void Describe{{ id }}(global::DockCore.Sdk.Serialization.JsonContractNames names)
+        {
+{{~ if has_names ~}}
+            var options = names.Options;
+{{~ end ~}}
+{{~ for field in fields ~}}
+{{~ if field.nested ~}}
+            names.Include(describe: {{ field.nested.describe }});
+{{~ else ~}}
+            names.Add<{{ target }}>(property: {{ field.key }}, name: {{ field.name }});
+{{~ end ~}}
+{{~ end ~}}
+        }
+
+        {{ access }} static {{ target }} Read{{ id }}(
+            ref global::System.Text.Json.Utf8JsonReader reader,
+            global::System.Text.Json.JsonSerializerOptions options{{ if fallback }},
+            global::DockCore.Sdk.Serialization.UnknownDiscriminatorContext context{{ end }})
+        {
+{{~ for field in fields ~}}
+{{~ if field.required || field.optional ~}}
+            string name{{ field.index }} = {{ field.name }};
+            {{ field.type }} arg{{ field.index }} = default!;
+{{~ if field.required ~}}
+            bool found{{ field.index }} = false;
+{{~ end ~}}
+{{~ else if field.nested ~}}
+            var start{{ field.index }} = reader;
+            var arg{{ field.index }} = {{ field.nested.read }}(
+                reader: ref start{{ field.index }}, options: options);
+{{~ end ~}}
+{{~ end ~}}
+{{~ if has_properties ~}}
+            while (reader.Read() && reader.TokenType == global::System.Text.Json.JsonTokenType.PropertyName)
+            {
+{{~ for field in fields ~}}
+{{~ if field.required || field.optional ~}}
+                if (MatchesPropertyName(reader: ref reader, name: name{{ field.index }}, options: options))
+                {
+{{~ if field.required ~}}
+                    arg{{ field.index }} = ReadRequired<{{ field.type }}>(
+                        reader: ref reader, name: name{{ field.index }}, options: options);
+                    found{{ field.index }} = true;
+{{~ else ~}}
+                    arg{{ field.index }} = ReadOptional<{{ field.type }}>(reader: ref reader, options: options);
+{{~ end ~}}
+                    continue;
+                }
+{{~ end ~}}
+{{~ end ~}}
+                reader.Skip();
+            }
+{{~ for field in fields ~}}
+{{~ if field.required ~}}
+            if (!found{{ field.index }})
+                throw CreateMissingValueException(name: name{{ field.index }});
+{{~ end ~}}
+{{~ end ~}}
+{{~ else if first_flatten != null ~}}
+            reader = start{{ first_flatten }};
+{{~ else ~}}
+            reader.Skip();
+{{~ end ~}}
+{{~ if initializer ~}}
+            return new {{ target }}
+            {
+{{~ for field in fields ~}}
+{{~ if field.type ~}}
+                {{ field.property }} = arg{{ field.index }},
+{{~ end ~}}
+{{~ end ~}}
+            };
+{{~ else if named || fields_type ~}}
+{{~ if fields_type ~}}
+            var parameters = new {{ fields_type }}
+{{~ else ~}}
+            var parameters = new Parameters{{ shared_factory ?? id }}
+{{~ end ~}}
+            {
+{{~ for field in fields ~}}
+{{~ if field.type ~}}
+                {{ if fields_type }}{{ field.property }}{{ else }}Arg{{ field.index }}{{ end }} = arg{{ field.index }},
+{{~ end ~}}
+{{~ end ~}}
+            };
+{{~ if self_factory ~}}
+            return CreateSelf<{{ target }}>(parameters: parameters);
+{{~ else if fallback ~}}
+            return Factory{{ shared_factory ?? id }}(arg1: context, arg2: parameters);
+{{~ else ~}}
+            return Factory{{ shared_factory ?? id }}(arg: parameters);
+{{~ end ~}}
+{{~ else if unknown_handler ~}}
+            return Factory{{ shared_factory ?? id }}(arg: context);
+{{~ else ~}}
+            return Factory{{ shared_factory ?? id }}();
+{{~ end ~}}
+        }
+{{~ if !fallback ~}}
+
+        {{ access }} static void Write{{ id }}(
+            global::System.Text.Json.Utf8JsonWriter writer,
+            {{ target }} value,
+            global::System.Text.Json.JsonSerializerOptions options)
+        {
+{{~ for field in fields ~}}
+{{~ receiver = "value" ~}}
+{{~ if field.receiver ~}}
+{{~ receiver = "((" + field.receiver + ")value)" ~}}
+{{~ end ~}}
+{{~ if field.nested ~}}
+            {{ field.nested.write }}(
+                writer: writer,
+                value: RequireNestedValue(value: {{ receiver }}.{{ field.property }}),
+                options: options);
+{{~ else if field.collection_item ~}}
+            WriteCollection<{{ field.write_type }}, {{ field.collection_item }}>(
+                writer: writer, name: {{ field.name }}, value: {{ receiver }}.{{ field.property }}, options: options);
+{{~ else if field.derived ~}}
+            if (value is {{ field.derived }} derived{{ field.index }})
+                WriteOptional<{{ field.write_type }}>(
+                    writer: writer, name: {{ field.name }},
+                    value: derived{{ field.index }}.{{ field.property }}, options: options);
+{{~ else if field.optional ~}}
+            WriteOptional<{{ field.write_type }}>(
+                writer: writer, name: {{ field.name }}, value: {{ receiver }}.{{ field.property }}, options: options);
+{{~ else ~}}
+            WriteValue<{{ field.write_type }}>(
+                writer: writer, name: {{ field.name }}, value: {{ receiver }}.{{ field.property }}, options: options);
+{{~ end ~}}
+{{~ end ~}}
+        }
+{{~ end ~}}

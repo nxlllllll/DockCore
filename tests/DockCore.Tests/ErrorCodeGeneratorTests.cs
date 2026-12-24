@@ -1,0 +1,63 @@
+using DockCore.Json.Generator;
+using DockCore.Tests.Infrastructure;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+
+namespace DockCore.Tests;
+
+/// <summary>Проверяет генерацию поиска кодов только в сборке, определяющей атрибут.</summary>
+public sealed class ErrorCodeGeneratorTests
+{
+    [Test]
+    public async Task BuiltInTypes_ShouldGenerateExactTypeComparisonsWithEscapedCodes()
+    {
+        const string Source = """
+            namespace DockCore.Sdk.Errors;
+
+            public sealed partial class ErrorCodeAttribute : System.Attribute
+            {
+                public ErrorCodeAttribute(string code) { }
+                private static partial string? GetBuiltInCode(System.Type type);
+            }
+
+            [ErrorCode(code: "a\"b")]
+            public record BaseError;
+            public record ChildError : BaseError;
+            """;
+        CSharpCompilation input = CSharpCompilation.Create(
+            assemblyName: "Sample",
+            syntaxTrees: [CSharpSyntaxTree.ParseText(text: Source)],
+            references: [MetadataReference.CreateFromFile(path: typeof(Attribute).Assembly.Location)],
+            options: new CSharpCompilationOptions(outputKind: OutputKind.DynamicallyLinkedLibrary)
+        );
+
+        GeneratorDriver driver = CreateDriver().RunGeneratorsAndUpdateCompilation(
+            compilation: input, outputCompilation: out Compilation output, diagnostics: out var diagnostics
+        );
+        await Assert.That(value: diagnostics).IsEmpty();
+        await Assert.That(value: output.GetDiagnostics()
+            .Where(predicate: static item => item.Severity is DiagnosticSeverity.Error)).IsEmpty();
+        string generated = driver.GetRunResult().GeneratedTrees.Single().ToString();
+        await Assert.That(value: generated).Contains(expected: "type == typeof(global::DockCore.Sdk.Errors.BaseError)");
+        await Assert.That(value: generated).Contains(expected: "return \"a\\\"b\";");
+        await Assert.That(value: generated).DoesNotContain(expected: "ChildError");
+    }
+
+    [Test]
+    public async Task ExternalPlugin_ShouldNotGenerateAnotherSdkLookup()
+    {
+        CSharpCompilation input = ExternalCompilation.Create(source: """
+            using DockCore.Sdk.Errors;
+            using DockCore.Sdk.Modules.Errors;
+
+            [ErrorCode(code: "custom")]
+            sealed record PluginError : ModuleError;
+            """);
+        GeneratorDriver driver = CreateDriver().RunGenerators(compilation: input);
+        await Assert.That(value: driver.GetRunResult().Diagnostics).IsEmpty();
+        await Assert.That(value: driver.GetRunResult().GeneratedTrees).IsEmpty();
+    }
+
+    private static CSharpGeneratorDriver CreateDriver()
+        => CSharpGeneratorDriver.Create(generators: [new ErrorCodeGenerator().AsSourceGenerator()]);
+}

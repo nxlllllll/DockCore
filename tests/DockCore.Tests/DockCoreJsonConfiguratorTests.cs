@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using DockCore.Sdk.Modules.Enums;
 using DockCore.Sdk.Sdui.Attributes;
 using DockCore.Sdk.Sdui.Enums;
 using DockCore.Sdk.Sdui.Nodes;
@@ -66,9 +67,8 @@ public sealed class DockCoreJsonConfiguratorTests
         DockCoreJsonConfigurator.Configure(options: options);
         DockCoreJsonConfigurator.Configure(options: options);
 
-        int enumConverterCount = options.Converters.OfType<JsonStringEnumConverter>().Count();
+        await AssertEnumConvertersAsync(options: options);
         int versionConverterCount = options.Converters.OfType<SduiContractVersionJsonConverter>().Count();
-        await Assert.That(value: enumConverterCount).IsEqualTo(expected: 1);
         await Assert.That(value: versionConverterCount).IsEqualTo(expected: 1);
         await Assert.That(value: options.RespectNullableAnnotations).IsTrue();
         await Assert.That(value: options.TypeInfoResolverChain.Count).IsEqualTo(expected: 2);
@@ -82,8 +82,7 @@ public sealed class DockCoreJsonConfiguratorTests
 
         DockCoreJsonConfigurator.Configure(options: options);
 
-        int enumConverterCount = options.Converters.OfType<JsonStringEnumConverter>().Count();
-        await Assert.That(value: enumConverterCount).IsEqualTo(expected: 1);
+        await AssertEnumConvertersAsync(options: options);
 
         string serialized = JsonSerializer.Serialize(value: SduiTone.Ok, options: options);
         await Assert.That(value: serialized).IsEqualTo(expected: "\"ok\"");
@@ -91,6 +90,16 @@ public sealed class DockCoreJsonConfiguratorTests
         Assert.Throws<JsonException>(action: () =>
             _ = JsonSerializer.Deserialize<SduiTone>(json: "0", options: options)
         );
+    }
+
+    private static async Task AssertEnumConvertersAsync(JsonSerializerOptions options)
+    {
+        await Assert.That(value: options.Converters.OfType<JsonStringEnumConverter>()).IsEmpty();
+        foreach (Type type in new[] { typeof(SduiTone), typeof(ModulePlatforms) })
+        {
+            int count = options.Converters.Count(predicate: converter => converter.CanConvert(typeToConvert: type));
+            await Assert.That(value: count).IsEqualTo(expected: 1);
+        }
     }
 
     [Test]

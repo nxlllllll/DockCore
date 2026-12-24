@@ -4,6 +4,7 @@ using System.Runtime;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using DockCore.Sdk;
+using DockCore.Sdk.Identifiers;
 using DockCore.Sdk.Modules;
 using DockCore.Sdk.Modules.Enums;
 using DockCore.Sdk.Modules.Models;
@@ -29,7 +30,7 @@ public sealed class CoreDiagnosticsModule(TimeProvider timeProvider) : IDockModu
     /// <inheritdoc />
     public ModuleManifest Manifest { get; } = new ModuleManifest
     {
-        Id = "core.diagnostics",
+        Id = new ModuleId(Value: "core.diagnostics"),
         DisplayName = "CoreDiagnostics",
         Version = AgentAssembly.GetName().Version!,
     };

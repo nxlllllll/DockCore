@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using DockCore.Sdk;
+using DockCore.Sdk.Identifiers;
 using DockCore.Sdk.Modules;
 using DockCore.Sdk.Modules.Enums;
 using DockCore.Sdk.Modules.Errors;
@@ -36,6 +37,16 @@ public sealed class DockModuleContractTests
         await Assert.That(value: json).IsEqualTo(expected: "\"1.0.0.0\"");
     }
 
+    /// <summary>Запрос команды отклоняет пустые идентификаторы до вызова модуля.</summary>
+    [Test]
+    [Arguments(values: """{"nodeId":"","moduleId":"logs","command":"start"}""")]
+    [Arguments(values: """{"nodeId":"pc","moduleId":"  ","command":"start"}""")]
+    public void ActionRequest_ShouldRejectBlankIdentifiers(string json)
+    {
+        Assert.Throws<JsonException>(action: () =>
+            JsonSerializer.Deserialize<SduiActionRequest>(json: json, options: SerializerOptions));
+    }
+
     [Test]
     public async Task SduiEnvelopes_ShouldDefaultToFourPartVersion_AndRejectInvalidVersions()
     {
@@ -47,8 +58,8 @@ public sealed class DockModuleContractTests
         };
         SduiActionRequest request = new SduiActionRequest
         {
-            NodeId = "home-pc",
-            ModuleId = "docker.compose",
+            NodeId = new NodeId(Value: "home-pc"),
+            ModuleId = new ModuleId(Value: "docker.compose"),
             Command = "stack.stop",
         };
 
@@ -116,6 +127,23 @@ public sealed class DockModuleContractTests
         await Assert.That(value: route.Query.ContainsKey(key: "extra")).IsFalse();
     }
 
+    /// <summary>Параметр с null отклоняется до вычисления хеш-кода маршрута.</summary>
+    [Test]
+    [Arguments(values: null)]
+    [Arguments(values: "logs/service")]
+    public async Task ModuleRouteParse_ShouldRejectNullQueryValue(string? subPath)
+    {
+        Dictionary<string, string> query = new Dictionary<string, string>(comparer: StringComparer.Ordinal)
+        {
+            ["tail"] = null!,
+        };
+
+        ArgumentException exception = Assert.Throws<ArgumentException>(
+            action: () => _ = ModuleRoute.Parse(subPath: subPath, query: query)
+        );
+        await Assert.That(value: exception.ParamName).IsEqualTo(expected: nameof(query));
+    }
+
     [Test]
     public async Task ModuleRouteParse_ShouldSplitSubRouteSegments_AndPreserveQuery()
     {
@@ -129,7 +157,7 @@ public sealed class DockModuleContractTests
         await Assert.That(value: route).IsTypeOf<SubModuleRoute>();
         SubModuleRoute subRoute = (SubModuleRoute)route;
         await Assert.That(value: subRoute.Segments).IsEquivalentTo(expected: ["logs", "worker-jobs"]);
-        await Assert.That(value: subRoute.Path).IsEqualTo(expected: "logs/worker-jobs");
+        await Assert.That(value: subRoute.SubPath).IsEqualTo(expected: "logs/worker-jobs");
         await Assert.That(value: subRoute.Query["tail"]).IsEqualTo(expected: "200");
 
         SubModuleRoute dottedFile = (SubModuleRoute)ModuleRoute.Parse(subPath: "configs/nginx.conf");
@@ -189,7 +217,7 @@ public sealed class DockModuleContractTests
     {
         ModuleManifest crossPlatform = new ModuleManifest
         {
-            Id = "core.diagnostics",
+            Id = new ModuleId(Value: "core.diagnostics"),
             DisplayName = "CoreDiagnostics",
             Version = new Version(major: 1, minor: 0, build: 0, revision: 0),
         };
@@ -215,13 +243,13 @@ public sealed class DockModuleContractTests
     {
         ModuleRenderContext renderContext = new ModuleRenderContext
         {
-            NodeId = "home-pc",
+            NodeId = new NodeId(Value: "home-pc"),
         };
         await Assert.That(value: ReferenceEquals(objA: renderContext.Route, objB: ModuleRoute.Main)).IsTrue();
 
         ModuleActionContext actionContext = new ModuleActionContext
         {
-            NodeId = "home-pc",
+            NodeId = new NodeId(Value: "home-pc"),
             Command = "stack.stop",
         };
         await Assert.That(value: actionContext.Payload).IsNull();
@@ -401,12 +429,13 @@ public sealed class DockModuleContractTests
         await Assert.That(value: unknownNoModule.Message)
             .IsEqualTo(expected: "Command 'foo.bar' is not supported by this module.");
 
+        ModuleId moduleId = new ModuleId(Value: "docker.compose");
         ModuleActionFailedResult unknownWithModule = ModuleActionResult.UnknownCommand(
             command: "foo.bar",
-            moduleId: "docker.compose"
+            moduleId: moduleId
         );
         await Assert.That(value: unknownWithModule.Error).IsEqualTo(
-            expected: new UnknownCommandError { Command = "foo.bar", ModuleId = "docker.compose" }
+            expected: new UnknownCommandError { Command = "foo.bar", ModuleId = moduleId }
         );
         await Assert.That(value: unknownWithModule.Message)
             .IsEqualTo(expected: "Command 'foo.bar' is not supported by module 'docker.compose'.");
@@ -545,7 +574,7 @@ public sealed class DockModuleContractTests
         IDockModule module = concreteModule;
         ModuleHostInfo host = new ModuleHostInfo
         {
-            NodeId = "home-pc",
+            NodeId = new NodeId(Value: "home-pc"),
             HostName = "HOME-PC",
             OperatingSystem = new OperatingSystemInfo
             {

@@ -9,6 +9,9 @@ internal static class Program
     {
         WebApplicationBuilder builder = WebApplication.CreateBuilder(args: args);
         builder.AddDockCoreDefaults();
+        builder.Services.ConfigureHttpJsonOptions(
+            configureOptions: static options => options.SerializerOptions.AddDockCoreJsonContracts()
+        );
 
         WebApplication app = builder.Build();
 

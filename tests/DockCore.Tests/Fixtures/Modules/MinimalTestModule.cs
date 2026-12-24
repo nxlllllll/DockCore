@@ -1,3 +1,4 @@
+using DockCore.Sdk.Identifiers;
 using DockCore.Sdk.Modules;
 using DockCore.Sdk.Modules.Models;
 using DockCore.Sdk.Modules.Results;
@@ -17,7 +18,7 @@ internal sealed class MinimalTestModule : IDockModule
 
     public ModuleManifest Manifest { get; } = new ModuleManifest
     {
-        Id = "test.minimal",
+        Id = new ModuleId(Value: "test.minimal"),
         DisplayName = "Minimal",
         Version = new Version(major: 1, minor: 0, build: 0, revision: 0),
     };

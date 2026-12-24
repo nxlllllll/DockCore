@@ -14,6 +14,7 @@ public static class HostApplicationBuilderExtensions
         public TBuilder AddDockCoreDefaults()
         {
             builder.AddDockCoreLogging();
+            builder.Services.AddDockCoreJsonContracts();
             builder.Services.AddSingleton(implementationInstance: TimeProvider.System);
             return builder;
         }

@@ -11,10 +11,19 @@
 
   <ItemGroup>
     <!-- Runtime / Hosting -->
+    <PackageVersion Include="Microsoft.AspNetCore.SignalR.Client" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.0" />
+    <PackageVersion Include="Polly.Core" Version="8.9.1" />
 
     <!-- Logging -->
     <PackageVersion Include="ZLogger" Version="2.6.2" />
+
+    <!-- Source generation -->
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.12.0" />
+    <PackageVersion Include="Scriban" Version="7.6.1" />
+    <!-- Pin Scriban's transitive dependency for the generator only. -->
+    <PackageVersion Include="System.Text.Json" Version="10.0.16"
+                    Condition="'$(MSBuildProjectName)' == 'DockCore.Json.Generator'" />
 
     <!-- Testing -->
     <PackageVersion Include="TUnit" Version="1.90.6" />

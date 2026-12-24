@@ -1,9 +1,11 @@
 using DockCore.Sdk.Errors;
+using DockCore.Sdk.Serialization;
 
 namespace DockCore.Sdk.Modules.Errors;
 
 /// <summary>Аргументы команды не прошли проверку.</summary>
-[ErrorCode(code: "invalid_payload")]
+[ErrorCode(code: ModuleErrorCodes.InvalidPayload)]
+[JsonMappedBy<InvalidPayloadErrorContract>]
 public record InvalidPayloadError : ModuleError
 {
     /// <summary>Причина отклонения аргументов.</summary>

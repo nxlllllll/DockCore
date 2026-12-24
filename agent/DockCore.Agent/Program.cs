@@ -1,5 +1,5 @@
 using DockCore.Agent.Modules;
-using DockCore.Sdk.Modules;
+using DockCore.Agent.SignalR;
 using DockCore.Shared;
 
 namespace DockCore.Agent;
@@ -8,13 +8,25 @@ internal static class Program
 {
     public static async Task Main(string[] args)
     {
-        HostApplicationBuilder builder = Host.CreateApplicationBuilder(args: args);
+        HostApplicationBuilder builder = CreateBuilder(
+            args: args,
+            applicationDirectory: AppContext.BaseDirectory
+        );
         builder.AddDockCoreDefaults();
-        builder.Services.AddSingleton<IDockModule, CoreDiagnosticsModule>();
-        builder.Services.AddHostedService<ModuleInitializer>();
+        builder.Services.AddDockCoreModules();
+        builder.Services.AddAgentSignalR(configuration: builder.Configuration);
         builder.Services.AddHostedService<AgentHeartbeatWorker>();
 
         IHost host = builder.Build();
         await host.RunAsync();
     }
+
+    internal static HostApplicationBuilder CreateBuilder(
+        string[] args,
+        string applicationDirectory
+    ) => Host.CreateApplicationBuilder(settings: new HostApplicationBuilderSettings
+    {
+        Args = args,
+        Configuration = new ConfigurationManager { [HostDefaults.ContentRootKey] = applicationDirectory },
+    });
 }

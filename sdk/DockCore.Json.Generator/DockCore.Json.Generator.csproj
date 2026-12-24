@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <IsRoslynComponent>true</IsRoslynComponent>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="DockCore.Tests" />
+    <EmbeddedResource Include="Templates\*.scriban" LogicalName="%(Filename)%(Extension)" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
+    <PackageReference Include="Scriban" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- Roslyn resolves the generator's dependencies from the analyzer paths. -->
+  <Target Name="IncludeScribanForGenerator" BeforeTargets="GetTargetPathWithTargetPlatformMoniker"
+          DependsOnTargets="ResolvePackageAssets">
+    <ItemGroup>
+      <TargetPathWithTargetPlatformMoniker  Include="@(RuntimeCopyLocalItems)"
+                                            Condition="'%(RuntimeCopyLocalItems.NuGetPackageId)' == 'Scriban'"
+                                            IncludeRuntimeDependency="false" />
+    </ItemGroup>
+  </Target>
+</Project>

@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using System.Xml.Linq;
 using DockCore.Sdk.Errors;
 using DockCore.Sdk.Modules.Errors;
 using DockCore.Sdk.Modules.Results;
@@ -11,7 +12,6 @@ using DockCore.Sdk.Sdui.Nodes;
 using DockCore.Sdk.Sdui.Serialization;
 using DockCore.Tests.Infrastructure;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 using NetArchTest.Rules;
 using ArchTestResult = NetArchTest.Rules.TestResult;
 
@@ -136,9 +136,24 @@ public sealed class ArchitectureTests
             path3: "DockCore.Sdk",
             path4: "DockCore.Sdk.csproj"
         );
-        string sdkCsproj = await File.ReadAllTextAsync(path: sdkCsprojPath);
-        await Assert.That(value: sdkCsproj).DoesNotContain(expected: "<PackageReference");
-        await Assert.That(value: sdkCsproj).DoesNotContain(expected: "<ProjectReference");
+        XDocument project = XDocument.Parse(text: await File.ReadAllTextAsync(path: sdkCsprojPath));
+        await Assert.That(value: project.Descendants(name: "PackageReference")).IsEmpty();
+
+        XElement[] references = project.Descendants(name: "ProjectReference").ToArray();
+        await Assert.That(value: references.Select(selector: static item => item.Attribute(name: "Include")!.Value))
+            .IsEquivalentTo(expected: [
+                @"..\DockCore.Json.Generator\DockCore.Json.Generator.csproj",
+                @"..\DockCore.Json.CodeFixes\DockCore.Json.CodeFixes.csproj",
+            ]);
+        foreach (XElement reference in references)
+        {
+            await Assert.That(value: reference.HasElements).IsFalse();
+            await Assert.That(value: (string?)reference.Attribute(name: "OutputItemType"))
+                .IsEqualTo(expected: "Analyzer");
+            await Assert.That(value: (string?)reference.Attribute(name: "ReferenceOutputAssembly"))
+                .IsEqualTo(expected: "false");
+            await Assert.That(value: (string?)reference.Attribute(name: "PrivateAssets")).IsEqualTo(expected: "all");
+        }
     }
 
     [Test]
@@ -155,17 +170,7 @@ public sealed class ArchitectureTests
             "    public ExternalRoute() : base(ModuleRoute.Main.Query) { }\n" +
             "}\n";
 
-        SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(text: source);
-        MetadataReference[] references = CreateExternalCompilationReferences();
-        CSharpCompilation compilation = CSharpCompilation.Create(
-            assemblyName: "ExternalPlugin",
-            syntaxTrees: [syntaxTree],
-            references: references,
-            options: new CSharpCompilationOptions(outputKind: OutputKind.DynamicallyLinkedLibrary)
-        );
-
-        string[] errors = compilation
-            .GetDiagnostics()
+        string[] errors = ExternalCompilation.GetDiagnostics(source: source)
             .Where(predicate: diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
             .Select(selector: diagnostic => diagnostic.Id)
             .ToArray();
@@ -175,23 +180,6 @@ public sealed class ArchitectureTests
         );
         await Assert.That(value: inaccessibleConstructors).IsEqualTo(expected: 2);
         await Assert.That(value: errors).Contains(expected: "CS0509");
-    }
-
-    private static MetadataReference[] CreateExternalCompilationReferences()
-    {
-        string? trustedAssemblies = AppContext.GetData(name: "TRUSTED_PLATFORM_ASSEMBLIES") as string;
-        if (String.IsNullOrWhiteSpace(value: trustedAssemblies))
-        {
-            throw new InvalidOperationException(
-                message: "TRUSTED_PLATFORM_ASSEMBLIES metadata is required for Roslyn compilation tests."
-            );
-        }
-
-        return trustedAssemblies
-            .Split(separator: Path.PathSeparator, options: StringSplitOptions.RemoveEmptyEntries)
-            .Select(selector: path => MetadataReference.CreateFromFile(path: path))
-            .Cast<MetadataReference>()
-            .ToArray();
     }
 
     private static async Task AssertValidSduiHierarchyAsync<TBase, TAttribute>()
