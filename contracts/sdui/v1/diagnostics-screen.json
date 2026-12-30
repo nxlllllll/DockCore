@@ -1,6 +1,6 @@
 {
   "contractVersion": "1.0.0.0",
-  "screenId": "node.home-pc.core.diagnostics",
+  "screenId": "node.019b4cf0-2a55-7000-8000-0123456789ab.core.diagnostics",
   "title": "CoreDiagnostics",
   "root": {
     "type": "column",

@@ -20,6 +20,7 @@ internal static class JsonConverterFixture
         using DockCore.Sdk.Errors;
         using DockCore.Sdk.Modules.Errors;
         using DockCore.Sdk.Modules.Results;
+        using DockCore.Sdk.Results;
         using DockCore.Sdk.Serialization;
         using DockCore.Shared.Transport;
         using DockCore.Tests.Fixtures;
@@ -84,6 +85,33 @@ internal static class JsonConverterFixture
             protected override JsonDefinition Configure(JsonBuilder builder)
                 => builder.Required(property: static x => x.Operation)
                     .Required(property: static x => x.Reason)
+                    .Create(mode: Creation.Initializer);
+        }
+
+        public union LookupResult(ModuleError, Lookup) : IResult;
+        public union ExplicitResult(ModuleError, Lookup) : IResult;
+        public union AmbiguousResult(Lookup, ModuleActionSuccessResult, ModuleError) : IResult;
+        public union PlainUnion(ModuleError, Lookup);
+        public union UnmappedResult(ModuleError, NoContract) : IResult;
+        public sealed record NoContract : ISuccessResult;
+
+        public sealed record Lookup : ISuccessResult
+        {
+            public required int Code { get; init; }
+            public required string[] Values { get; init; }
+        }
+
+        sealed partial class ExplicitResultContract : JsonContract<ExplicitResult>
+        {
+            protected override JsonDefinition Configure(JsonBuilder builder)
+                => builder.Create(factory: static () => new Lookup { Code = 0, Values = [] });
+        }
+
+        sealed partial class LookupContract : JsonContract<Lookup>
+        {
+            protected override JsonDefinition Configure(JsonBuilder builder)
+                => builder.Required(property: static value => value.Code)
+                    .Required(property: static value => value.Values)
                     .Create(mode: Creation.Initializer);
         }
 

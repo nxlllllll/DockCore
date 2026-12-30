@@ -1,42 +1,38 @@
+using DockCore.Shared;
 using Microsoft.Extensions.Options;
 
 namespace DockCore.Agent.SignalR;
 
-internal sealed class AgentHubOptionsValidator : IValidateOptions<AgentHubOptions>
+internal sealed class AgentHubOptionsValidator : OptionsValidator<AgentHubOptions>
 {
-    private static readonly string[] SupportedSchemes = [Uri.UriSchemeHttp, Uri.UriSchemeHttps];
+    private static readonly TimeSpan MinRegistrationTimeout = TimeSpan.FromMilliseconds(milliseconds: 10);
+    private static readonly TimeSpan MaxDuration = TimeSpan.FromDays(days: 1);
+    private static readonly TimeSpan MinRetryDelay = TimeSpan.FromMilliseconds(milliseconds: 1);
 
     /// <inheritdoc />
-    public ValidateOptionsResult Validate(string? name, AgentHubOptions options)
+    protected override string SectionName => AgentHubOptions.SectionName;
+
+    /// <inheritdoc />
+    protected override ValidateOptionsResult Validate(AgentHubOptions options)
     {
         if (!IsSupportedHubUrl(url: options.Url))
-            return ReportError(
-                property: nameof(options.Url),
-                reason: "must be an absolute HTTP or HTTPS URL"
-            );
+            return ReportError(value: options.Url, reason: "must be an absolute HTTPS URL");
 
-        if (options.RegistrationTimeout < TimeSpan.FromMilliseconds(milliseconds: 10) ||
-            options.RegistrationTimeout > TimeSpan.FromDays(days: 1))
-            return ReportError(
-                property: nameof(options.RegistrationTimeout),
-                reason: "must be between 10 milliseconds and one day"
-            );
+        if (!options.RegistrationTimeout.IsBetween(min: MinRegistrationTimeout, max: MaxDuration))
+            return ReportError(value: options.RegistrationTimeout, reason: "must be between 10 milliseconds and one day");
 
-        if (options.RetryDelay < TimeSpan.FromMilliseconds(milliseconds: 1))
-            return ReportError(
-                property: nameof(options.RetryDelay),
-                reason: "must be at least one millisecond"
-            );
+        if (options.RetryDelay < MinRetryDelay)
+            return ReportError(value: options.RetryDelay, reason: "must be at least one millisecond");
 
         if (options.MaxRetryDelay < options.RetryDelay)
-            return ReportError(
-                property: nameof(options.MaxRetryDelay),
-                reason: $"must be at least {nameof(options.RetryDelay)}"
-            );
+            return ReportError(value: options.MaxRetryDelay, reason: $"must be at least {nameof(options.RetryDelay)}");
 
         // Polly ограничивает обе задержки одними сутками.
-        if (options.MaxRetryDelay > TimeSpan.FromDays(days: 1))
-            return ReportError(property: nameof(options.MaxRetryDelay), reason: "cannot exceed one day");
+        if (options.MaxRetryDelay > MaxDuration)
+            return ReportError(value: options.MaxRetryDelay, reason: "cannot exceed one day");
+
+        if (options.MaxRejectionAttempts < 1)
+            return ReportError(value: options.MaxRejectionAttempts, reason: "must be at least 1");
 
         return ValidateOptionsResult.Success;
     }
@@ -46,9 +42,11 @@ internal sealed class AgentHubOptionsValidator : IValidateOptions<AgentHubOption
         if (url is not { IsAbsoluteUri: true })
             return false;
 
-        return SupportedSchemes.Contains(value: url.Scheme, comparer: StringComparer.Ordinal);
+        bool https = String.Equals(
+            a: url.Scheme,
+            b: Uri.UriSchemeHttps,
+            comparisonType: StringComparison.Ordinal
+        );
+        return https && url.Host.Length > 0 && url.UserInfo.Length == 0;
     }
-
-    private static ValidateOptionsResult ReportError(string property, string reason)
-        => ValidateOptionsResult.Fail(failureMessage: $"{AgentHubOptions.SectionName}:{property} {reason}.");
 }

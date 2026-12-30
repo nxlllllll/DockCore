@@ -39,7 +39,7 @@
         "tone": "neutral",
         "action": {
           "type": "navigate",
-          "route": "/api/sdui/nodes/home-pc"
+          "route": "/api/sdui/nodes/019b4cf0-2a55-7000-8000-0123456789ab"
         },
         "menu": [
           {
@@ -52,7 +52,7 @@
             "tone": "neutral",
             "action": {
               "type": "navigate",
-              "route": "/api/sdui/nodes/home-pc/modules/core.diagnostics"
+              "route": "/api/sdui/nodes/019b4cf0-2a55-7000-8000-0123456789ab/modules/core.diagnostics"
             }
           },
           {
@@ -98,7 +98,7 @@
         "tone": "neutral",
         "action": {
           "type": "navigate",
-          "route": "/api/sdui/nodes/prod-vps"
+          "route": "/api/sdui/nodes/019b4cf0-2a55-7000-8000-0123456789ac"
         },
         "chips": [
           "Docker · 12",
@@ -133,7 +133,7 @@
         "tone": "warn",
         "action": {
           "type": "navigate",
-          "route": "/api/sdui/nodes/nas-server"
+          "route": "/api/sdui/nodes/019b4cf0-2a55-7000-8000-0123456789ad"
         },
         "menu": [
           {

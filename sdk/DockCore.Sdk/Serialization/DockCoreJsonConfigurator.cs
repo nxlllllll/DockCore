@@ -2,7 +2,6 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using DockCore.Generated;
-using DockCore.Sdk.Identifiers;
 using DockCore.Sdk.Sdui.Serialization;
 
 namespace DockCore.Sdk.Serialization;
@@ -13,12 +12,6 @@ public static class DockCoreJsonConfigurator
     private static readonly EnumJsonConverterFactory EnumConverter = new EnumJsonConverterFactory();
 
     private static readonly SduiContractVersionJsonConverter VersionConverter = new SduiContractVersionJsonConverter();
-
-    private static readonly StringIdentifierJsonConverter<NodeId> NodeIdConverter =
-        new StringIdentifierJsonConverter<NodeId>(create: static value => new NodeId(Value: value));
-
-    private static readonly StringIdentifierJsonConverter<ModuleId> ModuleIdConverter =
-        new StringIdentifierJsonConverter<ModuleId>(create: static value => new ModuleId(Value: value));
 
     /// <summary>
     /// Создаёт новый экземпляр <see cref="JsonSerializerOptions"/>
@@ -47,8 +40,6 @@ public static class DockCoreJsonConfigurator
         RemoveConverters<JsonStringEnumConverter>(options: options);
         EnsureConverter(options: options, converter: EnumConverter);
         EnsureConverter(options: options, converter: VersionConverter);
-        EnsureConverter(options: options, converter: NodeIdConverter);
-        EnsureConverter(options: options, converter: ModuleIdConverter);
         ConfigureTypeInfoResolver(options: options);
     }
 

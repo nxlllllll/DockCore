@@ -20,4 +20,7 @@ internal sealed class AgentHubOptions
 
     /// <summary>Разносит во времени повторные подключения разных агентов.</summary>
     public bool UseJitter { get; init; } = true;
+
+    /// <summary>Сколько подряд идущих отказов в доступе или регистрации допускается до остановки агента.</summary>
+    public int MaxRejectionAttempts { get; init; } = 3;
 }

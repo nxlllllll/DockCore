@@ -12,7 +12,6 @@ internal sealed class NodeRegistrationFactory(ModuleHostInfo host, IModuleRegist
     {
         Node = new NodeInfo
         {
-            NodeId = host.NodeId,
             HostName = host.HostName,
             Platform = host.OperatingSystem.Platform,
             AgentVersion = host.AgentVersion,

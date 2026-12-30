@@ -10,13 +10,17 @@ namespace DockCore.Tests;
 /// <summary>Проверяет передачу сведений об узле и его модулях при регистрации.</summary>
 public sealed class RegisterNodeRequestTests
 {
+    private const string Node = """
+        {"hostName":"PC","platform":"linux","agentVersion":"1.0.0.0","sdkVersion":"1.0.0.0"}
+        """;
+
     private static readonly JsonSerializerOptions Options = new JsonSerializerOptions().AddDockCoreJsonContracts();
 
     private static string CreateRegistration(string stateName)
         => $$"""
             {
               "node": {
-                "nodeId": "home-pc", "hostName": "Home-PC", "platform": "linux",
+                "hostName": "Home-PC", "platform": "linux",
                 "agentVersion": "2.3.4.5", "sdkVersion": "1.2.3.4"
               },
               "modules": [{
@@ -48,7 +52,6 @@ public sealed class RegisterNodeRequestTests
     public async Task Registration_ShouldRoundTripNodeAndModuleInfo(ModuleState state, string stateName)
     {
         RegisterNodeRequest request = Read(json: CreateRegistration(stateName: stateName));
-        await Assert.That(value: request.Node.NodeId).IsEqualTo(expected: new NodeId(Value: "home-pc"));
         await Assert.That(value: request.Node.HostName).IsEqualTo(expected: "Home-PC");
         await Assert.That(value: request.Node.Platform).IsEqualTo(expected: ModulePlatforms.Linux);
         await Assert.That(value: request.Node.AgentVersion).IsEqualTo(expected: new Version(version: "2.3.4.5"));
@@ -62,6 +65,8 @@ public sealed class RegisterNodeRequestTests
             .IsEqualTo(expected: ModulePlatforms.Windows | ModulePlatforms.Linux);
 
         JsonElement json = JsonSerializer.SerializeToElement(value: request, options: Options);
+        JsonElement node = json.GetProperty(propertyName: "node");
+        await Assert.That(value: node.TryGetProperty(propertyName: "nodeId", value: out _)).IsFalse();
         JsonElement item = json.GetProperty(propertyName: "modules")[0];
         await Assert.That(value: item.GetProperty(propertyName: "state").GetString()).IsEqualTo(expected: stateName);
         RegisterNodeRequest restored = Read(json: json.GetRawText());
@@ -89,7 +94,7 @@ public sealed class RegisterNodeRequestTests
         const string Input = """
             {
               "node": {
-                "nodeId":"pc", "hostName":"PC", "platform":"none",
+                "hostName":"PC", "platform":"none",
                 "agentVersion":"1.0.0.0", "sdkVersion":"1.0.0.0"
               },
               "modules":[]
@@ -117,10 +122,16 @@ public sealed class RegisterNodeRequestTests
     [Test]
     [Arguments(values: """{"modules":[]}""")]
     [Arguments(values: """{"node":{},"modules":[]}""")]
-    [Arguments(values: """{"node":{"nodeId":"pc","hostName":"PC","platform":"linux","agentVersion":"1.0.0.0","sdkVersion":"1.0.0.0"}}""")]
-    [Arguments(values: """{"node":{"nodeId":"pc","hostName":"PC","platform":"linux","agentVersion":"1.0","sdkVersion":"1.0.0.0"},"modules":[]}""")]
-    [Arguments(values: """{"node":{"nodeId":"pc","hostName":"PC","platform":"linux","agentVersion":"1.0.0.0","sdkVersion":"1.0.0.0"},"modules":[null]}""")]
-    [Arguments(values: """{"node":{"nodeId":"pc","hostName":"PC","platform":"linux","agentVersion":"1.0.0.0","sdkVersion":"1.0.0.0"},"modules":[{"manifest":{"id":"core","displayName":"Core","version":"1.0.0.0"},"state":"running"},null]}""")]
+    [Arguments(values: $$"""{"node":{{Node}} }""")]
+    [Arguments(values: """
+        {"node":{"hostName":"PC","platform":"linux",
+                 "agentVersion":"1.0","sdkVersion":"1.0.0.0"},"modules":[]}
+        """)]
+    [Arguments(values: $$"""{"node":{{Node}},"modules":[null]}""")]
+    [Arguments(values: $$"""
+        {"node":{{Node}},"modules":[
+            {"manifest":{"id":"core","displayName":"Core","version":"1.0.0.0"},"state":"running"},null]}
+        """)]
     public void MalformedRegistration_ShouldFailAsInvalidJson(string json)
         => Assert.Throws<JsonException>(action: () => Read(json: json));
 

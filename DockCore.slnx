@@ -16,7 +16,9 @@
   <Folder Name="/sdk/">
     <Project Path="sdk/DockCore.Json.CodeFixes/DockCore.Json.CodeFixes.csproj" />
     <Project Path="sdk/DockCore.Json.Generator/DockCore.Json.Generator.csproj" />
+    <Project Path="sdk/DockCore.Results.Analyzers/DockCore.Results.Analyzers.csproj" />
     <Project Path="sdk/DockCore.Sdk/DockCore.Sdk.csproj" />
+    <Project Path="sdk/DockCore.Validation.Generator/DockCore.Validation.Generator.csproj" />
   </Folder>
   <Folder Name="/shared/">
     <Project Path="shared/DockCore.Shared/DockCore.Shared.csproj" />

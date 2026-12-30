@@ -8,8 +8,11 @@ namespace DockCore.Shared.Transport.Errors;
 /// <summary>Агент получил запрос, адресованный другому узлу.</summary>
 [ErrorCode(code: TransportErrorCodes.NodeMismatch)]
 [JsonMappedBy<NodeMismatchErrorContract>]
-public sealed record NodeMismatchError : ModuleError
+public sealed partial record NodeMismatchError : ModuleError
 {
+    /// <summary>Создаёт ошибку с кодом из атрибута типа.</summary>
+    public partial NodeMismatchError();
+
     /// <summary>Идентификатор целевого узла из запроса.</summary>
     public required NodeId NodeId { get; init; }
 

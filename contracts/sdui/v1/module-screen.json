@@ -1,6 +1,6 @@
 {
   "contractVersion": "1.0.0.0",
-  "screenId": "node.home-pc.system",
+  "screenId": "node.019b4cf0-2a55-7000-8000-0123456789ab.system",
   "title": "System",
   "subtitle": "HOME-PC · v1.0.0",
   "badge": {
@@ -19,7 +19,7 @@
       "tone": "neutral",
       "action": {
         "type": "invoke",
-        "nodeId": "home-pc",
+        "nodeId": "019b4cf0-2a55-7000-8000-0123456789ab",
         "moduleId": "system",
         "command": "system.refresh",
         "risk": "safe"
@@ -49,7 +49,7 @@
       "tone": "error",
       "action": {
         "type": "invoke",
-        "nodeId": "home-pc",
+        "nodeId": "019b4cf0-2a55-7000-8000-0123456789ab",
         "moduleId": "system",
         "command": "system.reboot",
         "risk": "biometric",

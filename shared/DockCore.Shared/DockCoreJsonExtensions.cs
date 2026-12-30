@@ -15,6 +15,7 @@ public static class DockCoreJsonExtensions
     {
         DockCoreJsonConfigurator.Configure(options: options);
         JsonContractRegistry.Register(options: options);
+
         return options;
     }
 

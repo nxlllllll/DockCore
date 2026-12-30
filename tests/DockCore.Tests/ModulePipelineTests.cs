@@ -14,6 +14,7 @@ using DockCore.Shared;
 using DockCore.Shared.Pipelines;
 using DockCore.Shared.Transport;
 using DockCore.Shared.Transport.Errors;
+using DockCore.Tests.Fixtures;
 using DockCore.Tests.Fixtures.Modules;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -29,7 +30,7 @@ public sealed class ModulePipelineTests
     private static readonly JsonSerializerOptions Options = new JsonSerializerOptions().AddDockCoreJsonContracts();
     private static readonly ModuleHostInfo Host = new ModuleHostInfo
     {
-        NodeId = new NodeId(Value: "home-pc"),
+        NodeId = TestNode.Home,
         HostName = "HOME-PC",
         AgentVersion = new Version(major: 1, minor: 0, build: 0, revision: 0),
         OperatingSystem = new OperatingSystemInfo
@@ -119,7 +120,7 @@ public sealed class ModulePipelineTests
     {
         await using DispatchTestModule module = new DispatchTestModule(id: TestModuleId);
 
-        NodeId otherNode = new NodeId(Value: "HOME-PC");
+        NodeId otherNode = TestNode.Other;
         AgentResponse response = await DispatchAsync(
             module: module, render: render, nodeId: otherNode, moduleId: new ModuleId(Value: moduleId));
 

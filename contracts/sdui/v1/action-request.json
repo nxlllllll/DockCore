@@ -1,6 +1,6 @@
 {
   "contractVersion": "1.0.0.0",
-  "nodeId": "home-pc",
+  "nodeId": "019b4cf0-2a55-7000-8000-0123456789ab",
   "moduleId": "docker.compose",
   "command": "stack.stop",
   "payload": {

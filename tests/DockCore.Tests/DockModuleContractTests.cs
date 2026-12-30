@@ -11,6 +11,7 @@ using DockCore.Sdk.Modules.Routing;
 using DockCore.Sdk.Sdui.Models;
 using DockCore.Sdk.Sdui.Nodes;
 using DockCore.Sdk.Serialization;
+using DockCore.Tests.Fixtures;
 using DockCore.Tests.Fixtures.Modules;
 
 namespace DockCore.Tests;
@@ -40,7 +41,7 @@ public sealed class DockModuleContractTests
     /// <summary>Запрос команды отклоняет пустые идентификаторы до вызова модуля.</summary>
     [Test]
     [Arguments(values: """{"nodeId":"","moduleId":"logs","command":"start"}""")]
-    [Arguments(values: """{"nodeId":"pc","moduleId":"  ","command":"start"}""")]
+    [Arguments(values: $$"""{"nodeId":"{{TestNode.Id}}","moduleId":"  ","command":"start"}""")]
     public void ActionRequest_ShouldRejectBlankIdentifiers(string json)
     {
         Assert.Throws<JsonException>(action: () =>
@@ -58,7 +59,7 @@ public sealed class DockModuleContractTests
         };
         SduiActionRequest request = new SduiActionRequest
         {
-            NodeId = new NodeId(Value: "home-pc"),
+            NodeId = TestNode.Home,
             ModuleId = new ModuleId(Value: "docker.compose"),
             Command = "stack.stop",
         };
@@ -81,7 +82,9 @@ public sealed class DockModuleContractTests
                 _ = JsonSerializer.Deserialize<SduiScreen>(json: invalidScreenJson, options: SerializerOptions)
             );
 
-            string invalidRequestJson = $"{{\"contractVersion\":{literal},\"nodeId\":\"n\",\"moduleId\":\"m\",\"command\":\"c\"}}";
+            string invalidRequestJson = $$"""
+                {"contractVersion":{{literal}},"nodeId":"{{TestNode.Id}}","moduleId":"m","command":"c"}
+                """;
             Assert.Throws<JsonException>(action: () =>
                 _ = JsonSerializer.Deserialize<SduiActionRequest>(json: invalidRequestJson, options: SerializerOptions)
             );
@@ -243,13 +246,13 @@ public sealed class DockModuleContractTests
     {
         ModuleRenderContext renderContext = new ModuleRenderContext
         {
-            NodeId = new NodeId(Value: "home-pc"),
+            NodeId = TestNode.Home,
         };
         await Assert.That(value: ReferenceEquals(objA: renderContext.Route, objB: ModuleRoute.Main)).IsTrue();
 
         ModuleActionContext actionContext = new ModuleActionContext
         {
-            NodeId = new NodeId(Value: "home-pc"),
+            NodeId = TestNode.Home,
             Command = "stack.stop",
         };
         await Assert.That(value: actionContext.Payload).IsNull();
@@ -574,7 +577,7 @@ public sealed class DockModuleContractTests
         IDockModule module = concreteModule;
         ModuleHostInfo host = new ModuleHostInfo
         {
-            NodeId = new NodeId(Value: "home-pc"),
+            NodeId = TestNode.Home,
             HostName = "HOME-PC",
             OperatingSystem = new OperatingSystemInfo
             {
@@ -594,7 +597,7 @@ public sealed class DockModuleContractTests
             context: new ModuleRenderContext { NodeId = host.NodeId },
             cancellationToken: CancellationToken.None
         );
-        await Assert.That(value: screen.ScreenId).IsEqualTo(expected: "node.home-pc.test.minimal");
+        await Assert.That(value: screen.ScreenId).IsEqualTo(expected: $"node.{TestNode.Id}.test.minimal");
 
         ModuleActionResult actionResult = await module.ExecuteAsync(
             context: new ModuleActionContext

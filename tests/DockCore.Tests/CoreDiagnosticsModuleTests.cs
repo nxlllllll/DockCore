@@ -1,7 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using DockCore.Agent.Modules;
-using DockCore.Sdk.Identifiers;
 using DockCore.Sdk.Modules.Enums;
 using DockCore.Sdk.Modules.Errors;
 using DockCore.Sdk.Modules.Models;
@@ -9,6 +8,7 @@ using DockCore.Sdk.Modules.Results;
 using DockCore.Sdk.Sdui.Models;
 using DockCore.Sdk.Sdui.Nodes;
 using DockCore.Sdk.Serialization;
+using DockCore.Tests.Fixtures;
 using DockCore.Tests.Infrastructure;
 using Microsoft.Extensions.Time.Testing;
 
@@ -19,7 +19,7 @@ public sealed class CoreDiagnosticsModuleTests
 {
     private static readonly ModuleHostInfo Host = new ModuleHostInfo
     {
-        NodeId = new NodeId(Value: "home-pc"),
+        NodeId = TestNode.Home,
         HostName = "HOME-PC",
         AgentVersion = new Version(major: 1, minor: 2, build: 3, revision: 0),
         OperatingSystem = new OperatingSystemInfo
@@ -44,7 +44,7 @@ public sealed class CoreDiagnosticsModuleTests
         SduiScreen screen = await module.RenderAsync(context: context, cancellationToken: CancellationToken.None);
         await Assert.That(value: screen.Menu).IsNull();
         await Assert.That(value: screen.BottomActions).IsNull();
-        await Assert.That(value: screen.ScreenId).IsEqualTo(expected: "node.home-pc.core.diagnostics");
+        await Assert.That(value: screen.ScreenId).IsEqualTo(expected: $"node.{TestNode.Id}.core.diagnostics");
 
         string path = Path.Combine(
             paths: [RepositorySourceFiles.FindRepositoryRoot(), "contracts", "sdui", "v1", "diagnostics-screen.json"]

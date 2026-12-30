@@ -38,6 +38,16 @@ internal static class JsonContractRegistry
 {{~ for contract in contracts ~}}
         new {{ contract }}.Converter(),
 {{~ end ~}}
+{{~ for result in results ~}}
+        new global::DockCore.Sdk.Serialization.ResultJsonConverter<
+            {{ result.target }}, {{ result.success }}, {{ result.failure }}>(
+            success: static value => value,
+            failure: static error => error,
+            confirmation: {{ if result.confirmation }}true{{ else }}false{{ end }}),
+{{~ end ~}}
+{{~ for identifier in identifiers ~}}
+        new global::DockCore.Sdk.Serialization.IdentifierJsonConverter<{{ identifier }}>(),
+{{~ end ~}}
     ];
 
     internal static void Register(JsonSerializerOptions options)

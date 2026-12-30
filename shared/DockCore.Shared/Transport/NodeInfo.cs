@@ -1,4 +1,3 @@
-using DockCore.Sdk.Identifiers;
 using DockCore.Sdk.Modules.Enums;
 
 namespace DockCore.Shared.Transport;
@@ -6,9 +5,6 @@ namespace DockCore.Shared.Transport;
 /// <summary>Сведения об узле, которые агент передаёт при регистрации.</summary>
 public sealed record NodeInfo
 {
-    /// <summary>Идентификатор узла для маршрутизации запросов.</summary>
-    public required NodeId NodeId { get; init; }
-
     /// <summary>Сетевое имя машины в исходном регистре.</summary>
     public required string HostName { get; init; }
 

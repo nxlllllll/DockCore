@@ -2,32 +2,34 @@ using System.Text.Json;
 using DockCore.Sdk.Modules.Routing;
 using DockCore.Shared;
 using DockCore.Shared.Transport;
+using DockCore.Tests.Fixtures;
 
 namespace DockCore.Tests;
 
 /// <summary>Проверяет маршрут внутри запроса экрана с настройками транспорта.</summary>
 public sealed class SduiScreenRequestTests
 {
+    private const string Target = "{\"nodeId\":\"" + TestNode.Id + "\",\"moduleId\":\"logs\"";
     private static readonly JsonSerializerOptions Options = new JsonSerializerOptions().AddDockCoreJsonContracts();
 
     /// <summary>Без пути и параметров открывается главный экран модуля.</summary>
     [Test]
-    [Arguments(values: """{"nodeId":"pc","moduleId":"logs"}""")]
-    [Arguments(values: """{"nodeId":"pc","moduleId":"logs","route":{}}""")]
-    [Arguments(values: """{"nodeId":"pc","moduleId":"logs","route":{"query":{}}}""")]
+    [Arguments(values: Target + "}")]
+    [Arguments(values: Target + ""","route":{}}""")]
+    [Arguments(values: Target + ""","route":{"query":{}}}""")]
     public async Task EmptyRoute_ShouldUseMainScreen(string json)
     {
         SduiScreenRequest request = Read(json: json);
         await Assert.That(value: ReferenceEquals(objA: request.Route, objB: ModuleRoute.Main)).IsTrue();
         await Assert.That(value: JsonSerializer.Serialize(value: request, options: Options))
-            .IsEqualTo(expected: """{"nodeId":"pc","moduleId":"logs","route":{}}""");
+            .IsEqualTo(expected: Target + ""","route":{}}""");
     }
 
     /// <summary>Параметры главного экрана сохраняются и без вложенного пути.</summary>
     [Test]
     public async Task MainScreen_ShouldKeepQueryWithoutSubPath()
     {
-        const string Input = """{"nodeId":"pc","moduleId":"logs","route":{"query":{"tail":"25"}}}""";
+        const string Input = Target + ""","route":{"query":{"tail":"25"}}}""";
         SduiScreenRequest request = Read(json: Input);
         await Assert.That(value: request.Route).IsTypeOf<MainModuleRoute>();
         await Assert.That(value: request.Route.Query["tail"]).IsEqualTo(expected: "25");
@@ -38,8 +40,10 @@ public sealed class SduiScreenRequestTests
     [Test]
     public async Task SubRoute_ShouldRoundTripNormalizedPathAndQuery()
     {
-        const string Input = """
-            {"nodeId":"pc","moduleId":"logs","route":{"query":{"Tail":"50","tail":"25"},"subPath":"/jobs// worker/"}}
+        const string Input = $$"""
+            {"nodeId":"{{TestNode.Id}}","moduleId":"logs",
+             "route":{"query":{"Tail":"50","tail":"25"},"subPath":"/jobs// worker/"}
+            }
             """;
         SduiScreenRequest request = Read(json: Input);
         SubModuleRoute route = (SubModuleRoute)request.Route;
@@ -61,28 +65,28 @@ public sealed class SduiScreenRequestTests
     [Test]
     public async Task SubRoute_ShouldOmitEmptyQuery()
     {
-        const string Input = """{"nodeId":"pc","moduleId":"logs","route":{"subPath":"jobs"}}""";
+        const string Input = Target + ""","route":{"subPath":"jobs"}}""";
         SduiScreenRequest request = Read(json: Input);
         await Assert.That(value: JsonSerializer.Serialize(value: request, options: Options)).IsEqualTo(expected: Input);
     }
 
     /// <summary>При чтении действуют те же ограничения, что и при создании маршрута.</summary>
     [Test]
-    [Arguments(values: """{"nodeId":"pc","moduleId":"logs","route":{"subPath":"jobs/../private"}}""")]
-    [Arguments(values: """{"nodeId":"pc","moduleId":"logs","route":{"query":{"tail":null}}}""")]
+    [Arguments(values: Target + ""","route":{"subPath":"jobs/../private"}}""")]
+    [Arguments(values: Target + ""","route":{"query":{"tail":null}}}""")]
     public void InvalidRoute_ShouldFailDuringParsing(string json)
         => Assert.Throws<ArgumentException>(action: () => Read(json: json));
 
     /// <summary>Обязательные поля и форма объекта маршрута проверяются сериализатором.</summary>
     [Test]
-    [Arguments(values: """{"nodeId":"pc"}""")]
+    [Arguments(values: $$"""{"nodeId":"{{TestNode.Id}}"}""")]
     [Arguments(values: """{"moduleId":"logs"}""")]
     [Arguments(values: """{"nodeId":null,"moduleId":"logs"}""")]
-    [Arguments(values: """{"nodeId":"pc","moduleId":null}""")]
+    [Arguments(values: $$"""{"nodeId":"{{TestNode.Id}}","moduleId":null}""")]
     [Arguments(values: """{"nodeId":" ","moduleId":"logs"}""")]
-    [Arguments(values: """{"nodeId":"pc","moduleId":""}""")]
-    [Arguments(values: """{"nodeId":"pc","moduleId":"logs","route":null}""")]
-    [Arguments(values: """{"nodeId":"pc","moduleId":"logs","route":"jobs"}""")]
+    [Arguments(values: $$"""{"nodeId":"{{TestNode.Id}}","moduleId":""}""")]
+    [Arguments(values: Target + ""","route":null}""")]
+    [Arguments(values: Target + ""","route":"jobs"}""")]
     public void MalformedRequest_ShouldFailAsInvalidJson(string json)
         => Assert.Throws<JsonException>(action: () => Read(json: json));
 
