@@ -1,12 +1,10 @@
 using DockCore.Sdk.Modules;
-using DockCore.Shared.Pipelines;
-using DockCore.Shared.Transport.Errors;
+using DockCore.Shared.Validation;
 
 namespace DockCore.Tests.Fixtures.Modules;
 
 /// <summary>Удерживает проверку узла до получения результата от теста.</summary>
-internal sealed class DeferredNodeValidator(Task<NodeMismatchError?> result)
-    : IValidator<IModuleRequest, NodeMismatchError>
+internal sealed class DeferredNodeValidator(Task<ValidationError> error) : AsyncValidator<IModuleRequest>
 {
     /// <summary>Запрос, переданный на проверку.</summary>
     public IModuleRequest? Request { get; private set; }
@@ -15,12 +13,13 @@ internal sealed class DeferredNodeValidator(Task<NodeMismatchError?> result)
     public CancellationToken Token { get; private set; }
 
     /// <inheritdoc />
-    public async ValueTask<NodeMismatchError?> ValidateAsync(
+    protected override async ValueTask ValidateAsync(
         IModuleRequest request,
+        ValidationContext context,
         CancellationToken cancellationToken)
     {
         Request = request;
         Token = cancellationToken;
-        return await result.WaitAsync(cancellationToken: cancellationToken);
+        context.AddError(error: await error.WaitAsync(cancellationToken: cancellationToken));
     }
 }

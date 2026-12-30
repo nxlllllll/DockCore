@@ -1,11 +1,11 @@
 using System.Threading.Channels;
+using DockCore.ControlPlane.Api.Authentication;
 using DockCore.Shared;
+using DockCore.Shared.Results;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 
 namespace DockCore.Tests.Fixtures.SignalR;
 
@@ -15,13 +15,22 @@ internal sealed class AgentHubServer : IAsyncDisposable
     private const string HubPath = "/hubs/agent";
     private readonly Channel<AgentRegistration> _registrations = Channel.CreateUnbounded<AgentRegistration>();
     private WebApplication? _application;
-    private string _address = "http://127.0.0.1:0";
+    private string _address = SignalRTestHost.Address;
+
+    /// <summary>Настройки TLS для этого теста.</summary>
+    public AgentHubCertificate Tls { get; } = new AgentHubCertificate();
+
+    /// <summary>Запрещает доступ уже аутентифицированным агентам.</summary>
+    public bool ForbidAccess { get; set; }
 
     /// <summary>Адрес хаба после запуска сервера.</summary>
     public string HubUrl => _address + HubPath;
 
-    /// <summary>Возвращает ошибку хаба после получения запроса регистрации.</summary>
-    public bool RejectRegistrations { get; set; }
+    /// <summary>Имитирует сбой хаба до получения результата регистрации.</summary>
+    public bool ThrowOnRegistration { get; set; }
+
+    /// <summary>Ответ на завершившийся без исключений вызов регистрации.</summary>
+    public RegisterNodeResult RegistrationResult { get; set; } = new NodeRegistered();
 
     /// <summary>Удерживает вызов регистрации до разрыва соединения.</summary>
     public bool HoldRegistration { get; set; }
@@ -30,18 +39,23 @@ internal sealed class AgentHubServer : IAsyncDisposable
     public int PendingRegistrations => _registrations.Reader.Count;
 
     /// <summary>Запускает сервер на новом порту или повторно на прежнем.</summary>
-    public async Task StartAsync(CancellationToken cancellationToken)
+    public async Task StartAsync(CancellationToken cancellationToken, string acceptedToken = TestNode.Token)
     {
-        WebApplicationBuilder builder = WebApplication.CreateSlimBuilder();
-        builder.Logging.ClearProviders();
-        builder.WebHost.UseUrls(urls: [_address]);
+        WebApplicationBuilder builder = SignalRTestHost.CreateBuilder(
+            tls: Tls,
+            address: _address,
+            acceptedToken: acceptedToken
+        );
+        builder.Services.AddNodeAuthentication(configuration: builder.Configuration);
         builder.Services.AddSingleton(implementationInstance: this);
         builder.Services.AddSignalR().AddJsonProtocol(
             configure: static options => options.PayloadSerializerOptions.AddDockCoreJsonContracts()
         );
 
         _application = builder.Build();
-        _application.MapHub<TestAgentHub>(pattern: HubPath);
+        _application.MapHub<TestAgentHub>(pattern: HubPath)
+            .RequireAuthorization(policyNames: [NodeAuthenticationDefaults.Policy])
+            .RequireAuthorization(configurePolicy: policy => policy.RequireAssertion(handler: _ => !ForbidAccess));
         await _application.StartAsync(cancellationToken: cancellationToken);
         _address = _application.Urls.Single();
     }
@@ -53,8 +67,8 @@ internal sealed class AgentHubServer : IAsyncDisposable
         if (hold)
             await Task.Delay(delay: Timeout.InfiniteTimeSpan, cancellationToken: cancellationToken);
 
-        if (RejectRegistrations)
-            throw new HubException(message: "Registration rejected.");
+        if (ThrowOnRegistration)
+            throw new HubException(message: "Registration failed.");
     }
 
     /// <summary>Ожидает следующую регистрацию без опроса состояния клиента.</summary>
@@ -81,5 +95,8 @@ internal sealed class AgentHubServer : IAsyncDisposable
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
-        => await StopAsync();
+    {
+        using AgentHubCertificate tls = Tls;
+        await StopAsync();
+    }
 }

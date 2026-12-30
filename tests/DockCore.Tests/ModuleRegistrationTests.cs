@@ -8,6 +8,8 @@ using DockCore.Shared;
 using DockCore.Shared.Pipelines;
 using DockCore.Shared.Transport;
 using DockCore.Shared.Transport.Errors;
+using DockCore.Shared.Validation;
+using DockCore.Tests.Fixtures;
 using DockCore.Tests.Fixtures.Modules;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -58,7 +60,7 @@ public sealed class ModuleRegistrationTests
         var actions = host.Services.GetRequiredService<IRequestHandler<SduiActionRequest, ModuleActionResult>>();
         await Assert.That(value: info.HostName).IsEqualTo(expected: Environment.MachineName);
         await Assert.That(value: info.NodeId)
-            .IsEqualTo(expected: new NodeId(Value: Environment.MachineName.ToLowerInvariant()));
+            .IsEqualTo(expected: TestNode.Home);
         await Assert.That(value: module.Host).IsSameReferenceAs(expected: info);
         ModuleInfo first = registry.Modules[0];
         await Assert.That(value: first.State).IsEqualTo(expected: ModuleState.Running);
@@ -90,22 +92,22 @@ public sealed class ModuleRegistrationTests
         await Assert.That(value: entry.Info.Manifest).IsSameReferenceAs(expected: original.Manifest);
     }
 
-    /// <summary>Конвейер ждёт результат проверки и передаёт ошибку до обращения к реестру.</summary>
+    /// <summary>Конвейер ждёт проверку и возвращает ошибку с адресом запроса до обращения к реестру.</summary>
     [Test]
-    public async Task NodeValidation_ShouldAwaitValidatorAndPreserveItsError()
+    public async Task NodeValidation_ShouldAwaitValidatorAndReportRequestedNode()
     {
-        TaskCompletionSource<NodeMismatchError?> completion = new TaskCompletionSource<NodeMismatchError?>(
+        TaskCompletionSource<ValidationError> completion = new TaskCompletionSource<ValidationError>(
             creationOptions: TaskCreationOptions.RunContinuationsAsynchronously);
-        DeferredNodeValidator validator = new DeferredNodeValidator(result: completion.Task);
+        DeferredNodeValidator validator = new DeferredNodeValidator(error: completion.Task);
         HostApplicationBuilder builder = CreateHostBuilder(modules: []);
-        builder.Services.Replace(descriptor: ServiceDescriptor.Singleton<IValidator<IModuleRequest, NodeMismatchError>>(
+        builder.Services.Replace(descriptor: ServiceDescriptor.Singleton<IValidator<IModuleRequest>>(
             implementationInstance: validator));
         using IHost host = builder.Build();
         using CancellationTokenSource timeout = new CancellationTokenSource(delay: TimeSpan.FromSeconds(seconds: 10));
         var screens = host.Services.GetRequiredService<IRequestHandler<SduiScreenRequest, ModuleActionResult>>();
         SduiScreenRequest request = new SduiScreenRequest
         {
-            NodeId = new NodeId(Value: "other"),
+            NodeId = TestNode.Other,
             ModuleId = Diagnostics,
         };
 
@@ -114,19 +116,26 @@ public sealed class ModuleRegistrationTests
         await Assert.That(value: pending.IsCompleted).IsFalse();
         await Assert.That(value: validator.Request).IsSameReferenceAs(expected: request);
         await Assert.That(value: validator.Token).IsEqualTo(expected: timeout.Token);
-        NodeMismatchError error = new NodeMismatchError { NodeId = request.NodeId };
-        completion.SetResult(result: error);
+        completion.SetResult(result: new ValidationError(
+            Code: TransportErrorCodes.NodeMismatch,
+            Message: "Wrong node."
+        ));
+
         ModuleActionFailedResult failure = (ModuleActionFailedResult)await pending;
-        await Assert.That(value: failure.Error).IsSameReferenceAs(expected: error);
+        await Assert.That(value: failure.Error).IsTypeOf<NodeMismatchError>();
+        await Assert.That(value: failure.Error.Code).IsEqualTo(expected: TransportErrorCodes.NodeMismatch);
+        await Assert.That(value: ((NodeMismatchError)failure.Error).NodeId).IsEqualTo(expected: request.NodeId);
     }
 
     [Test]
     public async Task WrongNode_ShouldBeRejectedBeforeRegistryAccess()
     {
-        using IHost host = CreateHost(modules: []);
+        HostApplicationBuilder builder = CreateHostBuilder(modules: []);
+        builder.Services.Replace(descriptor: ServiceDescriptor.Singleton<IModuleRegistry>(
+            implementationInstance: new UnexpectedModuleRegistry()));
+        using IHost host = builder.Build();
         var screens = host.Services.GetRequiredService<IRequestHandler<SduiScreenRequest, ModuleActionResult>>();
-        NodeId node = host.Services.GetRequiredService<ModuleHostInfo>().NodeId;
-        NodeId other = new NodeId(Value: $"{node}-other");
+        NodeId other = TestNode.Other;
 
         ModuleActionResult response = await screens.HandleAsync(
             input: new SduiScreenRequest { NodeId = other, ModuleId = Diagnostics },
@@ -231,6 +240,7 @@ public sealed class ModuleRegistrationTests
         foreach (IDockModule module in modules)
             builder.Services.AddSingleton(implementationInstance: module);
 
+        builder.Services.AddSingleton(implementationInstance: TestNode.Home);
         builder.Services.AddDockCoreModules();
         return builder;
     }

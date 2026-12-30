@@ -12,25 +12,15 @@ namespace DockCore.Sdk.Modules.Errors;
 /// </code>
 /// </remarks>
 [JsonMappedBy<ModuleErrorContract>]
-public record ModuleError
+public record ModuleError : Error
 {
-    /// <summary>Сохраняет только код и сообщение неизвестной ошибки.</summary>
-    internal ModuleError(string code, string message)
-    {
-        Code = code;
-        Message = message;
-    }
-
     /// <summary>Берёт код из атрибута конкретной ошибки.</summary>
-    protected ModuleError()
-    {
-        Code = ErrorCodeAttribute.GetCode(type: GetType());
-        Message = Code;
-    }
+    protected ModuleError() { }
 
-    /// <summary>Код ошибки в JSON.</summary>
-    public string Code { get; }
+    /// <summary>Принимает код, сгенерированный из атрибута конечного типа ошибки.</summary>
+    protected ModuleError(string code)
+        : base(code: code, message: code) { }
 
-    /// <summary>Публичное описание ошибки без локальной диагностики.</summary>
-    public virtual string Message { get; }
+    internal ModuleError(string code, string message)
+        : base(code: code, message: message) { }
 }

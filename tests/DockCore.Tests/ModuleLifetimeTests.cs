@@ -2,6 +2,7 @@ using DockCore.Agent.Modules;
 using DockCore.Sdk.Identifiers;
 using DockCore.Sdk.Modules;
 using DockCore.Shared.Transport;
+using DockCore.Tests.Fixtures;
 using DockCore.Tests.Fixtures.Modules;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -157,7 +158,7 @@ public sealed class ModuleLifetimeTests
 
     private static ModuleRegistry CreateRegistry(IDockModule[] modules)
         => new ModuleRegistry(
-            host: ModuleHostInfoFactory.Create(),
+            host: ModuleHostInfoFactory.Create(nodeId: TestNode.Home),
             modules: modules,
             logger: NullLogger<ModuleRegistry>.Instance
         );

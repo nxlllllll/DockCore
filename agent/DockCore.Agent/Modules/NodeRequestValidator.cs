@@ -1,23 +1,25 @@
 using DockCore.Sdk.Modules;
 using DockCore.Sdk.Modules.Models;
-using DockCore.Shared.Pipelines;
 using DockCore.Shared.Transport.Errors;
+using DockCore.Shared.Validation;
 
 namespace DockCore.Agent.Modules;
 
 /// <summary>Проверяет, что запрос адресован текущему узлу.</summary>
-internal sealed class NodeRequestValidator(ModuleHostInfo host)
-    : IValidator<IModuleRequest, NodeMismatchError>
+internal sealed class NodeRequestValidator(ModuleHostInfo host) : Validator<IModuleRequest>
 {
-    /// <inheritdoc />
-    public ValueTask<NodeMismatchError?> ValidateAsync(
-        IModuleRequest request,
-        CancellationToken cancellationToken)
-    {
-        NodeMismatchError? error = null;
-        if (host.NodeId != request.NodeId)
-            error = new NodeMismatchError { NodeId = request.NodeId };
+    private static readonly ValidationError NodeMismatch = new ValidationError(
+        Code: TransportErrorCodes.NodeMismatch,
+        Message: "Node ID must match the current agent.",
+        PropertyName: "nodeId"
+    );
 
-        return ValueTask.FromResult(result: error);
+    /// <inheritdoc />
+    protected override void Validate(IModuleRequest request, ValidationContext context)
+    {
+        if (host.NodeId == request.NodeId)
+            return;
+
+        context.AddError(error: NodeMismatch);
     }
 }

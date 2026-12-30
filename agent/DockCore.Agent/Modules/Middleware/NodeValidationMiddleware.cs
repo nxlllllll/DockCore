@@ -2,11 +2,12 @@ using DockCore.Sdk.Modules;
 using DockCore.Sdk.Modules.Results;
 using DockCore.Shared.Pipelines;
 using DockCore.Shared.Transport.Errors;
+using DockCore.Shared.Validation;
 
 namespace DockCore.Agent.Modules.Middleware;
 
 internal sealed class NodeValidationMiddleware<TRequest>(
-    IValidator<IModuleRequest, NodeMismatchError> validator
+    IValidator<IModuleRequest> validator
 ) : IPipelineMiddleware<TRequest, ModuleActionResult>
     where TRequest : IModuleRequest
 {
@@ -16,15 +17,12 @@ internal sealed class NodeValidationMiddleware<TRequest>(
         IRequestHandler<TRequest, ModuleActionResult> next,
         CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(argument: input);
-        cancellationToken.ThrowIfCancellationRequested();
-
-        NodeMismatchError? error = await validator.ValidateAsync(
+        ValidationResult result = await validator.ValidateAsync(
             request: input,
             cancellationToken: cancellationToken
         );
-        if (error is not null)
-            return ModuleActionResult.Failure(error: error);
+        if (!result.IsValid)
+            return ModuleActionResult.Failure(error: new NodeMismatchError { NodeId = input.NodeId });
 
         return await next.HandleAsync(input: input, cancellationToken: cancellationToken);
     }

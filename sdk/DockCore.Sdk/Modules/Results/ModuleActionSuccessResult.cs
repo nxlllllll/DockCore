@@ -1,9 +1,10 @@
+using DockCore.Sdk.Results;
 using DockCore.Sdk.Sdui.Models;
 
 namespace DockCore.Sdk.Modules.Results;
 
 /// <summary>Успешный результат выполнения команды модуля с актуальным SDUI-экраном.</summary>
-public sealed class ModuleActionSuccessResult : ModuleActionResult
+public sealed class ModuleActionSuccessResult : ModuleActionResult, ISuccessResult
 {
     internal ModuleActionSuccessResult() { }
 

@@ -56,18 +56,33 @@ public sealed class JsonContractGenerator : IIncrementalGenerator
                 contracts: models.Left, extensions: models.Right, cancellationToken: token
             ));
 
+        var identifiers = context.SyntaxProvider.CreateSyntaxProvider(
+            predicate: static (node, _) => node is RecordDeclarationSyntax { BaseList: not null },
+            transform: GetIdentifierType
+        ).Where(predicate: static type => type is not null).Collect();
+
+        var results = context.SyntaxProvider.CreateSyntaxProvider(
+            predicate: static (node, _) => node is UnionDeclarationSyntax,
+            transform: JsonResultModel.Create
+        ).Where(predicate: static type => type is not null).Collect();
+
         context.RegisterSourceOutput(
-            source: index,
-            action: static (output, registry) =>
+            source: index.Combine(provider2: identifiers).Combine(provider2: results),
+            action: static (output, pair) =>
             {
+                var (registry, ids) = pair.Left;
                 foreach (Diagnostic error in registry.Errors)
                     output.ReportDiagnostic(diagnostic: error);
 
-                if (registry.Contracts.Any())
+                if (registry.Contracts.Any() || !ids.IsEmpty)
                 {
                     output.AddSource(
                         hintName: "JsonContractRegistry.g.cs",
-                        source: JsonRegistryEmitter.Render(index: registry)
+                        source: JsonRegistryEmitter.Render(
+                            index: registry,
+                            identifiers: ids.OfType<string>(),
+                            results: pair.Right.OfType<JsonResultModel>()
+                        )
                     );
                 }
             }
@@ -88,5 +103,32 @@ public sealed class JsonContractGenerator : IIncrementalGenerator
                     hintName: hint,
                     source: JsonConverterEmitter.Render(contract: model, source: source, contracts: pair.Right));
             });
+    }
+
+    private static string? GetIdentifierType(
+        GeneratorSyntaxContext syntax,
+        CancellationToken token)
+    {
+        SemanticModel model = syntax.SemanticModel;
+        if (model.GetDeclaredSymbol(declaration: (RecordDeclarationSyntax)syntax.Node, cancellationToken: token)
+            is not INamedTypeSymbol { IsAbstract: false, IsGenericType: false, IsFileLocal: false } type)
+            return null;
+
+        // Конвертер внутренний, поэтому регистрируем только идентификаторы самой сборки SDK.
+        INamedTypeSymbol? identifier = model.Compilation.Assembly.GetTypeByMetadataName(
+            fullyQualifiedMetadataName: "DockCore.Sdk.Identifiers.Identifier`2"
+        );
+        if (identifier is null || !model.Compilation.IsSymbolAccessibleWithin(
+            symbol: type, within: model.Compilation.Assembly))
+            return null;
+
+        for (INamedTypeSymbol? parent = type.BaseType; parent is not null; parent = parent.BaseType)
+        {
+            if (SymbolEqualityComparer.Default.Equals(x: parent.OriginalDefinition, y: identifier) &&
+                SymbolEqualityComparer.Default.Equals(x: parent.TypeArguments[0], y: type))
+                return type.GetContractKey();
+        }
+
+        return null;
     }
 }

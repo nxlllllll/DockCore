@@ -19,7 +19,7 @@
       "tone": "neutral",
       "action": {
         "type": "navigate",
-        "route": "/api/sdui/nodes/home-pc/modules/docker.compose/logs/worker-jobs"
+        "route": "/api/sdui/nodes/019b4cf0-2a55-7000-8000-0123456789ab/modules/docker.compose/logs/worker-jobs"
       }
     }
   ],
@@ -61,7 +61,7 @@
                 "variant": "secondary",
                 "action": {
                   "type": "invoke",
-                  "nodeId": "home-pc",
+                  "nodeId": "019b4cf0-2a55-7000-8000-0123456789ab",
                   "moduleId": "docker.compose",
                   "command": "incident.ack",
                   "payload": {
@@ -121,7 +121,7 @@
             "trailingText": "18% · 410 MB",
             "action": {
               "type": "navigate",
-              "route": "/api/sdui/nodes/home-pc/modules/docker.compose/logs/api-gateway"
+              "route": "/api/sdui/nodes/019b4cf0-2a55-7000-8000-0123456789ab/modules/docker.compose/logs/api-gateway"
             }
           },
           {
@@ -136,7 +136,7 @@
             "trailingText": "21% · 1.8 GB",
             "action": {
               "type": "navigate",
-              "route": "/api/sdui/nodes/home-pc/modules/docker.compose/logs/postgres-16"
+              "route": "/api/sdui/nodes/019b4cf0-2a55-7000-8000-0123456789ab/modules/docker.compose/logs/postgres-16"
             }
           },
           {
@@ -151,7 +151,7 @@
             "trailingText": "3% · 128 MB",
             "action": {
               "type": "navigate",
-              "route": "/api/sdui/nodes/home-pc/modules/docker.compose/logs/redis-cache"
+              "route": "/api/sdui/nodes/019b4cf0-2a55-7000-8000-0123456789ab/modules/docker.compose/logs/redis-cache"
             }
           },
           {
@@ -166,7 +166,7 @@
             "trailingText": "Exit 137 · OOM",
             "action": {
               "type": "navigate",
-              "route": "/api/sdui/nodes/home-pc/modules/docker.compose/logs/worker-jobs"
+              "route": "/api/sdui/nodes/019b4cf0-2a55-7000-8000-0123456789ab/modules/docker.compose/logs/worker-jobs"
             },
             "menu": [
               {
@@ -174,7 +174,7 @@
                 "tone": "neutral",
                 "action": {
                   "type": "invoke",
-                  "nodeId": "home-pc",
+                  "nodeId": "019b4cf0-2a55-7000-8000-0123456789ab",
                   "moduleId": "docker.compose",
                   "command": "container.restart",
                   "payload": {
@@ -207,7 +207,7 @@
       "variant": "primary",
       "action": {
         "type": "invoke",
-        "nodeId": "home-pc",
+        "nodeId": "019b4cf0-2a55-7000-8000-0123456789ab",
         "moduleId": "docker.compose",
         "command": "stack.restart",
         "payload": {
@@ -234,7 +234,7 @@
       "variant": "secondary",
       "action": {
         "type": "invoke",
-        "nodeId": "home-pc",
+        "nodeId": "019b4cf0-2a55-7000-8000-0123456789ab",
         "moduleId": "docker.compose",
         "command": "stack.pull",
         "payload": {
@@ -253,7 +253,7 @@
       "variant": "destructive",
       "action": {
         "type": "invoke",
-        "nodeId": "home-pc",
+        "nodeId": "019b4cf0-2a55-7000-8000-0123456789ab",
         "moduleId": "docker.compose",
         "command": "stack.stop",
         "payload": {

@@ -1,3 +1,4 @@
+using DockCore.Agent.Authentication;
 using DockCore.Agent.Modules;
 using DockCore.Agent.SignalR;
 using DockCore.Shared;
@@ -13,9 +14,9 @@ internal static class Program
             applicationDirectory: AppContext.BaseDirectory
         );
         builder.AddDockCoreDefaults();
+        builder.Services.AddNodeCredentials();
         builder.Services.AddDockCoreModules();
         builder.Services.AddAgentSignalR(configuration: builder.Configuration);
-        builder.Services.AddHostedService<AgentHeartbeatWorker>();
 
         IHost host = builder.Build();
         await host.RunAsync();
@@ -27,6 +28,9 @@ internal static class Program
     ) => Host.CreateApplicationBuilder(settings: new HostApplicationBuilderSettings
     {
         Args = args,
-        Configuration = new ConfigurationManager { [HostDefaults.ContentRootKey] = applicationDirectory },
+        Configuration = new ConfigurationManager
+        {
+            [HostDefaults.ContentRootKey] = applicationDirectory,
+        },
     });
 }

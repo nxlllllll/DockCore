@@ -8,8 +8,11 @@ namespace DockCore.Shared.Transport.Errors;
 /// <summary>Модуль зарегистрирован на узле, но не принимает запросы.</summary>
 [ErrorCode(code: TransportErrorCodes.ModuleUnavailable)]
 [JsonMappedBy<ModuleUnavailableErrorContract>]
-public sealed record ModuleUnavailableError : ModuleError
+public sealed partial record ModuleUnavailableError : ModuleError
 {
+    /// <summary>Создаёт ошибку с кодом из атрибута типа.</summary>
+    public partial ModuleUnavailableError();
+
     /// <summary>Идентификатор модуля из запроса.</summary>
     public required ModuleId ModuleId { get; init; }
 

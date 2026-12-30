@@ -3,6 +3,10 @@
 > Canonical cross-platform contract between `.NET 11` (`sdk/DockCore.Sdk`) and `Kotlin / Compose` (`android/core-sdui`).
 > Golden fixtures in this directory are verified by both C# (TUnit) and Kotlin (Gradle) contract tests in CI.
 
+Use a non-empty GUID in hyphenated D format for every `nodeId` and node route segment.
+Emit lowercase hex digits (for example `019b4cf0-2a55-7000-8000-0123456789ab`).
+The host name is display data. Module IDs remain case-sensitive strings.
+
 ## 1. Visual Design System Reference
 - **Style:** Graphite Tonal (Dark-first with 1:1 Light theme parity).
 - **Figma Reference:** File `9VKjm5qP22RuvuXZIGCDHF` — pages `01 · Design System & SDUI Kit` and `02 · Screens (Final v1)`.

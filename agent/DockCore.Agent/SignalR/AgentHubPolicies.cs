@@ -39,10 +39,10 @@ internal sealed class AgentHubPolicies(
 
     private static ValueTask<bool> ShouldRetry(RetryPredicateArguments<object> arguments)
     {
-        bool attemptFailed = arguments.Outcome.Exception is not null;
         bool isStopping = arguments.Context.CancellationToken.IsCancellationRequested;
+        bool canRetry = arguments.Outcome.Exception is not null and not AgentHubRejectedException;
 
-        return ValueTask.FromResult(result: attemptFailed && !isStopping);
+        return ValueTask.FromResult(result: canRetry && !isStopping);
     }
 
     private ValueTask OnRetryAsync(OnRetryArguments<object> arguments)

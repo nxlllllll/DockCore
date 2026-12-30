@@ -1,9 +1,8 @@
 using DockCore.Agent.Modules.Handlers;
+using DockCore.Sdk.Identifiers;
 using DockCore.Sdk.Modules;
-using DockCore.Sdk.Sdui.Models;
-using DockCore.Shared.Pipelines;
-using DockCore.Shared.Transport;
-using DockCore.Shared.Transport.Errors;
+using DockCore.Shared.Transport.Methods;
+using DockCore.Shared.Validation;
 
 namespace DockCore.Agent.Modules;
 
@@ -13,18 +12,18 @@ public static class ModuleServiceCollectionExtensions
     /// <summary>Подключает реестр модулей и конвейеры обработки запросов агента.</summary>
     public static IServiceCollection AddDockCoreModules(this IServiceCollection services)
     {
-        services.AddSingleton(implementationInstance: ModuleHostInfoFactory.Create());
+        services.AddSingleton(implementationFactory: static provider =>
+            ModuleHostInfoFactory.Create(nodeId: provider.GetRequiredService<NodeId>())
+        );
         services.AddDockModule<CoreDiagnosticsModule>();
         services.AddModuleRegistry();
-        services.AddSingleton<IValidator<IModuleRequest, NodeMismatchError>, NodeRequestValidator>();
+        services.AddSingleton<IValidator<IModuleRequest>, NodeRequestValidator>();
 
-        services.AddModulePipeline<SduiScreenRequest>(
-            operation: AgentMethods.GetModuleScreen
-        ).HandleWith<RenderScreenHandler>();
+        services.AddModulePipeline(method: GetModuleScreenMethod.Instance)
+             .HandleWith<RenderScreenHandler>();
 
-        services.AddModulePipeline<SduiActionRequest>(
-            operation: AgentMethods.ExecuteAction
-        ).HandleWith<ExecuteActionHandler>();
+        services.AddModulePipeline(method: ExecuteActionMethod.Instance)
+             .HandleWith<ExecuteActionHandler>();
 
         return services;
     }

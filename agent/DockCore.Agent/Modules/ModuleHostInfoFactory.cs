@@ -8,13 +8,12 @@ namespace DockCore.Agent.Modules;
 internal static class ModuleHostInfoFactory
 {
     /// <summary>Собирает общие для всех модулей сведения об узле и агенте.</summary>
-    public static ModuleHostInfo Create()
+    public static ModuleHostInfo Create(NodeId nodeId)
     {
-        string hostName = Environment.MachineName;
         return new ModuleHostInfo
         {
-            NodeId = new NodeId(Value: hostName.ToLowerInvariant()),
-            HostName = hostName,
+            NodeId = nodeId,
+            HostName = Environment.MachineName,
             AgentVersion = typeof(ModuleHostInfoFactory).Assembly.GetName().Version!,
             OperatingSystem = new OperatingSystemInfo
             {

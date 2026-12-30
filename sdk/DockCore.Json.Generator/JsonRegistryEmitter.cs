@@ -7,7 +7,10 @@ namespace DockCore.Json.Generator;
 /// <summary>Публикует реестр конвертеров и сведения об открытых дискриминаторах.</summary>
 internal static class JsonRegistryEmitter
 {
-    internal static string Render(JsonContractIndex index)
+    internal static string Render(
+        JsonContractIndex index,
+        IEnumerable<string> identifiers,
+        IEnumerable<JsonResultModel> results)
     {
         JsonContractModel[] contracts = index.Contracts.OrderBy(
             keySelector: static contract => contract.ContractType, comparer: StringComparer.Ordinal
@@ -33,6 +36,28 @@ internal static class JsonRegistryEmitter
         return TemplateRenderer.Render(name: "JsonContractRegistry.scriban", model: new
         {
             Contracts = contracts.Select(selector: static contract => contract.ContractType).ToArray(),
+            Identifiers = identifiers.Distinct(comparer: StringComparer.Ordinal)
+                .OrderBy(keySelector: static type => type, comparer: StringComparer.Ordinal)
+                .ToArray(),
+            Results = results
+                .Where(predicate: result =>
+                    index.FindContract(targetKey: result.Target) is null &&
+                    index.FindContract(targetKey: result.Success) is not null &&
+                    index.FindContract(targetKey: result.Failure) is not null)
+                .GroupBy(keySelector: static result => result.Target, comparer: StringComparer.Ordinal)
+                .OrderBy(keySelector: static group => group.Key, comparer: StringComparer.Ordinal)
+                .Select(selector: group =>
+                {
+                    JsonResultModel result = group.First();
+                    var success = index.FindContract(targetKey: result.Success);
+                    return new
+                    {
+                        result.Target,
+                        result.Success,
+                        result.Failure,
+                        Confirmation = success?.Definition is JsonObjectModel { Fields.IsEmpty: true },
+                    };
+                }).ToArray(),
             OpenContracts = open,
         });
     }

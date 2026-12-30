@@ -6,6 +6,7 @@ using DockCore.Sdk.Serialization;
 using DockCore.Shared;
 using DockCore.Shared.Transport;
 using DockCore.Shared.Transport.Errors;
+using DockCore.Tests.Fixtures;
 
 namespace DockCore.Tests;
 
@@ -17,7 +18,7 @@ public sealed class TransportErrorContractTests
     /// <summary>Ошибки маршрутизации с идентификаторами из запроса.</summary>
     public static IEnumerable<ModuleError> RoutingErrors()
         => [
-            new NodeMismatchError { NodeId = new NodeId(Value: "Home-PC") },
+            new NodeMismatchError { NodeId = TestNode.Home },
             new ModuleNotFoundError { ModuleId = new ModuleId(Value: "Docker.Compose") },
             new ModuleUnavailableError
             {
@@ -30,16 +31,18 @@ public sealed class TransportErrorContractTests
     [Test]
     public async Task NodeMismatch_ShouldKeepOnlyRequestedNode()
     {
-        const string Input = """
-            {"nodeId":"Home-PC","actualNodeId":"private","message":"forged","code":"NODE_MISMATCH","type":"error"}
+        const string Input = $$"""
+            {"nodeId":"{{TestNode.Id}}","actualNodeId":"private","message":"forged",
+             "code":"NODE_MISMATCH","type":"error"}
             """;
         AgentResponse? response = JsonSerializer.Deserialize<AgentResponse>(json: Input, options: Options);
         ModuleActionFailedResult failed = (ModuleActionFailedResult)response!.Result;
         await Assert.That(value: failed.Error)
-            .IsEqualTo(expected: new NodeMismatchError { NodeId = new NodeId(Value: "Home-PC") });
+            .IsEqualTo(expected: new NodeMismatchError { NodeId = TestNode.Home });
         string json = JsonSerializer.Serialize(value: response, options: Options);
         await Assert.That(value: json).IsEqualTo(expected:
-            """{"type":"error","code":"node_mismatch","message":"Request targets another node.","nodeId":"Home-PC"}""");
+            """{"type":"error","code":"node_mismatch","message":"Request targets another node.",""" +
+            "\"nodeId\":\"" + TestNode.Id + "\"}");
     }
 
     /// <summary>Код и идентификатор модуля достаточны для восстановления сообщения.</summary>

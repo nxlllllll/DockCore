@@ -1,38 +1,26 @@
-using DockCore.Sdk.Sdui.Models;
-using DockCore.Shared.Transport;
-using Microsoft.AspNetCore.SignalR.Client;
+using DockCore.Shared.Pipelines;
+using DockCore.Shared.Results;
+using ZLogger;
 
 namespace DockCore.Agent.SignalR;
 
 internal sealed class AgentHubWorker(
     AgentConnectionFactory connections,
-    NodeRegistrationFactory registrations,
-    AgentRequestHandler<SduiScreenRequest> screens,
-    AgentRequestHandler<SduiActionRequest> actions,
-    AgentHubPolicies policies,
+    IRequestHandler<AgentHubConnection, RegisterNodeResult> connectPipeline,
     ILogger<AgentHubWorker> logger
 ) : BackgroundService
 {
     /// <inheritdoc />
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        await using HubConnection connection = connections.Create();
-        using IDisposable screenHandler = connection.On<SduiScreenRequest, AgentResponse>(
-            methodName: AgentMethods.GetModuleScreen,
-            handler: screens.HandleAsync
-        );
-        using IDisposable actionHandler = connection.On<SduiActionRequest, AgentResponse>(
-            methodName: AgentMethods.ExecuteAction,
-            handler: actions.HandleAsync
-        );
+        await using AgentHubConnection connection = connections.Create();
 
-        AgentHubSession session = new AgentHubSession(
-            connection: connection,
-            registrations: registrations,
-            retry: policies.CreateRetry(),
-            registrationTimeout: policies.CreateRegistrationTimeout(),
-            logger: logger
-        );
-        await session.RunAsync(cancellationToken: stoppingToken);
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            await connectPipeline.HandleAsync(input: connection, cancellationToken: stoppingToken);
+            Exception? closeError = await connection.WaitUntilClosedAsync(cancellationToken: stoppingToken);
+            if (closeError is not null)
+                logger.ZLogWarning(exception: closeError, message: $"Agent hub connection closed.");
+        }
     }
 }
