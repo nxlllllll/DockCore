@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using DockCore.Tests.Fixtures.Common;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;

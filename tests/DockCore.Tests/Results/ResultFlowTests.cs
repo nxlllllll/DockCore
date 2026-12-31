@@ -2,7 +2,7 @@ using DockCore.Sdk.Modules.Results;
 using DockCore.Sdk.Results;
 using DockCore.Shared.Errors;
 using DockCore.Shared.Results;
-using DockCore.Tests.Fixtures;
+using DockCore.Tests.Fixtures.Common;
 using DockCore.Tests.Fixtures.Modules;
 using DockCore.Tests.Fixtures.Results;
 
@@ -63,12 +63,15 @@ public sealed class ResultFlowTests
     {
         FlowResult result = await Task.FromResult(result: Loaded);
         List<IResultCase> calls = [];
+        int untypedSuccessCalls = 0;
         FlowResult original = result.When
+            .Success(action: () => untypedSuccessCalls++)
             .Success<ModuleActionSuccessResult>(action: item => calls.Add(item: item))
             .Success<ISuccessResult>(action: item => calls.Add(item: item))
             .Failure(action: static _ => throw new InvalidOperationException())
             .Complete();
 
+        await Assert.That(value: untypedSuccessCalls).IsEqualTo(expected: 1);
         await Assert.That(value: calls.Count).IsEqualTo(expected: 2);
         await Assert.That(value: calls[0]).IsSameReferenceAs(expected: Loaded.Case);
         await Assert.That(value: calls[1]).IsSameReferenceAs(expected: Loaded.Case);

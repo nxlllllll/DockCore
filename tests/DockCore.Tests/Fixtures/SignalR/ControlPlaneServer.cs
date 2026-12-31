@@ -13,6 +13,7 @@ using DockCore.Shared;
 using DockCore.Shared.Results;
 using DockCore.Shared.Transport;
 using DockCore.Shared.Transport.Methods;
+using DockCore.Tests.Fixtures.Common;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http.Connections.Client;
 using Microsoft.AspNetCore.SignalR;

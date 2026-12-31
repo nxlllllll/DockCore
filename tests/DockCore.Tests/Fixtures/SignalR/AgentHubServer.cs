@@ -1,11 +1,20 @@
 using System.Threading.Channels;
+using DockCore.Agent.Authentication;
+using DockCore.Agent.Modules;
+using DockCore.Agent.SignalR;
 using DockCore.ControlPlane.Api.Authentication;
+using DockCore.Sdk.Modules;
 using DockCore.Shared;
 using DockCore.Shared.Results;
+using DockCore.Tests.Fixtures.Common;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http.Connections.Client;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace DockCore.Tests.Fixtures.SignalR;
 
@@ -80,6 +89,39 @@ internal sealed class AgentHubServer : IAsyncDisposable
     {
         WebApplication app = _application ?? throw new InvalidOperationException(message: "Server is offline.");
         return app.Services.GetRequiredService<IHubContext<TestAgentHub>>().Clients.Client(connectionId: connectionId);
+    }
+
+    /// <summary>Собирает хост агента, настроенный на подключение к этому хабу.</summary>
+    public IHost CreateAgent(IDockModule? module = null, TimeProvider? clock = null)
+        => CreateAgentBuilder(module: module, clock: clock).Build();
+
+    /// <summary>Создаёт билдер хоста агента с тестовым токеном и доверием к сертификату хаба.</summary>
+    public HostApplicationBuilder CreateAgentBuilder(IDockModule? module = null, TimeProvider? clock = null)
+        => CreateAgentBuilder(server: this, module: module, clock: clock);
+
+    /// <summary>Создаёт билдер хоста агента с необязательной привязкой к запущенному тестовому хабу.</summary>
+    public static HostApplicationBuilder CreateAgentBuilder(
+        AgentHubServer? server,
+        IDockModule? module = null,
+        TimeProvider? clock = null)
+    {
+        HostApplicationBuilder builder = Host.CreateApplicationBuilder();
+        builder.AddDockCoreDefaults();
+        builder.Logging.ClearProviders();
+        builder.Configuration["AgentHub:Url"] = server?.HubUrl ?? "https://localhost:5001/hubs/agent";
+        if (server is not null)
+            builder.Services.AddSingleton<IConfigureOptions<HttpConnectionOptions>>(implementationInstance: server.Tls);
+
+        builder.Configuration["AgentHub:Token"] = TestNode.Token;
+        if (clock is not null)
+            builder.Services.Replace(descriptor: ServiceDescriptor.Singleton(implementationInstance: clock));
+        if (module is not null)
+            builder.Services.AddSingleton(implementationInstance: module);
+
+        builder.Services.AddNodeCredentials();
+        builder.Services.AddDockCoreModules();
+        builder.Services.AddAgentSignalR(configuration: builder.Configuration);
+        return builder;
     }
 
     /// <summary>Обрывает активные соединения и освобождает порт.</summary>

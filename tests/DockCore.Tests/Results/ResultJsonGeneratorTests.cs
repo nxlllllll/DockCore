@@ -1,5 +1,5 @@
 using System.Text.Json;
-using DockCore.Tests.Fixtures;
+using DockCore.Tests.Fixtures.Json;
 
 namespace DockCore.Tests.Results;
 

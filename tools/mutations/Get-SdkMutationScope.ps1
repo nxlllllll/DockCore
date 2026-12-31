@@ -56,8 +56,8 @@ foreach ($path in $ChangedPaths) {
     if ($isContract -or $enumeratesRegistry) {
         $areas += 'Sdui/', 'Serialization/', 'SduiContract.cs'
     }
-    if ($path -clike "${tests}Fixtures/Sdui/*.cs" -or $direct -clike "${sdk}Serialization/*" -or
-        $direct -clike "${sdk}Sdui/Serialization/*") {
+    if ($path -clike "${tests}Fixtures/Sdui/*.cs" -or $path -clike "${tests}Fixtures/Json/*.cs" -or
+        $direct -clike "${sdk}Serialization/*" -or $direct -clike "${sdk}Sdui/Serialization/*") {
         $areas += 'Sdui/Serialization/', 'Serialization/'
     }
     if ($path -clike "${tests}Fixtures/Modules/*.cs" -or
