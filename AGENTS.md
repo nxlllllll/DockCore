@@ -70,6 +70,7 @@ Read `android/AGENTS.md` before Android work, even when the client only loads ro
 1. Read `docs/SYNC.md` (and `git log -n 5 --oneline` if needed) to pick up changes, ports, endpoints, and open handoff notes from the other agent.
 2. Check `docs/DECISIONS.md` before proposing changes to settled architecture; do not reverse recorded decisions without user confirmation.
 3. Verify against actual files in `contracts/sdui/v1/` and `docs/SYNC.md` instead of assuming contract shapes.
+4. When a roadmap task's step-by-step plan is agreed in `task-start`, re-read `docs/dockcore-roadmap.html` and record or update its `plan` object (`branch`, `goal`, `decisions`, `steps`, `references`) on that task entry.
 
 ### After Completing a Task
 1. **Checklist:** Re-read `docs/dockcore-roadmap.html` and add completed task IDs (e.g., `"00.04"`) to `DEFAULT_DONE`.
