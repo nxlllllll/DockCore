@@ -4,7 +4,7 @@ using DockCore.Shared;
 using DockCore.Shared.Errors;
 using DockCore.Shared.Results;
 using DockCore.Shared.Validation;
-using DockCore.Tests.Fixtures;
+using DockCore.Tests.Fixtures.Json;
 
 namespace DockCore.Tests.Results;
 

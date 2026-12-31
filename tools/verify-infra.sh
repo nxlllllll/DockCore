@@ -16,6 +16,9 @@ for test in .agents/skills/*/scripts/Test-*.ps1; do
     pwsh -NoProfile -File "$test"
 done
 
+echo 'Test catalog generator self-test'
+pwsh -NoProfile -File tools/test-catalog/Test-TestCatalog.ps1
+
 echo 'SDK and Android mutation harnesses with inherited Git state'
 (
     . ./tools/mutations/git-fixture.sh

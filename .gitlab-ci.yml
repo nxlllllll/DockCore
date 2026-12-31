@@ -38,6 +38,7 @@ variables:
   - ".gitlab-ci.yml"
   - ".config/dotnet-tools.json"
   - "tools/mutations/**/*.ps1"
+  - "tools/test-catalog/**/*.ps1"
   - ".editorconfig"
   - "global.json"
   - "Directory.Build.props"
@@ -64,6 +65,7 @@ variables:
   - "deploy/**/*"
   - "tools/verify-infra.sh"
   - "tools/mutations/**/*"
+  - "tools/test-catalog/**/*"
   - ".agents/skills/**/scripts/**/*"
   - ".gitlab/merge_request_templates/Default.md"
   - "android/gradlew"
@@ -110,7 +112,21 @@ dotnet-verify:
     - dotnet build sdk/DockCore.Results.Analyzers -c Debug --no-restore
     - dotnet format DockCore.slnx --verify-no-changes --no-restore
     - dotnet build DockCore.slnx -c Release --no-restore
-    - dotnet test --solution DockCore.slnx -c Release --no-build
+    - >-
+      test_rc=0;
+      dotnet test --solution DockCore.slnx -c Release --no-build -- --report-trx --report-trx-filename dockcore-tests.trx || test_rc=$?;
+      pwsh -NoProfile -File tools/test-catalog/New-TestCatalog.ps1
+      -XmlDocPath artifacts/bin/DockCore.Tests/release/DockCore.Tests.xml
+      -TrxPath artifacts/test/DockCore.Tests/release/dockcore-tests.trx
+      -HtmlOutputPath artifacts/test/test-catalog.html
+      -JsonOutputPath artifacts/test/test-catalog.json;
+      exit "$test_rc"
+  artifacts:
+    when: always
+    expire_in: 7 days
+    paths:
+      - artifacts/test/test-catalog.html
+      - artifacts/test/test-catalog.json
 
 android-verify:
   extends: .android_base
