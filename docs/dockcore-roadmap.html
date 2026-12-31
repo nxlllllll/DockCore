@@ -494,7 +494,19 @@
     .task-id { font: 700 12px var(--mono); color: var(--accent); }
     .ticket[data-done="true"] .task-id { color: var(--green); }
     .ticket-title { font-weight: 700; font-size: 15px; color: var(--text); cursor: pointer; }
-    .ticket[data-done="true"] .ticket-title { text-decoration: line-through; color: var(--muted); }
+    .ticket-title-btn {
+      background: none;
+      border: 0;
+      padding: 0;
+      margin: 0;
+      text-align: left;
+      font: 700 15px/1.4 var(--sans);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .ticket-title-btn:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+    .ticket[data-done="true"] .ticket-title,
+    .ticket[data-done="true"] .ticket-title-btn { text-decoration: line-through; color: var(--muted); }
 
     .ticket-body { margin: 6px 0 0 29px; font-size: 13.8px; color: var(--muted); }
     .ticket-where { font: 12.2px var(--mono); color: var(--muted); margin-bottom: 6px; }
@@ -508,6 +520,249 @@
       font-size: 13px;
     }
     .ticket-proof b { color: var(--green); margin-right: 4px; }
+
+    .ticket-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .plan-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font: 600 12px var(--sans);
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color .15s ease, background .15s ease;
+    }
+    .plan-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .plan-btn.has-plan {
+      background: var(--accent-soft);
+      border-color: transparent;
+      color: var(--accent);
+    }
+    .plan-btn.has-plan:hover { border-color: var(--accent); }
+
+    /* Task Detail Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(6, 10, 16, 0.62);
+      backdrop-filter: blur(4px);
+      display: flex;
+      justify-content: flex-end;
+    }
+    .drawer-backdrop[hidden] { display: none; }
+    .drawer {
+      width: min(740px, 100vw);
+      height: 100%;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      box-shadow: -20px 0 48px rgba(0, 0, 0, 0.45);
+    }
+    .drawer-head {
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+    }
+    .drawer-head h2 {
+      margin: 6px 0 0;
+      font-size: 19px;
+      line-height: 1.28;
+      letter-spacing: -0.02em;
+    }
+    .drawer-head-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .drawer-done-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font: 600 12.5px var(--sans);
+      padding: 7px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .drawer-done-btn:hover { border-color: var(--green); color: var(--green); }
+    .drawer-done-btn.is-done {
+      background: var(--green-soft);
+      border-color: transparent;
+      color: var(--green);
+    }
+    .drawer-nav-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 8px;
+      font: 600 13px var(--sans);
+      cursor: pointer;
+    }
+    .drawer-nav-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+    .drawer-nav-btn:disabled { opacity: 0.4; cursor: default; }
+    .drawer-close {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .drawer-close:hover { border-color: var(--accent); color: var(--accent); }
+    .drawer-body {
+      padding: 18px 22px 36px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .drawer-section h3 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    .drawer-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13.8px;
+    }
+    .drawer-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .drawer-meta-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+    }
+    .drawer-meta-item b {
+      display: block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+    .decision-list {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13.5px;
+    }
+    .step-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+    .step-card[data-done="true"] { border-color: color-mix(in srgb, var(--green) 45%, var(--border)); }
+    .step-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .step-head input[type="checkbox"] {
+      margin-top: 3px;
+      width: 17px;
+      height: 17px;
+      accent-color: var(--green);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .step-title {
+      font-weight: 700;
+      font-size: 14.2px;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .step-card[data-done="true"] .step-title {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+    .step-id {
+      font: 700 11.5px var(--mono);
+      color: var(--accent);
+      margin-right: 6px;
+    }
+    .step-details {
+      margin: 8px 0 0 27px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .step-details strong { color: var(--text); font-weight: 600; }
+    .step-bullets {
+      margin: 2px 0 4px;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      color: var(--text);
+      font-size: 13px;
+    }
+    .step-bullets li::marker { color: var(--accent); }
+    .step-commit {
+      margin-top: 4px;
+      font: 12px var(--mono);
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      color: var(--accent);
+    }
+    .step-progress {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .step-progress progress { flex: 1; height: 8px; }
+    .ref-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .empty-plan {
+      background: var(--surface-2);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
 
     .backup-row {
       margin-top: 12px;
@@ -1101,7 +1356,110 @@ sealed interface UiNode {
           { id: "01.06", area: "Agent", title: "Собери DockCore.Agent с SignalR-клиентом", where: "agent/DockCore.Agent/ · shared/DockCore.Shared/", desc: "Опиши транспортные DTO обмена между агентом и хабом в DockCore.Shared и подключи Microsoft.AspNetCore.SignalR.Client с WithAutomaticReconnect(). При подключении агент отправляет RegisterNode(RegisterNodeRequest) с NodeInfo и списком ModuleInfo (манифест и состояние). При сбое инициализации одного модуля зарегистрируй его как faulted и продолжай обслуживать остальные. Для плоских ответов используй type и code. При неизвестном type выбрасывай UnknownResponseTypeException с полученным значением. Для type=error с неизвестным code возвращай базовую ошибку только с code и message. Зарегистрируй обработчики GetModuleScreen и ExecuteAction с возвратом результата через SignalR Client Results. Перед вызовом модуля агент проверяет NodeId. После переподключения повторно регистрируй узел для обновления статуса соединения.", proof: "Агент подключается к локальному API, переживает перезапуск сервера и автоматически перерегистрируется. Запросы для чужого узла отклоняются до вызова модуля. Тесты различают неизвестный type, неизвестный code и повреждённый ответ." },
           { id: "01.06a", area: "Contract", title: "Введи типизированные идентификаторы NodeId и ModuleId", where: "sdk/DockCore.Sdk/ · shared/DockCore.Shared/ · agent/DockCore.Agent/ · tests/DockCore.Tests/", desc: "Выдели отдельные типы для идентификаторов узла и модуля. Определи, где ещё нужны такие типы, включая будущий UserId. Для каждого идентификатора сравни string и Guid. Оцени собственную реализацию и готовые библиотеки с учётом ADR-008. До изменения формата JSON согласуй миграцию с Android.", proof: "Компилятор отклоняет передачу ModuleId вместо NodeId. Тесты проверяют валидацию и восстановление идентификаторов из JSON. Контрактные тесты .NET и Android подтверждают совместимость с SDUI v1." },
           { id: "01.07", area: "Backend", title: "Реализуй AgentHub и in-memory реестр узлов в ControlPlane.Api", where: "backend/DockCore.ControlPlane.Api/Hubs/", desc: "Создай SignalR Hub /hubs/agent и потокобезопасный INodeRegistry (ConcurrentDictionary на Фазу 1). Вызывай агента через Clients.Client(connId).InvokeAsync с таймаутом и обработкой оффлайна. На стороне Control Plane измеряй RTT существующих вызовов SignalR от отправки запроса до ответа агента. Храни последнее успешное измерение для каждого подключения узла.", proof: "В логах API видны подключение узла, список модулей и переход в offline при Ctrl+C. Задержка ответа агента увеличивает время вызова. Таймаут не считается успешным ответом." },
-          { id: "01.08", area: "Backend", title: "Добавь SDUI HTTP-эндпоинты и OpenAPI 3.2 / Scalar", where: "backend/DockCore.ControlPlane.Api/Endpoints/", desc: "Реализуй Minimal API: GET /api/sdui/nodes (список ПК), GET /api/sdui/nodes/{nodeId} (модули ПК), GET /api/sdui/nodes/{nodeId}/modules/{moduleId} (экран от агента) и POST /api/sdui/actions (выполнение команды). На экране узла покажи статус соединения и RTT при наличии измерения для текущего подключения. Экран модуля передавай без изменений. Настрой DockCoreJsonConfigurator в HttpJsonOptions.", proof: "Через Scalar можно получить список ПК и открыть сводку CoreDiagnostics. RTT виден на экране узла после успешного вызова. POST для неизвестной команды возвращает ошибку." },
+          {
+            id: "01.08",
+            area: "Backend",
+            title: "Добавь SDUI HTTP-эндпоинты и OpenAPI 3.2 / Scalar",
+            where: "backend/DockCore.ControlPlane.Api/Endpoints/",
+            desc: "Реализуй Minimal API: GET /api/sdui/nodes (список ПК), GET /api/sdui/nodes/{nodeId} (модули ПК), GET /api/sdui/nodes/{nodeId}/modules/{moduleId} (экран от агента) и POST /api/sdui/actions (выполнение команды). На экране узла покажи статус соединения и RTT при наличии измерения для текущего подключения. Экран модуля передавай без изменений. Настрой DockCoreJsonConfigurator в HttpJsonOptions.",
+            proof: "Через Scalar можно получить список ПК и открыть сводку CoreDiagnostics. RTT виден на экране узла после успешного вызова. POST для неизвестной команды возвращает ошибку.",
+            plan: {
+              branch: "feat/sdui-http-endpoints",
+              goal: "Открыть HTTP Minimal API для SDUI-экранов и команд с OpenAPI 3.2 / Scalar, связав Android-клиент (01.11) с живым INodeRegistry и IAgentClient (01.07).",
+              decisions: [
+                "Маппинг ошибок AgentCallResult -> HTTP: NodeNotFoundError (404), NodeOfflineError (503), AgentTimeoutError (504), AgentConnectionLostError / AgentInvocationFailedError (502); формат ответа для ModuleError (4xx / единый JSON-контракт) согласуем перед шагом 3.",
+                "Идемпотентность POST /api/sdui/actions (handoff Android -> .NET): в 01.08 модули read-only (core.diagnostics отклоняет команды), поэтому стабильный operationId для ретраев OkHttp либо закладываем опционально, либо выносим до появления команд с побочными эффектами (02.12).",
+                "SduiScreen.bottomActions: сохраняем текущий контракт v1 (ButtonNode[] без type) без ломающих изменений для Android; миграцию на UiNode[] оставляем на Post-Phase-1 polish."
+              ],
+              steps: [
+                {
+                  id: "01.08.1",
+                  title: "Построители SDUI-экранов списка узлов и карточки узла",
+                  outcome: "Сервер строит валидные SDUI v1 экраны списка ПК (GET /api/sdui/nodes) и карточки конкретного узла (GET /api/sdui/nodes/{nodeId}) по актуальным данным INodeRegistry.",
+                  details: [
+                    "NodesScreenBuilder: screenId='nodes', title='Nodes', subtitle='Fleet overview', бейдж '{online}/{total} live', кнопка меню Refresh; для каждого узла — CardNode с именем хоста, платформой, statusDot (ok/offline), action navigate -> /api/sdui/nodes/{nodeId}, чипами модулей и пустым состоянием при отсутствии узлов.",
+                    "NodeScreenBuilder: screenId='node.{nodeId}', заголовок с HostName и статусом (Online/Offline), секция Connection со статусом подключения, временем регистрации, версиями Agent/SDK и строкой Latency (RTT в мс) только когда LastRoundTripTime != null для текущего подключения.",
+                    "Секция Modules на экране узла: ListRowNode / CardNode для каждого ModuleInfo с состоянием (Running/Faulted/Stopped); кликабельный navigate -> /api/sdui/nodes/{nodeId}/modules/{moduleId} для доступных модулей.",
+                    "Сортировка узлов (сначала online, затем по HostName/Id) и модулей (детерминированный порядок для стабильных тестов и UI)."
+                  ],
+                  files: "backend/DockCore.ControlPlane.Api/Sdui/NodesScreenBuilder.cs · backend/DockCore.ControlPlane.Api/Sdui/NodeScreenBuilder.cs",
+                  dependsOn: "INodeRegistry, RegisteredNode, NodeConnection.LastRoundTripTime (01.07)",
+                  tests: "tests/DockCore.Tests/Api/Sdui/SduiScreenBuildersTests.cs: пустой реестр, смесь online/offline, отображение RTT при наличии измерения и отсутствие строки RTT при null или после реконнекта, порядок узлов и маршруты модулей",
+                  commit: "feat(api): add nodes and node detail SDUI screen builders"
+                },
+                {
+                  id: "01.08.2",
+                  title: "Маппинг ошибок доставки и Minimal API эндпоинты чтения SDUI",
+                  outcome: "Работают все три GET-эндпоинта SDUI с единым предсказуемым маппингом ошибок доставки и валидацией параметров маршрута.",
+                  details: [
+                    "GET /api/sdui/nodes -> 200 OK с SduiScreen от NodesScreenBuilder.",
+                    "GET /api/sdui/nodes/{nodeId} -> парсинг NodeId (при невалидном GUID — 400 BadRequest), поиск в INodeRegistry (если не найден — 404 NotFound), возврат 200 OK с SduiScreen от NodeScreenBuilder.",
+                    "GET /api/sdui/nodes/{nodeId}/modules/{moduleId} (+ опциональный catch-all {*subPath} и query string) -> парсинг NodeId, ModuleId и ModuleRoute.Parse(subPath, query); при ошибке формата — 400 BadRequest; вызов IAgentClient.GetModuleScreenAsync.",
+                    "Экран модуля от агента (ModuleActionSuccessResult.Screen) проксируется в HTTP-ответ без модификации (сохраняя contractVersion и дискриминатор type первым полем).",
+                    "AgentCallHttpResultMapper: единая таблица маппинга AgentCallResult -> IResult: NodeNotFoundError -> 404, NodeOfflineError -> 503, AgentTimeoutError -> 504, AgentConnectionLostError / AgentInvocationFailedError -> 502, ModuleError -> структурированный 4xx/5xx без утечки внутренних исключений."
+                  ],
+                  files: "backend/DockCore.ControlPlane.Api/Endpoints/SduiEndpoints.cs · backend/DockCore.ControlPlane.Api/Endpoints/AgentCallHttpResultMapper.cs · backend/DockCore.ControlPlane.Api/ControlPlaneExtensions.cs",
+                  dependsOn: "Шаг 01.08.1",
+                  tests: "tests/DockCore.Tests/Api/Endpoints/AgentCallHttpResultMapperTests.cs (все ветки AgentCallResult) + HTTP-тесты GET-маршрутов на ControlPlaneServer (валидный/битый nodeId, subPath + query, traversal -> 400, неизвестный/оффлайн узел)",
+                  commit: "feat(api): add SDUI read endpoints for nodes and module screens"
+                },
+                {
+                  id: "01.08.3",
+                  title: "Эндпоинт выполнения команд POST /api/sdui/actions",
+                  outcome: "POST /api/sdui/actions принимает SduiActionRequest, валидирует поля, пробрасывает команду агенту через IAgentClient и возвращает экран/результат или структурированную ошибку.",
+                  details: [
+                    "Приём SduiActionRequest из JSON-тела через HttpJsonOptions (AddDockCoreJsonContracts уже настроен в ControlPlaneExtensions): автоматическая проверка contractVersion, NodeId, ModuleId и Command.",
+                    "Отлов ошибок десериализации (JsonException / BadHttpRequestException) с возвратом чистого 400 BadRequest без stack trace.",
+                    "Вызов IAgentClient.ExecuteActionAsync(request, cancellationToken) с пробросом HttpContext.RequestAborted (отмена HTTP-запроса отменяет ожидание вызова).",
+                    "Единый маппинг результата через AgentCallHttpResultMapper: ModuleActionSuccessResult -> 200 OK (экран + опциональное message), ModuleError (UnknownCommandError, InvalidPayloadError, ConfirmationRequiredError, ModuleNotFoundError, ModuleUnavailableError, ExecutionFailedError) -> согласованный HTTP-статус и JSON ошибки, ошибки доставки -> 404/502/503/504."
+                  ],
+                  files: "backend/DockCore.ControlPlane.Api/Endpoints/SduiEndpoints.cs · backend/DockCore.ControlPlane.Api/Endpoints/AgentCallHttpResultMapper.cs",
+                  dependsOn: "Шаг 01.08.2",
+                  tests: "HTTP-тесты POST /api/sdui/actions: успешная команда с обновлённым экраном, UnknownCommandError от CoreDiagnosticsModule, InvalidPayloadError, ConfirmationRequiredError (без утечки providedInput), некорректный JSON -> 400, оффлайн узел -> 503, таймаут -> 504",
+                  commit: "feat(api): add SDUI action execution endpoint"
+                },
+                {
+                  id: "01.08.4",
+                  title: "OpenAPI 3.2, Scalar UI и метаданные эндпоинтов",
+                  outcome: "API публикует спецификацию OpenAPI (/openapi/v1.json) и интерактивный Scalar UI в Development, позволяющий дергать все SDUI-эндпоинты из браузера.",
+                  details: [
+                    "Добавить Microsoft.AspNetCore.OpenApi и Scalar.AspNetCore в Directory.Packages.props (CPM) и подключить их в DockCore.ControlPlane.Api.csproj.",
+                    "В ControlPlaneExtensions.AddControlPlane зарегистрировать AddOpenApi() с корректным заголовком/версией документа (DockCore Control Plane API, v1).",
+                    "В MapControlPlane опубликовать MapOpenApi() и MapScalarApiReference() (в Development, чтобы не светить UI в Production).",
+                    "Проставить на группе /api/sdui метаданные WithTags('SDUI'), WithName, WithSummary, Produces<SduiScreen>(200) и ProducesProblem / статусы ошибок для всех 4 маршрутов.",
+                    "Проверить, что полиморфные модели UiNode и кастомные конвертеры NodeId/ModuleId/Version не ломают генерацию /openapi/v1.json."
+                  ],
+                  files: "Directory.Packages.props · backend/DockCore.ControlPlane.Api/DockCore.ControlPlane.Api.csproj · backend/DockCore.ControlPlane.Api/ControlPlaneExtensions.cs · backend/DockCore.ControlPlane.Api/Endpoints/SduiEndpoints.cs",
+                  dependsOn: "Шаг 01.08.3",
+                  tests: "Интеграционный тест: GET /openapi/v1.json возвращает 200 и валидный JSON, содержащий пути /api/sdui/nodes, /api/sdui/nodes/{nodeId}, /api/sdui/nodes/{nodeId}/modules/{moduleId} и /api/sdui/actions",
+                  commit: "feat(api): configure OpenAPI 3.2 and Scalar UI for SDUI endpoints"
+                },
+                {
+                  id: "01.08.5",
+                  title: "Сквозные HTTP <-> SignalR <-> Agent тесты и синхронизация документации",
+                  outcome: "Полный сквозной путь от HTTP-запроса до реального DockCore.Agent и CoreDiagnosticsModule покрыт тестами, документация и чеклист обновлены.",
+                  details: [
+                    "Написать сквозные тесты SduiEndpointsTests на ControlPlaneServer + реальный агент с CoreDiagnosticsModule: (1) GET /api/sdui/nodes видит подключённый ПК; (2) GET /api/sdui/nodes/{nodeId}/modules/core.diagnostics возвращает валидный SduiScreen диагностики и фиксирует RTT; (3) повторный GET /api/sdui/nodes/{nodeId} показывает измеренный RTT; (4) POST /api/sdui/actions на неизвестную команду возвращает ошибку; (5) после остановки агента узел отображается offline, а вызов модуля даёт 503.",
+                    "Проверить совместимость форматов ответов с Android SduiApi (01.11) и golden-фикстурами contracts/sdui/v1/.",
+                    "Обновить docs/SYNC.md (точные маршруты, HTTP-статусы, параметры, убрать решённые handoff-заметки) и добавить '01.08' в DEFAULT_DONE в docs/dockcore-roadmap.html.",
+                    "Прогнать полную проверку: dotnet format --verify-no-changes, dotnet build -c Release, dotnet test (Debug + Release), New-TestCatalog.ps1 + Test-TestCatalog.ps1."
+                  ],
+                  files: "tests/DockCore.Tests/Api/Endpoints/SduiEndpointsTests.cs · docs/SYNC.md · docs/dockcore-roadmap.html",
+                  dependsOn: "Шаг 01.08.4",
+                  tests: "dotnet format --verify-no-changes, dotnet build -c Release, dotnet test (Debug + Release, 100% pass + TestDocumentationTests), Test-TestCatalog.ps1",
+                  commit: "test(api): add end-to-end HTTP to SignalR SDUI endpoint tests"
+                }
+              ],
+              references: [
+                "contracts/sdui/v1/SPEC.md",
+                "contracts/sdui/v1/nodes-screen.json",
+                "contracts/sdui/v1/diagnostics-screen.json",
+                "contracts/sdui/v1/action-request.json",
+                "docs/SYNC.md",
+                "docs/DECISIONS.md (ADR-002, ADR-003, ADR-007, ADR-008)"
+              ]
+            }
+          },
           { id: "01.09", area: "Android", title: "Реализуй UiNode и полиморфный парсер в :core-sdui", where: "android/core-sdui/src/main/java/com/dev/dockcore/sdui/model/", desc: "Опиши sealed interface UiNode (10 v1-нод) с @SerialName, SduiScreen, SduiAction (navigate / invoke / copy / refresh / open_url), SduiIcon, SduiConfirmation и кастомный fallback-десериализатор: если с сервера прилетел неизвестный 'type', парсер возвращает UiNode.Unknown вместо краша.", proof: "Компилируется :core-sdui без предупреждений." },
           { id: "01.10", area: "Android", title: "Напиши Kotlin-контрактные тесты по contracts/sdui/v1/", where: "android/core-sdui/src/test/", desc: "Подключи папку ../contracts/sdui/v1/ в unit-тесты Gradle. Проверь, что все golden-файлы парсятся без ошибок, а unknown-node-fallback.json корректно даёт UiNode.Unknown.", proof: ".\\gradlew.bat :core-sdui:testDebugUnitTest проходит зелёным на тех же JSON, что и C#." },
           { id: "01.11", area: "Android", title: "Настрой Koin DI и сетевой клиент на Ktor Client", where: "android/app/src/main/java/com/dev/dockcore/data/", desc: "Создай Koin-модуль (аналог AddSingleton/AddScoped в C#), настрой Ktor HttpClient с Json + baseUrl (для эмулятора http://10.0.2.2:5000, для реального телефона — настраиваемый URL в Debug). Оберни сетевые ошибки в AppResult.", proof: "Unit-тест с Ktor MockEngine проверяет парсинг экрана и обработку 500/таймаута." },
@@ -1191,6 +1549,7 @@ sealed interface UiNode {
 
     // ---------- State & Persistence ----------
     const STORAGE_KEY = "dockcore_roadmap_v1";
+    const SUBTASKS_STORAGE_KEY = "dockcore_roadmap_subtasks_v1";
     const DEFAULT_DONE = [
       "00.01",
       "00.02",
@@ -1222,8 +1581,50 @@ sealed interface UiNode {
       });
     } catch {}
 
+    const ALL_TASKS = PHASES.flatMap(p => p.tasks.map(t => ({ phase: p, task: t })));
+
+    let subtaskDoneMap = {};
+    ALL_TASKS.forEach(({ task }) => {
+      const steps = task.plan?.steps || [];
+      const defaultTaskDone = Boolean(doneMap[task.id]);
+      steps.forEach(s => {
+        if (s.done === true || defaultTaskDone) subtaskDoneMap[s.id] = true;
+      });
+    });
+    try {
+      const savedSub = JSON.parse(localStorage.getItem(SUBTASKS_STORAGE_KEY) || "{}") || {};
+      Object.entries(savedSub).forEach(([k, v]) => {
+        if (v === true) subtaskDoneMap[k] = true;
+        else if (v === false) subtaskDoneMap[k] = false;
+      });
+    } catch {}
+
     function saveState() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(doneMap)); } catch {}
+      try { localStorage.setItem(SUBTASKS_STORAGE_KEY, JSON.stringify(subtaskDoneMap)); } catch {}
+    }
+
+    function escapeHtml(text) {
+      return String(text ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function findTaskById(taskId) {
+      for (const p of PHASES) {
+        const found = p.tasks.find(t => t.id === taskId);
+        if (found) return { phase: p, task: found };
+      }
+      return null;
+    }
+
+    function getStepProgress(task) {
+      const steps = task.plan?.steps || [];
+      if (steps.length === 0) return { done: 0, total: 0 };
+      const done = steps.filter(s => Boolean(subtaskDoneMap[s.id])).length;
+      return { done, total: steps.length };
     }
 
     const totalTasks = PHASES.reduce((acc, p) => acc + p.tasks.length, 0);
@@ -1231,6 +1632,12 @@ sealed interface UiNode {
 
     // ---------- Render Phases & Tickets ----------
     const container = document.getElementById("phases-container");
+
+    function renderPlanButtonLabel(task) {
+      const prog = getStepProgress(task);
+      if (prog.total > 0) return `План (${prog.done}/${prog.total}) →`;
+      return "Открыть →";
+    }
 
     function renderPhases() {
       container.innerHTML = PHASES.map(phase => `
@@ -1245,7 +1652,9 @@ sealed interface UiNode {
           </summary>
           <div class="phase-body">
             <p class="phase-goal"><strong>Цель фазы:</strong> ${phase.goal}</p>
-            ${phase.tasks.map(t => `
+            ${phase.tasks.map(t => {
+              const hasPlan = Boolean(t.plan && Array.isArray(t.plan.steps) && t.plan.steps.length > 0);
+              return `
               <div class="ticket" id="task-${t.id.replace('.', '-')}" data-task="${t.id}" data-phase="${phase.id}" data-area="${t.area}">
                 <div class="ticket-head">
                   <input type="checkbox" id="chk-${t.id}" data-chk="${t.id}" ${doneMap[t.id] ? "checked" : ""}>
@@ -1254,7 +1663,10 @@ sealed interface UiNode {
                       <span class="task-id">${t.id}</span>
                       <span class="pill">${t.area}</span>
                     </div>
-                    <label class="ticket-title" for="chk-${t.id}">${t.title}</label>
+                    <button class="ticket-title-btn" type="button" data-open-task="${t.id}">${t.title}</button>
+                  </div>
+                  <div class="ticket-actions">
+                    <button class="plan-btn ${hasPlan ? "has-plan" : ""}" type="button" data-open-task="${t.id}">${renderPlanButtonLabel(t)}</button>
                   </div>
                 </div>
                 <div class="ticket-body">
@@ -1263,22 +1675,220 @@ sealed interface UiNode {
                   <div class="ticket-proof"><b>Проверка:</b> ${t.proof}</div>
                 </div>
               </div>
-            `).join("")}
+            `;
+            }).join("")}
           </div>
         </details>
       `).join("");
 
       container.querySelectorAll("input[data-chk]").forEach(cb => {
         cb.addEventListener("change", () => {
-          const id = cb.dataset.chk;
-          if (cb.checked) doneMap[id] = true;
-          else doneMap[id] = false;
+          setTaskDone(cb.dataset.chk, cb.checked, true);
+        });
+      });
+
+      container.querySelectorAll("button[data-open-task]").forEach(btn => {
+        btn.addEventListener("click", () => openDrawer(btn.dataset.openTask));
+      });
+    }
+
+    function syncTicketUi(taskId) {
+      const entry = findTaskById(taskId);
+      if (!entry) return;
+      const { task } = entry;
+      const cb = document.getElementById(`chk-${task.id}`);
+      if (cb) cb.checked = Boolean(doneMap[task.id]);
+      const btn = container.querySelector(`button.plan-btn[data-open-task="${task.id}"]`);
+      if (btn) btn.textContent = renderPlanButtonLabel(task);
+    }
+
+    function setTaskDone(taskId, isDone, syncSubtasks) {
+      const entry = findTaskById(taskId);
+      if (!entry) return;
+      const { task } = entry;
+      doneMap[task.id] = Boolean(isDone);
+      if (syncSubtasks && task.plan?.steps?.length) {
+        task.plan.steps.forEach(s => { subtaskDoneMap[s.id] = Boolean(isDone); });
+      }
+      saveState();
+      syncTicketUi(task.id);
+      updateStats();
+      applyFilters();
+      if (activeDrawerTaskId === task.id) renderDrawer(task.id);
+    }
+
+    // ---------- Task Detail Drawer ----------
+    const drawerBackdrop = document.createElement("div");
+    drawerBackdrop.className = "drawer-backdrop";
+    drawerBackdrop.id = "task-drawer-backdrop";
+    drawerBackdrop.hidden = true;
+    drawerBackdrop.innerHTML = `<aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" id="task-drawer"></aside>`;
+    document.body.appendChild(drawerBackdrop);
+    const drawerEl = document.getElementById("task-drawer");
+    let activeDrawerTaskId = null;
+
+    function openDrawer(taskId) {
+      if (!findTaskById(taskId)) return;
+      const switched = activeDrawerTaskId !== taskId;
+      activeDrawerTaskId = taskId;
+      renderDrawer(taskId, switched);
+      drawerBackdrop.hidden = false;
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeDrawer() {
+      activeDrawerTaskId = null;
+      drawerBackdrop.hidden = true;
+      document.body.style.overflow = "";
+    }
+
+    function renderDrawer(taskId, resetScroll = false) {
+      const entry = findTaskById(taskId);
+      if (!entry) return;
+      const prevBody = drawerEl.querySelector(".drawer-body");
+      const prevScrollTop = (!resetScroll && prevBody) ? prevBody.scrollTop : 0;
+      const { phase, task } = entry;
+      const taskIdx = ALL_TASKS.findIndex(item => item.task.id === task.id);
+      const prevTask = taskIdx > 0 ? ALL_TASKS[taskIdx - 1].task : null;
+      const nextTask = taskIdx >= 0 && taskIdx < ALL_TASKS.length - 1 ? ALL_TASKS[taskIdx + 1].task : null;
+      const isDone = Boolean(doneMap[task.id]);
+      const plan = task.plan || null;
+      const prog = getStepProgress(task);
+
+      const decisionsHtml = plan?.decisions?.length
+        ? `<section class="drawer-section">
+             <h3>Решения и развилки</h3>
+             <div class="drawer-box">
+               <ul class="decision-list">
+                 ${plan.decisions.map(item => `<li>${escapeHtml(item)}</li>`).join("")}
+               </ul>
+             </div>
+           </section>`
+        : "";
+
+      const stepsHtml = plan?.steps?.length
+        ? `<section class="drawer-section">
+             <h3>Подробный план по подзадачам</h3>
+             <div class="step-progress">
+               <span>Выполнено шагов: <strong>${prog.done} / ${prog.total}</strong></span>
+               <progress max="${prog.total}" value="${prog.done}"></progress>
+             </div>
+             ${plan.steps.map(step => {
+               const sDone = Boolean(subtaskDoneMap[step.id]);
+               const bulletsHtml = step.details?.length
+                 ? `<ul class="step-bullets">${step.details.map(d => `<li>${escapeHtml(d)}</li>`).join("")}</ul>`
+                 : "";
+               return `
+                 <div class="step-card" data-step="${escapeHtml(step.id)}" data-done="${sDone}">
+                   <div class="step-head">
+                     <input type="checkbox" id="sub-${escapeHtml(step.id)}" data-sub-chk="${escapeHtml(step.id)}" ${sDone ? "checked" : ""}>
+                     <label class="step-title" for="sub-${escapeHtml(step.id)}">
+                       <span class="step-id">${escapeHtml(step.id)}</span>${escapeHtml(step.title)}
+                     </label>
+                   </div>
+                   <div class="step-details">
+                     <div><strong>Результат:</strong> ${escapeHtml(step.outcome)}</div>
+                     ${bulletsHtml}
+                     <div><strong>Файлы:</strong> <code>${escapeHtml(step.files)}</code></div>
+                     ${step.dependsOn ? `<div><strong>Зависит от:</strong> ${escapeHtml(step.dependsOn)}</div>` : ""}
+                     <div><strong>Тесты:</strong> ${escapeHtml(step.tests)}</div>
+                     ${step.commit ? `<div class="step-commit">${escapeHtml(step.commit)}</div>` : ""}
+                   </div>
+                 </div>
+               `;
+             }).join("")}
+           </section>`
+        : `<section class="drawer-section">
+             <h3>Подробный план по подзадачам</h3>
+             <div class="empty-plan">
+               Подробный пошаговый план для задачи <code>${escapeHtml(task.id)}</code> ещё не составлен.
+               Он добавляется в <code>docs/dockcore-roadmap.html</code> при старте задачи (<code>task-start</code>).
+             </div>
+           </section>`;
+
+      const refsHtml = plan?.references?.length
+        ? `<section class="drawer-section">
+             <h3>Опорные материалы</h3>
+             <div class="ref-chips">
+               ${plan.references.map(r => `<span class="pill">${escapeHtml(r)}</span>`).join("")}
+             </div>
+           </section>`
+        : "";
+
+      drawerEl.innerHTML = `
+        <div class="drawer-head">
+          <div>
+            <div class="ticket-meta-row">
+              <span class="task-id">${escapeHtml(task.id)}</span>
+              <span class="pill">${escapeHtml(task.area)}</span>
+              <span class="pill">Фаза 0${escapeHtml(phase.id)}</span>
+              <span class="pill ${isDone ? "green" : "amber"}">${isDone ? "Выполнено" : "В работе / план"}</span>
+            </div>
+            <h2 id="drawer-title">${escapeHtml(task.title)}</h2>
+          </div>
+          <div class="drawer-head-actions">
+            <button class="drawer-nav-btn" type="button" id="drawer-prev-btn" ${prevTask ? `title="${escapeHtml(prevTask.id)} — ${escapeHtml(prevTask.title)}"` : "disabled"}>←</button>
+            <button class="drawer-nav-btn" type="button" id="drawer-next-btn" ${nextTask ? `title="${escapeHtml(nextTask.id)} — ${escapeHtml(nextTask.title)}"` : "disabled"}>→</button>
+            <button class="drawer-done-btn ${isDone ? "is-done" : ""}" type="button" id="drawer-done-btn">
+              ${isDone ? "✓ Выполнена" : "Отметить выполненной"}
+            </button>
+            <button class="drawer-close" type="button" id="drawer-close-btn" aria-label="Закрыть">×</button>
+          </div>
+        </div>
+        <div class="drawer-body">
+          <section class="drawer-section">
+            <h3>Обзор задачи</h3>
+            <div class="drawer-box">
+              <div>${escapeHtml(plan?.goal || task.desc)}</div>
+              <div class="drawer-meta-grid">
+                <div class="drawer-meta-item"><b>Где</b><code>${escapeHtml(task.where)}</code></div>
+                ${plan?.branch ? `<div class="drawer-meta-item"><b>Ветка</b><code>${escapeHtml(plan.branch)}</code></div>` : ""}
+              </div>
+              <div class="ticket-proof"><b>Проверка:</b> ${escapeHtml(task.proof)}</div>
+            </div>
+          </section>
+          ${decisionsHtml}
+          ${stepsHtml}
+          ${refsHtml}
+        </div>
+      `;
+
+      const nextBody = drawerEl.querySelector(".drawer-body");
+      if (nextBody && prevScrollTop > 0) nextBody.scrollTop = prevScrollTop;
+
+      document.getElementById("drawer-close-btn").addEventListener("click", closeDrawer);
+      if (prevTask) {
+        document.getElementById("drawer-prev-btn").addEventListener("click", () => openDrawer(prevTask.id));
+      }
+      if (nextTask) {
+        document.getElementById("drawer-next-btn").addEventListener("click", () => openDrawer(nextTask.id));
+      }
+      document.getElementById("drawer-done-btn").addEventListener("click", () => {
+        setTaskDone(task.id, !Boolean(doneMap[task.id]), true);
+      });
+      drawerEl.querySelectorAll("input[data-sub-chk]").forEach(cb => {
+        cb.addEventListener("change", () => {
+          const sid = cb.dataset.subChk;
+          subtaskDoneMap[sid] = cb.checked;
+          const updatedProg = getStepProgress(task);
+          if (updatedProg.total > 0) {
+            doneMap[task.id] = updatedProg.done === updatedProg.total;
+          }
           saveState();
+          syncTicketUi(task.id);
           updateStats();
           applyFilters();
+          renderDrawer(task.id);
         });
       });
     }
+
+    drawerBackdrop.addEventListener("click", e => {
+      if (e.target === drawerBackdrop) closeDrawer();
+    });
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape" && !drawerBackdrop.hidden) closeDrawer();
+    });
 
     function updateStats() {
       let doneAll = 0;
@@ -1348,7 +1958,15 @@ sealed interface UiNode {
           const okPhase = !pVal || p.id === pVal;
           const okArea = !aVal || t.area === aVal;
           const okStatus = sVal === "all" || (sVal === "done" ? isDone : !isDone);
-          const hay = `${t.id} ${t.title} ${t.where} ${t.desc} ${t.area}`.toLowerCase();
+          const planText = t.plan
+            ? [
+                t.plan.goal || "",
+                t.plan.branch || "",
+                ...(t.plan.decisions || []),
+                ...(t.plan.steps || []).map(s => `${s.id} ${s.title} ${s.outcome} ${(s.details || []).join(" ")} ${s.files} ${s.tests} ${s.commit || ""}`)
+              ].join(" ")
+            : "";
+          const hay = `${t.id} ${t.title} ${t.where} ${t.desc} ${t.area} ${planText}`.toLowerCase();
           const okQuery = !qVal || hay.includes(qVal);
           const show = okPhase && okArea && okStatus && okQuery;
           el.hidden = !show;
@@ -1384,7 +2002,8 @@ sealed interface UiNode {
     const backupMsg = document.getElementById("backup-msg");
     document.getElementById("export-btn").addEventListener("click", () => {
       const cleanDone = Object.fromEntries(Object.entries(doneMap).filter(([, v]) => Boolean(v)));
-      const blob = new Blob([JSON.stringify({ project: "DockCore", done: cleanDone }, null, 2)], { type: "application/json" });
+      const cleanSub = Object.fromEntries(Object.entries(subtaskDoneMap).filter(([, v]) => Boolean(v)));
+      const blob = new Blob([JSON.stringify({ project: "DockCore", done: cleanDone, subtasks: cleanSub }, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -1403,10 +2022,14 @@ sealed interface UiNode {
         const parsed = JSON.parse(await file.text());
         const incoming = parsed.done || parsed;
         Object.keys(incoming).forEach(k => { if (incoming[k]) doneMap[k] = true; });
+        if (parsed.subtasks && typeof parsed.subtasks === "object") {
+          Object.keys(parsed.subtasks).forEach(k => { if (parsed.subtasks[k]) subtaskDoneMap[k] = true; });
+        }
         saveState();
         renderPhases();
         updateStats();
         applyFilters();
+        if (activeDrawerTaskId) renderDrawer(activeDrawerTaskId);
         backupMsg.textContent = "Отметки загружены ✓";
       } catch {
         backupMsg.textContent = "Ошибка чтения JSON";
@@ -1432,6 +2055,9 @@ sealed interface UiNode {
     renderPhases();
     updateStats();
     applyFilters();
+
+    const initialTask = new URLSearchParams(window.location.search).get("task");
+    if (initialTask && findTaskById(initialTask)) openDrawer(initialTask);
   </script>
 </body>
 </html>

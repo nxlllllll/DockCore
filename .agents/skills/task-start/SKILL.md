@@ -92,8 +92,9 @@ without syncing or preparing a new plan. Respect read-only requests.
    or `chore/ai-skills`. Omit task IDs by default. Create from the pinned SHA
    with `git switch --no-overwrite-ignore --no-track -c <branch> <sha>`.
    Verify branch and HEAD after creating or resuming a topic.
-5. Report the branch and base briefly. [Record the plan](../shared/task-state.md#record)
-   and pass the verified dev SHA, resulting HEAD, agreed scope, dependencies
+5. Report the branch and base briefly. [Record the plan](../shared/task-state.md#record),
+   update the task's `plan` entry in `docs/dockcore-roadmap.html` when the work maps to a
+   roadmap item, and pass the verified dev SHA, resulting HEAD, agreed scope, dependencies
    and first unfinished action to
    [task-process](../task-process/SKILL.md).
    Use [task-finish](../task-finish/SKILL.md) for requested completion checks
